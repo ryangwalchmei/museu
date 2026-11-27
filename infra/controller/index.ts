@@ -1,5 +1,4 @@
 import * as cookie from "cookie";
-import type { ServerResponse } from "node:http";
 import {
   ForbiddenError,
   InternalServerError,
@@ -12,6 +11,7 @@ import authorization from "models/authorization";
 import session from "models/session";
 import user from "models/user";
 import type { NextApiRequest, NextApiResponse } from "next";
+import type { ServerResponse } from "node:http";
 import { RequestWithContext } from "./types";
 
 function onNoMatchHandler(
@@ -104,7 +104,12 @@ async function injectAnonymousOrUser(
 
   async function injectAnonymousUser(request: RequestWithContext) {
     const anonymousUserObject = {
-      features: ["read:activation_token", "create:session", "create:user"],
+      features: [
+        "read:activation_token",
+        "create:session",
+        "create:user",
+        "read:collections",
+      ],
     };
 
     request.context = {

@@ -225,17 +225,24 @@ function filterOutput(
   }
 
   if (feature === "read:collections") {
-    const collection: Collection = resource;
-    return {
-      id: collection.id,
-      name: collection.name,
-      description: collection.description,
-      is_active: collection.is_active,
-      created_at: collection.created_at,
-      updated_at: collection.updated_at,
-      deleted_at: collection.deleted_at,
-      deleted_by: collection.deleted_by,
-    };
+    function serialize(collection: Collection) {
+      return {
+        id: collection.id,
+        name: collection.name,
+        description: collection.description,
+        is_active: collection.is_active,
+        created_at: collection.created_at,
+        updated_at: collection.updated_at,
+        deleted_at: collection.deleted_at,
+        deleted_by: collection.deleted_by,
+      };
+    }
+
+    if (Array.isArray(resource)) {
+      return resource.map(serialize);
+    }
+
+    return serialize(resource);
   }
 }
 

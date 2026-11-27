@@ -18,6 +18,24 @@ export type Collection = {
   deleted_by: string | null;
 };
 
+async function listAll() {
+  const collections = await database.query<Collection>({
+    text: `
+      SELECT
+        *
+      FROM
+        collections
+      WHERE
+        deleted_at IS NULL
+      ORDER BY
+        created_at DESC,
+        updated_at DESC
+    ;`,
+  });
+
+  return collections.rows;
+}
+
 async function create(collectionInputValues: CreateCollectionInput) {
   await validateCollection(collectionInputValues);
 
@@ -100,6 +118,7 @@ async function create(collectionInputValues: CreateCollectionInput) {
 
 const collection = {
   create,
+  listAll,
 };
 
 export default collection;

@@ -116,6 +116,7 @@ async function activatedUserByUserId(userId: string) {
   const activatedUser = await user.setFeatures(userId, [
     "create:session",
     "read:session",
+    "read:collections",
   ]);
 
   return activatedUser;
