@@ -105,6 +105,16 @@ function filterInput(
     };
   }
 
+  if (feature === "update:collections" && can(user, feature, target)) {
+    const collectionsInput: CreateCollectionInput = input;
+
+    filteredInputValues = {
+      name: collectionsInput.name,
+      description: collectionsInput?.description,
+      is_active: collectionsInput?.is_active,
+    };
+  }
+
   for (const key in filteredInputValues) {
     if (filteredInputValues[key] !== undefined) {
       cleanedInput[key] = filteredInputValues[key];

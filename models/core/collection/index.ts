@@ -1,5 +1,5 @@
 import database from "infra/database";
-import { ValidationError } from "infra/errors";
+import { NotFoundError, ValidationError } from "infra/errors";
 
 export interface CreateCollectionInput {
   name: string;
@@ -17,6 +17,8 @@ export type Collection = {
   deleted_at: Date | null;
   deleted_by: string | null;
 };
+
+type UpdateCollectionInput = Partial<CreateCollectionInput>;
 
 async function listAll() {
   const collections = await database.query<Collection>({
@@ -116,9 +118,48 @@ async function create(collectionInputValues: CreateCollectionInput) {
   }
 }
 
+async function update(
+  collectionId: string,
+  collectionInputValues: UpdateCollectionInput,
+) {
+  const collectionUpdated = await database.query({
+    text: `
+      UPDATE
+        collections
+      SET
+        name = COALESCE($2,name),
+        description = COALESCE($3::varchar, description),
+        is_active = COALESCE($4, is_active),
+        updated_at = timezone('utc', now())
+      WHERE
+        id = $1
+        AND deleted_at IS NULL
+      RETURNING
+        *
+      ;
+    `,
+    values: [
+      collectionId,
+      collectionInputValues.name,
+      collectionInputValues.description,
+      collectionInputValues.is_active,
+    ],
+  });
+
+  if (collectionUpdated.rowCount === 0) {
+    throw new NotFoundError({
+      message: "A coleção informada não foi encontrada.",
+      action: "Verifique se o ID da coleção está correto.",
+    });
+  }
+
+  return collectionUpdated.rows[0] as Collection;
+}
+
 const collection = {
   create,
   listAll,
+  update,
 };
 
 export default collection;
