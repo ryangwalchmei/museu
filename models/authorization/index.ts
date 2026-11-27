@@ -2,6 +2,7 @@
 import { AnonymousUser } from "infra/controller/types";
 import { InternalServerError, ValidationError } from "infra/errors";
 import availableFeatures from "models/authorization/user-features";
+import { Collection, CreateCollectionInput } from "models/core/collection";
 import { Migration } from "models/migrator/types";
 import {
   CreateUserInput,
@@ -92,6 +93,16 @@ function filterInput(
         avatar_url: userInput?.avatar_url,
       };
     }
+  }
+
+  if (feature === "create:collections" && can(user, feature, target)) {
+    const collectionsInput: CreateCollectionInput = input;
+
+    filteredInputValues = {
+      name: collectionsInput.name,
+      description: collectionsInput?.description,
+      is_active: collectionsInput?.is_active,
+    };
   }
 
   for (const key in filteredInputValues) {
@@ -211,6 +222,20 @@ function filterOutput(
         timestamp: migration.timestamp,
       };
     }) as Migration[];
+  }
+
+  if (feature === "read:collections") {
+    const collection: Collection = resource;
+    return {
+      id: collection.id,
+      name: collection.name,
+      description: collection.description,
+      is_active: collection.is_active,
+      created_at: collection.created_at,
+      updated_at: collection.updated_at,
+      deleted_at: collection.deleted_at,
+      deleted_by: collection.deleted_by,
+    };
   }
 }
 
