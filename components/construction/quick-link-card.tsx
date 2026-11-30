@@ -11,6 +11,7 @@ interface QuickLinkCardProps {
   icon: ReactNode;
   onNavigate?: (event: { preventDefault: () => void }) => void;
   pending?: boolean;
+  featured?: boolean;
 }
 
 export default function QuickLinkCard({
@@ -21,7 +22,9 @@ export default function QuickLinkCard({
   icon,
   onNavigate,
   pending = false,
+  featured = false,
 }: QuickLinkCardProps) {
+  const className = `${styles.quickCard}${featured ? ` ${styles.featuredCard}` : ""}`;
   const content = (
     <>
       <span className={styles.cardIcon}>{icon}</span>
@@ -35,12 +38,12 @@ export default function QuickLinkCard({
   );
 
   return href.startsWith("#") ? (
-    <a className={styles.quickCard} href={href}>
+    <a className={className} href={href}>
       {content}
     </a>
   ) : (
     <Link
-      className={styles.quickCard}
+      className={className}
       href={href}
       prefetch={false}
       onNavigate={onNavigate}

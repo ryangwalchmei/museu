@@ -18,6 +18,11 @@ const availableFeatures = new Set([
   "read:status:all",
   "read:migrations",
   "create:migrations",
+
+  "create:collections",
+  "read:collections",
+  "update:collections",
+  "remove:collections",
 ]);
 
 export default Object.freeze(availableFeatures);

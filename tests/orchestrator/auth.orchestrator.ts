@@ -1,17 +1,15 @@
+import activation from "models/activation";
 import session from "models/session";
-import orch from "tests/orchestrator";
-import { User, CreateUserInputNoRequired } from "models/user/types";
 import user from "models/user";
+import { CreateUserInputNoRequired, User } from "models/user/types";
+import orch from "tests/orchestrator";
 
 async function createSession(userObject: User) {
   return await session.create(userObject.id);
 }
 
 async function activateUser(inactiveUser: User) {
-  return await user.setFeatures(inactiveUser.id, [
-    "create:session",
-    "read:session",
-  ]);
+  return await activation.activatedUserByUserId(inactiveUser.id);
 }
 
 async function createAuthenticatedUser(userObject?: CreateUserInputNoRequired) {

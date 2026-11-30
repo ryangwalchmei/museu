@@ -104,6 +104,7 @@ describe("Use case: Registration Flow", () => {
       expect(activatedUser.features).toEqual([
         "create:session",
         "read:session",
+        "read:collections",
       ]);
     });
 
@@ -267,6 +268,7 @@ describe("Use case: Registration Flow", () => {
       expect(activatedUser.features).toEqual([
         "create:session",
         "read:session",
+        "read:collections",
       ]);
     });
 

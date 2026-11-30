@@ -2,6 +2,7 @@ import { useRouter } from "next/router";
 import { useRef, useState } from "react";
 import type { CurrentUser } from "hooks/use-current-user";
 import QuickLinkCard from "./quick-link-card";
+import { canAccessAdmin } from "lib/admin/types";
 
 export default function AccountAccessCard({
   account,
@@ -13,6 +14,7 @@ export default function AccountAccessCard({
   const [checkingAccess, setCheckingAccess] = useState(false);
   const navigatingRef = useRef(false);
   const authenticated = session.status === "authenticated";
+  const hasAdminAccess = authenticated && canAccessAdmin(session.features);
 
   async function handleLogin(event: { preventDefault: () => void }) {
     event.preventDefault();
@@ -34,8 +36,10 @@ export default function AccountAccessCard({
   const content = authenticated
     ? {
         eyebrow: `Olá, ${session.username}`,
-        title: "Continuar navegando",
-        description: "Seu acesso está ativo. Explore nossa jornada.",
+        title: hasAdminAccess ? "Acessar o painel" : "Continuar navegando",
+        description: hasAdminAccess
+          ? "Organize e acompanhe as coleções do museu."
+          : "Seu acesso está ativo. Explore nossa jornada.",
       }
     : session.status === "loading"
       ? {
@@ -52,14 +56,17 @@ export default function AccountAccessCard({
           }
         : {
             eyebrow: "SUA CONTA",
-            title: "Acessar o museu",
+            title: "Fazer login",
             description: "Entre com seu e-mail e senha.",
           };
 
   return (
     <QuickLinkCard
       {...content}
-      href={authenticated ? "#jornada" : "/auth/login"}
+      featured
+      href={
+        hasAdminAccess ? "/admin" : authenticated ? "#jornada" : "/auth/login"
+      }
       onNavigate={authenticated ? undefined : handleLogin}
       pending={session.status === "loading" || checkingAccess}
       icon={
