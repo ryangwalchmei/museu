@@ -1449,7 +1449,8 @@
   width: 13px;
   height: 13px;
 }
-.deleteDialog {
+.deleteDialog,
+.adminDialog {
   width: min(520px, calc(100% - 32px));
   max-height: calc(100svh - 32px);
   margin: auto;
@@ -1461,7 +1462,8 @@
   color: var(--text);
   box-shadow: 0 24px 80px #00000030;
 }
-.deleteDialog::backdrop {
+.deleteDialog::backdrop,
+.adminDialog::backdrop {
   background: #111a15a6;
 }
 .deleteDialogBody {
@@ -1552,5 +1554,268 @@
 @media (pointer: coarse) {
   .shell .deleteLink {
     min-height: 44px;
+  }
+}
+
+.userFilters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.userFilters select {
+  min-height: 40px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.userFilters select:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.table.usersTable th:first-child {
+  width: 27%;
+}
+.table.usersTable th:nth-child(2) {
+  width: 33%;
+}
+.table.usersTable th:nth-child(3) {
+  width: 21%;
+}
+.table.usersTable th:nth-child(4) {
+  width: 19%;
+}
+.userIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.userIdentity > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.userIdentity strong {
+  font-weight: 500;
+}
+.userAvatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--green-tint);
+  color: var(--green);
+  font-size: 11px;
+}
+.userContact {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.userContact small {
+  color: var(--muted);
+}
+.mobileUserContact {
+  display: none;
+}
+.pendingStatus {
+  background: #f5eccc;
+  color: #72531c;
+}
+.blockedStatus {
+  background: #f7e6e4;
+  color: #963d34;
+}
+.shell[data-theme="dark"] .pendingStatus {
+  background: #3b3220;
+  color: #e6cc8d;
+}
+.shell[data-theme="dark"] .blockedStatus {
+  background: #3c2827;
+  color: #edb4ac;
+}
+@media (max-width: 650px) {
+  .userFilters {
+    width: 100%;
+  }
+  .userFilters select {
+    flex: 1;
+    min-width: 0;
+  }
+  .table.usersTable th:first-child {
+    width: 62%;
+  }
+  .table.usersTable th:nth-child(3) {
+    width: 38%;
+  }
+  .userIdentity {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .userAvatar {
+    display: none;
+  }
+  .mobileUserContact {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+    margin-top: 6px;
+  }
+  .usersTable .statusBadge {
+    white-space: normal;
+  }
+}
+
+.shell .userNameButton {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  text-align: left;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.userNameButton:hover {
+  text-decoration: underline;
+}
+.userEditHint {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.userNameRow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  max-width: 100%;
+}
+.userNameRow > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shell .devBadge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 3px;
+  color: #1769c2;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+.devBadge svg {
+  width: 16px;
+  height: 16px;
+}
+.shell[data-theme="dark"] .devBadge {
+  color: #79b8ff;
+}
+.adminDialog {
+  width: min(600px, calc(100% - 32px));
+}
+.featuresDialogBody {
+  padding: 28px;
+}
+.featuresDialogBody > .emptyIcon {
+  margin: 0 0 16px;
+}
+.featuresDialogBody h2 {
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+.featuresDialogBody > p {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 13px;
+}
+.featuresDialogBody > .field {
+  margin-top: 24px;
+}
+.featuresDialogBody .field input {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.featureOptions {
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.featureOptions summary {
+  padding: 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.featureOptions summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.featureOptions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+.featureOptions button {
+  padding: 8px 10px;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  cursor: pointer;
+}
+.featureOptions button[aria-pressed="true"] {
+  color: var(--green);
+  background: var(--green-tint);
+  border-color: var(--green);
+}
+.featuresDialogBody > .featuresHelp {
+  margin-top: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.featuresDialogBody .errorNotice {
+  margin: 16px 0;
+  color: var(--danger);
+}
+.featuresDialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px 28px;
+  border-top: 1px solid var(--border);
+  background: var(--subtle);
+}
+@media (max-width: 480px) {
+  .featuresDialogBody {
+    padding: 22px;
+  }
+  .featuresDialogFooter {
+    padding: 18px 22px;
+  }
+  .featuresDialogFooter button {
+    width: 100%;
   }
 }

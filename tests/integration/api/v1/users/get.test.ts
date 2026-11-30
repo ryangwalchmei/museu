@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, test } from "@jest/globals";
 import webserver from "infra/webserver";
-
 import orchestrator from "tests/orchestrator";
 
 beforeAll(async () => {
@@ -9,31 +8,62 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-describe("Privileged user", () => {
-  test("Should be able to read all users", async () => {
-    const createdUser1 = await orchestrator.createUser();
-    const createdUser2 = await orchestrator.createUser();
-
-    const response = await fetch(`${webserver.origin}/api/v1/users`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
+describe("GET /api/v1/users", () => {
+  test("denies anonymous visitors", async () => {
+    const response = await fetch(`${webserver.origin}/api/v1/users`);
+    expect(response.status).toBe(403);
+  });
+  test.each([
+    { features: ["read:user"] },
+    { features: ["read:user:others"] },
+    { features: ["read:collections", "create:collections"] },
+  ])(
+    "denies incomplete user-management permissions: $features",
+    async ({ features }) => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features,
+      });
+      const response = await fetch(`${webserver.origin}/api/v1/users`, {
+        headers: { Cookie: `session_id=${session.token}` },
+      });
+      expect(response.status).toBe(403);
+    },
+  );
+  test("lists all users with safe fields for an authorized manager", async () => {
+    const pending = await orchestrator.createUser();
+    const { session, user } = await orchestrator.createAuthenticatedUser({
+      features: ["read:user", "read:user:others"],
     });
-
+    const response = await fetch(`${webserver.origin}/api/v1/users`, {
+      headers: { Cookie: `session_id=${session.token}` },
+    });
     expect(response.status).toBe(200);
-
-    const responseBody = await response.json();
-
-    expect(responseBody).toHaveLength(2);
-
-    const users = [createdUser1, createdUser2].map((user) => ({
-      ...user,
-      created_at: new Date(user.created_at).toISOString(),
-      updated_at: user.updated_at.toISOString(),
-      password_changed_at: user.password_changed_at.toISOString(),
-    }));
-
-    expect(responseBody).toEqual(expect.arrayContaining(users));
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const body = await response.json();
+    expect(body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: pending.id,
+          email: pending.email,
+          features: ["read:activation_token"],
+        }),
+        expect.objectContaining({ id: user.id, email: user.email }),
+      ]),
+    );
+    for (const entry of body) {
+      expect(Object.keys(entry).sort()).toEqual(
+        [
+          "id",
+          "username",
+          "email",
+          "phone",
+          "features",
+          "banned_at",
+          "deactivated_at",
+          "created_at",
+          "updated_at",
+        ].sort(),
+      );
+    }
   });
 });

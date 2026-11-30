@@ -4,13 +4,17 @@ import { useRouter } from "next/router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTheme } from "components/theme-provider";
 import ThemeToggle from "components/theme-toggle";
-import type { AdminPageProps } from "lib/admin/types";
+import {
+  canManageCollections,
+  canManageUsers,
+  type AdminPageProps,
+} from "lib/admin/types";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
 
 type Props = AdminPageProps & {
   title: string;
-  section: "overview" | "collections";
+  section: "overview" | "collections" | "users";
   children: ReactNode;
 };
 export default function AdminLayout({
@@ -91,22 +95,36 @@ export default function AdminLayout({
       </div>
       <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
       <nav aria-label="Navegação administrativa" className={styles.navigation}>
-        <Link
-          href="/admin"
-          onClick={closeMenu}
-          aria-current={section === "overview" ? "page" : undefined}
-        >
-          <AdminIcon name="overview" />
-          Visão geral
-        </Link>
-        <Link
-          href="/admin/colecoes"
-          onClick={closeMenu}
-          aria-current={section === "collections" ? "page" : undefined}
-        >
-          <AdminIcon name="collections" />
-          Coleções
-        </Link>
+        {canManageCollections(viewer.features) && (
+          <>
+            <Link
+              href="/admin"
+              onClick={closeMenu}
+              aria-current={section === "overview" ? "page" : undefined}
+            >
+              <AdminIcon name="overview" />
+              Visão geral
+            </Link>
+            <Link
+              href="/admin/colecoes"
+              onClick={closeMenu}
+              aria-current={section === "collections" ? "page" : undefined}
+            >
+              <AdminIcon name="collections" />
+              Coleções
+            </Link>
+          </>
+        )}
+        {canManageUsers(viewer.features) && (
+          <Link
+            href="/admin/usuarios"
+            onClick={closeMenu}
+            aria-current={section === "users" ? "page" : undefined}
+          >
+            <AdminIcon name="users" />
+            Usuários
+          </Link>
+        )}
       </nav>
       <div className={styles.sidebarBottom}>
         <Link className={styles.visitLink} href="/" onClick={closeMenu}>

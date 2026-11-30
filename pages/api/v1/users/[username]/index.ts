@@ -46,6 +46,18 @@ async function patchHandler(
   const userTryingToPatch = request.context.user;
   const { username } = request.query as CreateUserInputNoRequired;
   const inputInsecure = request.body;
+  response.setHeader("Cache-Control", "private, no-store, max-age=0");
+  if (
+    inputInsecure &&
+    Object.prototype.hasOwnProperty.call(inputInsecure, "features") &&
+    (!authorization.can(userTryingToPatch, "dev") ||
+      !authorization.can(userTryingToPatch, "update:user:others"))
+  ) {
+    throw new ForbiddenError({
+      message: "Você não possui permissão para alterar features de usuários.",
+      action: 'Verifique as features "dev" e "update:user:others".',
+    });
+  }
 
   const targetUser =
     username === userTryingToPatch.username

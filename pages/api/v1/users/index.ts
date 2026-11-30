@@ -8,13 +8,23 @@ import { createRouter } from "next-connect";
 
 export default createRouter<RequestWithContext, NextApiResponse>()
   .use(controller.injectAnonymousOrUser)
-  .get(getHandler)
+  .get(
+    controller.canRequest("read:user"),
+    controller.canRequest("read:user:others"),
+    getHandler,
+  )
   .post(controller.canRequest("create:user"), postHandler)
   .handler(controller.errorHandlers);
 
 async function getHandler(req: RequestWithContext, res: NextApiResponse) {
+  res.setHeader("Cache-Control", "private, no-store, max-age=0");
   const users = await user.listAll();
-  return res.status(200).json(users);
+  const secureOutput = authorization.filterOutput(
+    req.context.user,
+    "read:user:others",
+    users,
+  );
+  return res.status(200).json(secureOutput);
 }
 
 async function postHandler(req: RequestWithContext, res: NextApiResponse) {

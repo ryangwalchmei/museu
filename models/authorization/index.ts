@@ -89,7 +89,7 @@ function filterInput(
         phone: userInput?.phone,
         address: userInput.address,
         notes: userInput?.notes,
-        features: userInput?.features,
+        features: can(user, "dev") ? userInput?.features : undefined,
         avatar_url: userInput?.avatar_url,
       };
     }
@@ -146,6 +146,21 @@ function filterOutput(
   validateUser(user);
   validateFeature(feature);
   validateResource(resource);
+
+  if (feature === "read:user:others") {
+    if (!can(user, "read:user") || !can(user, feature)) return;
+    return resource.map((entry: User) => ({
+      id: entry.id,
+      username: entry.username,
+      email: entry.email,
+      phone: entry.phone,
+      features: entry.features,
+      banned_at: entry.banned_at,
+      deactivated_at: entry.deactivated_at,
+      created_at: entry.created_at,
+      updated_at: entry.updated_at,
+    }));
+  }
 
   if (feature == "read:user") {
     const user: UserSecureOutputProps = resource;

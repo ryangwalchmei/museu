@@ -3,10 +3,14 @@ import controller from "infra/controller";
 import { UnauthorizedError } from "infra/errors";
 import session from "models/session";
 import user from "models/user";
-import { canAccessAdmin, type AdminPageProps } from "lib/admin/types";
+import {
+  canAccessAdminFeature,
+  type AdminFeature,
+  type AdminPageProps,
+} from "lib/admin/types";
 
 export default function requireAdmin(
-  requiredFeature?: "create:collections" | "update:collections",
+  requiredFeature?: AdminFeature,
 ): GetServerSideProps<AdminPageProps> {
   return async ({ req, res }) => {
     res.setHeader("Cache-Control", "private, no-store, max-age=0");
@@ -19,9 +23,10 @@ export default function requireAdmin(
     try {
       const currentSession = await session.findOneValidByToken(token);
       const currentUser = await user.findOneById(currentSession.user_id);
-      const allowed =
-        canAccessAdmin(currentUser.features) &&
-        (!requiredFeature || currentUser.features.includes(requiredFeature));
+      const allowed = canAccessAdminFeature(
+        currentUser.features,
+        requiredFeature,
+      );
       if (!allowed) res.statusCode = 403;
       return {
         props: {

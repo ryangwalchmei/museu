@@ -16,7 +16,7 @@ import requireAdmin from "lib/require-admin";
 import type { AdminPageProps, CollectionRecord } from "lib/admin/types";
 import styles from "styles/admin.module.css";
 
-export const getServerSideProps = requireAdmin();
+export const getServerSideProps = requireAdmin("read:collections");
 const PAGE_SIZE = 8;
 const normalize = (value: string) =>
   value
