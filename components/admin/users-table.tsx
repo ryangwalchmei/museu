@@ -3,7 +3,13 @@ import { formatCollectionDate } from "lib/admin/client";
 import { getUserStatus, userStatusLabels } from "lib/admin/users";
 import styles from "styles/admin.module.css";
 
-export default function UsersTable({ users }: { users: AdminUserRecord[] }) {
+export default function UsersTable({
+  users,
+  onEditFeatures,
+}: {
+  users: AdminUserRecord[];
+  onEditFeatures?: (user: AdminUserRecord) => void;
+}) {
   return (
     <div className={styles.tableWrapper}>
       <table className={`${styles.table} ${styles.usersTable}`}>
@@ -27,7 +33,22 @@ export default function UsersTable({ users }: { users: AdminUserRecord[] }) {
                       {user.username.slice(0, 2).toUpperCase()}
                     </span>
                     <div>
-                      <strong>{user.username}</strong>
+                      {onEditFeatures ? (
+                        <button
+                          type="button"
+                          className={styles.userNameButton}
+                          aria-label={`Editar features de ${user.username}`}
+                          aria-haspopup="dialog"
+                          onClick={() => onEditFeatures(user)}
+                        >
+                          {user.username}
+                          <span className={styles.userEditHint}>
+                            Editar features
+                          </span>
+                        </button>
+                      ) : (
+                        <strong>{user.username}</strong>
+                      )}
                       <span className={styles.mobileUserContact}>
                         {user.email}
                         <br />

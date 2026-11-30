@@ -1,10 +1,16 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/router";
+import UserFeaturesDialog from "components/admin/user-features-dialog";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import UsersTable from "components/admin/users-table";
 import useUsers from "hooks/use-users";
 import requireAdmin from "lib/require-admin";
-import type { AdminPageProps } from "lib/admin/types";
+import {
+  canEditUserFeatures,
+  type AdminPageProps,
+  type AdminUserRecord,
+} from "lib/admin/types";
 import { getUserStatus, userStatusLabels } from "lib/admin/users";
 import styles from "styles/admin.module.css";
 
@@ -18,6 +24,18 @@ const normalize = (value: string) =>
 
 export default function UsersPage(props: AdminPageProps) {
   const { users, loading, error, reload } = useUsers(props.allowed);
+  const router = useRouter();
+  const [editingUser, setEditingUser] = useState<AdminUserRecord | null>(null);
+  const [savedName, setSavedName] = useState("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  function refreshAfterEditing() {
+    const editingSelf = editingUser?.username === props.viewer.username;
+    setEditingUser(null);
+    reload();
+    if (editingSelf)
+      void router.replace("/admin/usuarios").catch(() => router.reload());
+    requestAnimationFrame(() => headingRef.current?.focus());
+  }
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
@@ -64,10 +82,39 @@ export default function UsersPage(props: AdminPageProps) {
       <div className={styles.pageHeading}>
         <div>
           <p className={styles.eyebrow}>ADMINISTRAÇÃO DO MUSEU</p>
-          <h1>Usuários</h1>
+          <h1 ref={headingRef} tabIndex={-1}>
+            Usuários
+          </h1>
           <p>Consulte os cadastros e acompanhe quem faz parte do sistema.</p>
         </div>
       </div>
+      {editingUser && (
+        <UserFeaturesDialog
+          key={editingUser.id}
+          user={editingUser}
+          isSelf={editingUser.username === props.viewer.username}
+          onClose={() => setEditingUser(null)}
+          onRefresh={refreshAfterEditing}
+          onSaved={() => {
+            setSavedName(editingUser.username);
+            refreshAfterEditing();
+          }}
+        />
+      )}
+      {savedName && (
+        <div className={styles.successNotice} role="status">
+          <AdminIcon name="check" />
+          <span>Features de {savedName} atualizadas com sucesso.</span>
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label="Fechar mensagem"
+            onClick={() => setSavedName("")}
+          >
+            <AdminIcon name="close" />
+          </button>
+        </div>
+      )}
       <div className={styles.stats}>
         {stats.map((stat) => (
           <div key={stat.label} className={styles.statCard}>
@@ -179,7 +226,14 @@ export default function UsersPage(props: AdminPageProps) {
             </button>
           </div>
         ) : (
-          <UsersTable users={items} />
+          <UsersTable
+            users={items}
+            onEditFeatures={
+              canEditUserFeatures(props.viewer.features)
+                ? setEditingUser
+                : undefined
+            }
+          />
         )}
         {!loading && !error && filtered.length > 0 && (
           <div className={styles.pagination}>

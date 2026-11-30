@@ -2,6 +2,7 @@ import { cpfValidator } from "cpf-cnpj-validator";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
 import password from "models/password";
+import validateFeatures from "./validate-features";
 
 import { CreateUserInput, User } from "./types";
 
@@ -294,6 +295,11 @@ async function update(
     });
   }
 
+  const features =
+    "features" in userInputValues
+      ? validateFeatures(userInputValues.features)
+      : null;
+
   if (userInputValues.email) {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(userInputValues.email)) {
@@ -355,7 +361,8 @@ async function update(
           cpf = $5,
           phone = $6,
           address = $7,
-          notes = $8
+          notes = $8,
+          features = COALESCE($9::varchar[], features)
         WHERE
           id = $1
         RETURNING
@@ -370,6 +377,7 @@ async function update(
         userWithNewValues.phone,
         userWithNewValues.address,
         userWithNewValues.notes,
+        features,
       ],
     });
 
