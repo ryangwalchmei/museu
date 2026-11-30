@@ -66,9 +66,11 @@ export function CollectionStatus({ active }: { active: boolean }) {
 export function CollectionTable({
   items,
   canEdit = false,
+  onDelete,
 }: {
   items: CollectionRecord[];
   canEdit?: boolean;
+  onDelete?: (collection: CollectionRecord) => void;
 }) {
   return (
     <div className={styles.tableWrapper}>
@@ -92,16 +94,30 @@ export function CollectionTable({
                   </span>
                   <div className={styles.collectionIdentity}>
                     <strong>{item.name}</strong>
-                    {canEdit && (
-                      <Link
-                        href={`/admin/colecoes/${item.id}/editar`}
-                        className={styles.editLink}
-                        aria-label={`Editar coleção ${item.name}`}
-                      >
-                        <AdminIcon name="edit" />
-                        Editar
-                      </Link>
-                    )}
+                    <div className={styles.collectionActions}>
+                      {canEdit && (
+                        <Link
+                          href={`/admin/colecoes/${item.id}/editar`}
+                          className={styles.editLink}
+                          aria-label={`Editar coleção ${item.name}`}
+                        >
+                          <AdminIcon name="edit" />
+                          Editar
+                        </Link>
+                      )}
+                      {onDelete && (
+                        <button
+                          type="button"
+                          className={styles.deleteLink}
+                          aria-label={`Excluir coleção ${item.name}`}
+                          aria-haspopup="dialog"
+                          onClick={() => onDelete(item)}
+                        >
+                          <AdminIcon name="trash" />
+                          Excluir
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </td>

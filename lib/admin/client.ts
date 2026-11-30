@@ -15,7 +15,8 @@ export class AdminRequestError extends Error {
 
 export async function verifyAdminSession(
   signal: AbortSignal,
-  requiredFeature?: "create:collections" | "update:collections",
+  requiredFeature?:
+    "create:collections" | "update:collections" | "remove:collections",
 ) {
   const response = await fetch("/api/v1/user", {
     credentials: "same-origin",

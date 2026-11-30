@@ -226,7 +226,8 @@ function validateCollectionId(id: string) {
 async function softDelete(
   collectionId: string,
   user: User,
-): Promise<Collection | undefined> {
+): Promise<Collection> {
+  validateCollectionId(collectionId);
   const collectionDeleted = await database.query<Collection>({
     text: `
       UPDATE
@@ -246,6 +247,11 @@ async function softDelete(
     values: [collectionId, user.id],
   });
 
+  if (!collectionDeleted.rows[0]) {
+    throw new NotFoundError({
+      message: "A coleção informada não foi encontrada.",
+    });
+  }
   return collectionDeleted.rows[0];
 }
 const collection = {

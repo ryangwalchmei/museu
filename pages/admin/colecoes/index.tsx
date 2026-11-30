@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import AdminLayout from "components/admin/admin-layout";
+import CollectionDeleteDialog from "components/admin/collection-delete-dialog";
 import AdminIcon from "components/admin/icons";
 import {
   CollectionEmpty,
@@ -12,7 +13,7 @@ import {
 } from "components/admin/collection-ui";
 import useCollections from "hooks/use-collections";
 import requireAdmin from "lib/require-admin";
-import type { AdminPageProps } from "lib/admin/types";
+import type { AdminPageProps, CollectionRecord } from "lib/admin/types";
 import styles from "styles/admin.module.css";
 
 export const getServerSideProps = requireAdmin();
@@ -26,6 +27,15 @@ const normalize = (value: string) =>
 export default function CollectionsPage(props: AdminPageProps) {
   const { collections, loading, error, reload } = useCollections(props.allowed);
   const router = useRouter();
+  const [deletingCollection, setDeletingCollection] =
+    useState<CollectionRecord | null>(null);
+  const [deletedName, setDeletedName] = useState("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  function refreshAfterDeletion() {
+    setDeletingCollection(null);
+    reload();
+    requestAnimationFrame(() => headingRef.current?.focus());
+  }
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
@@ -66,7 +76,9 @@ export default function CollectionsPage(props: AdminPageProps) {
       <div className={styles.pageHeading}>
         <div>
           <p className={styles.eyebrow}>ORGANIZAÇÃO DO ACERVO</p>
-          <h1>Coleções</h1>
+          <h1 ref={headingRef} tabIndex={-1}>
+            Coleções
+          </h1>
           <p>
             Reúna, descreva e organize os conjuntos que compõem a memória do
             museu.
@@ -79,6 +91,33 @@ export default function CollectionsPage(props: AdminPageProps) {
           </Link>
         )}
       </div>
+      {deletingCollection && (
+        <CollectionDeleteDialog
+          key={deletingCollection.id}
+          collection={deletingCollection}
+          onCancel={() => setDeletingCollection(null)}
+          onRefresh={refreshAfterDeletion}
+          onDeleted={() => {
+            setDeletedName(deletingCollection.name);
+            setDismissed(true);
+            refreshAfterDeletion();
+          }}
+        />
+      )}
+      {deletedName && (
+        <div className={styles.successNotice} role="status">
+          <AdminIcon name="check" />
+          <span>Coleção “{deletedName}” excluída com sucesso.</span>
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label="Fechar mensagem de exclusão"
+            onClick={() => setDeletedName("")}
+          >
+            <AdminIcon name="close" />
+          </button>
+        </div>
+      )}
       {(created || updated) && (
         <div className={styles.successNotice} role="status">
           <AdminIcon name="check" />
@@ -177,6 +216,11 @@ export default function CollectionsPage(props: AdminPageProps) {
           </div>
         ) : (
           <CollectionTable
+            onDelete={
+              props.viewer.features.includes("remove:collections")
+                ? setDeletingCollection
+                : undefined
+            }
             canEdit={props.viewer.features.includes("update:collections")}
             items={items}
           />
