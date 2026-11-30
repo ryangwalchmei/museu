@@ -24,6 +24,9 @@ const availableFeatures = new Set([
   "read:collections",
   "update:collections",
   "remove:collections",
+
+  "create:categories",
+  "read:categories",
 ]);
 
 export default Object.freeze(availableFeatures);

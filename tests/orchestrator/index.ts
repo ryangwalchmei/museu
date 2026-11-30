@@ -1,4 +1,5 @@
 import auth from "tests/orchestrator/auth.orchestrator";
+import categories from "tests/orchestrator/domains/categories.orchestrator";
 import collections from "tests/orchestrator/domains/collections.orchestrator";
 import users from "tests/orchestrator/domains/users.orchestrator";
 import email from "tests/orchestrator/email.orchestrator";
@@ -12,6 +13,7 @@ const orchestrator = {
   ...auth,
   ...email,
   ...collections,
+  ...categories,
 };
 
 export default orchestrator;
