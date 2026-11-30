@@ -1,0 +1,237 @@
+import Head from "next/head";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTheme } from "components/theme-provider";
+import ThemeToggle from "components/theme-toggle";
+import type { AdminPageProps } from "lib/admin/types";
+import AdminIcon from "./icons";
+import styles from "styles/admin.module.css";
+
+type Props = AdminPageProps & {
+  title: string;
+  section: "overview" | "collections";
+  children: ReactNode;
+};
+export default function AdminLayout({
+  viewer,
+  allowed,
+  title,
+  section,
+  children,
+}: Props) {
+  const { light, toggleTheme } = useTheme();
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const logoutLock = useRef(false);
+
+  function closeMenu() {
+    dialog.current?.close();
+    setMenuOpen(false);
+  }
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const media = window.matchMedia("(min-width: 901px)");
+    const closeOnDesktop = () => {
+      if (media.matches) {
+        dialog.current?.close();
+        setMenuOpen(false);
+      }
+    };
+    media.addEventListener("change", closeOnDesktop);
+    return () => {
+      document.body.style.overflow = previous;
+      media.removeEventListener("change", closeOnDesktop);
+    };
+  }, [menuOpen]);
+
+  async function logout() {
+    if (logoutLock.current) return;
+    logoutLock.current = true;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      const response = await fetch("/api/v1/sessions", {
+        method: "DELETE",
+        credentials: "same-origin",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok && response.status !== 401) throw new Error();
+      closeMenu();
+      await router.replace("/");
+    } catch {
+      setLogoutError("Não foi possível sair. Tente novamente.");
+    } finally {
+      logoutLock.current = false;
+      setLoggingOut(false);
+    }
+  }
+
+  const sidebar = (
+    <>
+      <Link href="/admin" className={styles.brand} onClick={closeMenu}>
+        <span className={styles.brandMark}>
+          <AdminIcon name="museum" />
+        </span>
+        <span>
+          Museu Flora<small>GESTÃO DO ACERVO</small>
+        </span>
+      </Link>
+      <div className={styles.workspace}>
+        <span className={styles.workspaceDot} />
+        <span>
+          Espaço da equipe<small>Preservar. Organizar. Compartilhar.</small>
+        </span>
+      </div>
+      <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
+      <nav aria-label="Navegação administrativa" className={styles.navigation}>
+        <Link
+          href="/admin"
+          onClick={closeMenu}
+          aria-current={section === "overview" ? "page" : undefined}
+        >
+          <AdminIcon name="overview" />
+          Visão geral
+        </Link>
+        <Link
+          href="/admin/colecoes"
+          onClick={closeMenu}
+          aria-current={section === "collections" ? "page" : undefined}
+        >
+          <AdminIcon name="collections" />
+          Coleções
+        </Link>
+      </nav>
+      <div className={styles.sidebarBottom}>
+        <Link className={styles.visitLink} href="/" onClick={closeMenu}>
+          <AdminIcon name="external" />
+          Visitar o museu
+        </Link>
+        <div className={styles.account}>
+          <span className={styles.avatar}>
+            {viewer.username.slice(0, 2).toUpperCase()}
+          </span>
+          <span className={styles.accountName}>
+            {viewer.username}
+            <small>Área administrativa</small>
+          </span>
+          <button
+            className={styles.iconButton}
+            onClick={logout}
+            disabled={loggingOut}
+            aria-label={loggingOut ? "Saindo..." : "Sair da conta"}
+            title="Sair da conta"
+          >
+            <AdminIcon name="logout" />
+          </button>
+        </div>
+        {logoutError && (
+          <p className={styles.inlineError} role="alert">
+            {logoutError}
+          </p>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      <Head>
+        <title>{title} | Administração · Museu Flora</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Head>
+      <div className={styles.shell} data-theme={light ? "light" : "dark"}>
+        <a href="#admin-content" className={styles.skipLink}>
+          Ir para o conteúdo
+        </a>
+        <aside className={styles.sidebar}>{sidebar}</aside>
+        <dialog
+          ref={dialog}
+          className={styles.mobileMenu}
+          aria-label="Menu de navegação"
+          onClose={() => {
+            setMenuOpen(false);
+            menuButton.current?.focus();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeMenu();
+          }}
+        >
+          <div className={styles.mobileMenuInner}>
+            <button
+              className={`${styles.iconButton} ${styles.closeMenu}`}
+              onClick={closeMenu}
+              aria-label="Fechar menu"
+            >
+              <AdminIcon name="close" />
+            </button>
+            {sidebar}
+          </div>
+        </dialog>
+        <div className={styles.mainShell}>
+          <header className={styles.topbar}>
+            <div className={styles.breadcrumb}>
+              <button
+                ref={menuButton}
+                className={`${styles.iconButton} ${styles.menuTrigger}`}
+                onClick={() => {
+                  dialog.current?.showModal();
+                  setMenuOpen(true);
+                }}
+                aria-label="Abrir menu"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+              >
+                <AdminIcon name="menu" />
+              </button>
+              <span>Administração</span>
+              <AdminIcon name="chevron" />
+              <strong>{title}</strong>
+            </div>
+            <div className={styles.topbarActions}>
+              <span className={styles.privateBadge}>
+                <span />
+                Área da equipe
+              </span>
+              <ThemeToggle
+                light={light}
+                onToggle={toggleTheme}
+                className={styles.iconButton}
+              />
+            </div>
+          </header>
+          <main id="admin-content" className={styles.content} tabIndex={-1}>
+            {allowed ? (
+              children
+            ) : (
+              <div className={styles.accessDenied}>
+                <span className={styles.emptyIcon}>
+                  <AdminIcon name="info" />
+                </span>
+                <h1>Acesso restrito</h1>
+                <p>
+                  Sua conta não tem permissão para acessar esta área. Solicite
+                  acesso à pessoa responsável pelo museu.
+                </p>
+                <Link href="/" className={styles.primaryButton}>
+                  Voltar ao início
+                  <AdminIcon name="arrow" />
+                </Link>
+              </div>
+            )}
+          </main>
+          <footer className={styles.footer}>
+            <span>Museu Flora</span>
+            <span>Memória que floresce.</span>
+          </footer>
+        </div>
+      </div>
+    </>
+  );
+}

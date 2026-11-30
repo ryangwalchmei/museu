@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type SessionState =
   | { status: "loading" }
   | { status: "anonymous" }
-  | { status: "authenticated"; username: string }
+  | { status: "authenticated"; username: string; features: string[] }
   | { status: "error" };
 
 export type CurrentUser = ReturnType<typeof useCurrentUser>;
@@ -39,7 +39,11 @@ export default function useCurrentUser() {
           const user = await response.json();
           nextSession =
             typeof user?.username === "string"
-              ? { status: "authenticated", username: user.username }
+              ? {
+                  status: "authenticated",
+                  username: user.username,
+                  features: Array.isArray(user.features) ? user.features : [],
+                }
               : { status: "error" };
         } else {
           nextSession = {

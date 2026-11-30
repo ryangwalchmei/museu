@@ -1,0 +1,84 @@
+import type { SVGProps } from "react";
+const paths = {
+  museum: (
+    <>
+      <path d="m3 8 9-5 9 5H3ZM5 10v8m5-8v8m4-8v8m5-8v8M3 21h18" />
+    </>
+  ),
+  overview: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  collections: (
+    <>
+      <rect x="4" y="7" width="16" height="14" rx="2" />
+      <path d="M7 7V3h10v4M8 11h8M9 16h6" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m16 16 5 5" />
+    </>
+  ),
+  arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
+  chevron: <path d="m9 5 7 7-7 7" />,
+  back: <path d="M19 12H5m5-5-5 5 5 5" />,
+  external: (
+    <>
+      <path d="M14 3h7v7m0-7L11 13" />
+      <path d="M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />
+    </>
+  ),
+  logout: <path d="M9 4H4v16h5M10 12h10m-4-4 4 4-4 4" />,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  close: <path d="m6 6 12 12M6 18 18 6" />,
+  check: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12 3 3 5-6" />
+    </>
+  ),
+  pause: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 9v6m4-6v6" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v6m0-10v.01" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M20 7v5h-5M4 17v-5h5" />
+      <path d="M6 7a7 7 0 0 1 12-2l2 3M4 16l2 3a7 7 0 0 0 12-2" />
+    </>
+  ),
+};
+export default function AdminIcon({
+  name,
+  ...props
+}: SVGProps<SVGSVGElement> & { name: keyof typeof paths }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      {paths[name]}
+    </svg>
+  );
+}
