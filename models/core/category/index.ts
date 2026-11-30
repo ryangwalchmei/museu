@@ -1,5 +1,5 @@
 import database from "infra/database";
-import { NotFoundError, ValidationError } from "infra/errors";
+import { ConflictError, NotFoundError, ValidationError } from "infra/errors";
 
 export interface Category {
   id: string;
@@ -651,6 +651,86 @@ async function hasCircularHierarchy(
   return result.rows[0].has_circular_hierarchy;
 }
 
+async function softDelete(
+  categoryId: string,
+  userId: string,
+): Promise<Category> {
+  if (typeof categoryId !== "string" || !isValidUUID(categoryId)) {
+    throw new ValidationError({
+      message: "Identificador da categoria é inválido.",
+      action: "Informe um identificador válido para a categoria.",
+    });
+  }
+
+  const categoryFound = await findOneById(categoryId);
+
+  if (!categoryFound) {
+    throw new NotFoundError({
+      message: "Categoria não encontrada.",
+      action: "Verifique se o identificador da categoria está correto.",
+    });
+  }
+
+  await validateCategoryDependencies(categoryId);
+
+  const categoryDeleted = await database.query<Category>({
+    text: `
+      UPDATE
+        categories
+      SET
+        is_active = false,
+        deleted_at = now(),
+        deleted_by = $2,
+        updated_at = now()
+      WHERE
+        id = $1
+        AND deleted_at IS NULL
+      RETURNING
+        *
+      ;
+    `,
+    values: [categoryId, userId],
+  });
+
+  if (!categoryDeleted.rows[0]) {
+    throw new NotFoundError({
+      message: "Categoria não encontrada.",
+      action: "Verifique se o identificador da categoria está correto.",
+    });
+  }
+
+  return categoryDeleted.rows[0];
+
+  async function validateCategoryDependencies(categoryId: string) {
+    const dependencies = await database.query<{
+      has_children: boolean;
+    }>({
+      text: `
+        SELECT
+          EXISTS (
+            SELECT
+              1
+            FROM
+              categories
+            WHERE
+              parent_id = $1
+              AND deleted_at IS NULL
+          ) AS has_children
+        ;
+      `,
+      values: [categoryId],
+    });
+
+    if (dependencies.rows[0].has_children) {
+      throw new ConflictError({
+        message: "A categoria possui subcategorias vinculadas.",
+        action:
+          "Remova ou transfira as subcategorias antes de excluir esta categoria.",
+      });
+    }
+  }
+}
+
 const category = {
   create,
   findOneById,
@@ -660,6 +740,7 @@ const category = {
   findAllByParentId,
   findTree,
   update,
+  softDelete,
 };
 
 export default category;
