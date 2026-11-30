@@ -7,6 +7,7 @@ import { createRouter } from "next-connect";
 
 export default createRouter<RequestWithContext, NextApiResponse>()
   .use(controller.injectAnonymousOrUser)
+  .get(controller.canRequest("read:collections"), getHandler)
   .patch(controller.canRequest("update:collections"), patchHandler)
   .handler(controller.errorHandlers);
 
@@ -34,6 +35,23 @@ async function patchHandler(
     userTryingToPatch,
     "read:collections",
     collectionUpdated,
+  );
+
+  return response.status(200).json(secureOutputValues);
+}
+
+async function getHandler(
+  request: RequestWithContext,
+  response: NextApiResponse,
+) {
+  const userTryingToGet = request.context.user;
+  const targetCollectionId = String(request.query.collection_id);
+
+  const insecureOutput = await collection.findOneById(targetCollectionId);
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToGet,
+    "read:collections",
+    insecureOutput,
   );
 
   return response.status(200).json(secureOutputValues);

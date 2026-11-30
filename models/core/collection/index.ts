@@ -156,10 +156,29 @@ async function update(
   return collectionUpdated.rows[0] as Collection;
 }
 
+async function findOneById(collectionId: string) {
+  const collections = await database.query<Collection>({
+    text: `
+      SELECT
+        *
+      FROM
+        collections
+      WHERE
+        id = $1
+        AND deleted_at IS NULL
+      ;
+    `,
+    values: [collectionId],
+  });
+
+  return collections.rows[0];
+}
+
 const collection = {
   create,
   listAll,
   update,
+  findOneById,
 };
 
 export default collection;
