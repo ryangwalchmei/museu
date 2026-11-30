@@ -89,7 +89,7 @@ function filterInput(
         phone: userInput?.phone,
         address: userInput.address,
         notes: userInput?.notes,
-        features: userInput?.features,
+        features: can(user, "dev") ? userInput?.features : undefined,
         avatar_url: userInput?.avatar_url,
       };
     }

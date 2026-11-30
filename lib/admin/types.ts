@@ -69,6 +69,7 @@ export interface AdminUserRecord {
 export function canEditUserFeatures(features: string[]) {
   return (
     canManageUsers(features) &&
+    features.includes("dev") &&
     features.includes("update:user") &&
     features.includes("update:user:others")
   );

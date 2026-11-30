@@ -1,4 +1,5 @@
 const availableFeatures = new Set([
+  "dev",
   // USER
   "create:user",
   "read:user",

@@ -1698,6 +1698,36 @@
   font-weight: 400;
   margin-top: 4px;
 }
+.userNameRow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  max-width: 100%;
+}
+.userNameRow > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shell .devBadge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 3px;
+  color: #1769c2;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+.devBadge svg {
+  width: 16px;
+  height: 16px;
+}
+.shell[data-theme="dark"] .devBadge {
+  color: #79b8ff;
+}
 .adminDialog {
   width: min(600px, calc(100% - 32px));
 }

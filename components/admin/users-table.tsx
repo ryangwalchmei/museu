@@ -25,6 +25,34 @@ export default function UsersTable({
         <tbody>
           {users.map((user) => {
             const status = getUserStatus(user);
+            const name = (
+              <span className={styles.userNameRow}>
+                <span>{user.username}</span>
+                {user.features.includes("dev") && (
+                  <span
+                    className={styles.devBadge}
+                    title="Desenvolvedor"
+                    aria-label="Desenvolvedor (DEV)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="m12 1 3 2 3.6.4 1 3.5L22 10l-1 3.5.3 3.6-3.2 1.7-2.2 2.9-3.5-.8-3.5.8-2.2-2.9L3.5 17l.3-3.6L2 10l2.4-3.1 1-3.5L9 3z"
+                      />
+                      <path
+                        d="m8 12 2.5 2.5L16 9"
+                        fill="none"
+                        stroke="var(--surface)"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    DEV
+                  </span>
+                )}
+              </span>
+            );
             return (
               <tr key={user.id}>
                 <td>
@@ -37,17 +65,17 @@ export default function UsersTable({
                         <button
                           type="button"
                           className={styles.userNameButton}
-                          aria-label={`Editar features de ${user.username}`}
+                          aria-label={`Editar features de ${user.username}${user.features.includes("dev") ? " (DEV)" : ""}`}
                           aria-haspopup="dialog"
                           onClick={() => onEditFeatures(user)}
                         >
-                          {user.username}
+                          {name}
                           <span className={styles.userEditHint}>
                             Editar features
                           </span>
                         </button>
                       ) : (
-                        <strong>{user.username}</strong>
+                        <strong>{name}</strong>
                       )}
                       <span className={styles.mobileUserContact}>
                         {user.email}

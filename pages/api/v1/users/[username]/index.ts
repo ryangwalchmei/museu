@@ -50,11 +50,12 @@ async function patchHandler(
   if (
     inputInsecure &&
     Object.prototype.hasOwnProperty.call(inputInsecure, "features") &&
-    !authorization.can(userTryingToPatch, "update:user:others")
+    (!authorization.can(userTryingToPatch, "dev") ||
+      !authorization.can(userTryingToPatch, "update:user:others"))
   ) {
     throw new ForbiddenError({
       message: "Você não possui permissão para alterar features de usuários.",
-      action: 'Verifique a feature "update:user:others".',
+      action: 'Verifique as features "dev" e "update:user:others".',
     });
   }
 

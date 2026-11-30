@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import database from "infra/database";
+import authorization from "models/authorization";
+import type { User } from "models/user/types";
 import { ValidationError } from "infra/errors";
 import user from "models/user";
 import type { CreateUserInput } from "models/user/types";
@@ -97,20 +99,38 @@ describe("User feature editing", () => {
       }),
     );
   });
-  test("requires read and administrative update permissions", () => {
-    const read = ["read:user", "read:user:others"];
-    expect(canEditUserFeatures(read)).toBe(false);
-    expect(canEditUserFeatures([...read, "update:user"])).toBe(false);
-    expect(canEditUserFeatures([...read, "update:user:others"])).toBe(false);
+  test("requires dev in addition to user management permissions", () => {
+    const admin = [
+      "read:user",
+      "read:user:others",
+      "update:user",
+      "update:user:others",
+    ];
+    expect(canEditUserFeatures(admin)).toBe(false);
+    expect(canEditUserFeatures(["dev"])).toBe(false);
+    expect(canEditUserFeatures([...admin, "dev"])).toBe(true);
+    expect(canAccessAdminFeature(admin, "update:user:others")).toBe(false);
+    expect(canAccessAdminFeature([...admin, "dev"], "update:user:others")).toBe(
+      true,
+    );
+    expect(validateFeatures(["dev"])).toEqual(["dev"]);
+  });
+  test("does not pass feature changes through the input filter without dev", () => {
+    const admin = {
+      id: "admin-id",
+      features: ["update:user", "update:user:others"],
+    } as User;
+    const input = { features: ["dev"], notes: "Profile edit" };
     expect(
-      canEditUserFeatures([...read, "update:user", "update:user:others"]),
-    ).toBe(true);
-    expect(canAccessAdminFeature(read, "update:user:others")).toBe(false);
+      authorization.filterInput(admin, "update:user", input, record),
+    ).toEqual({ notes: "Profile edit" });
     expect(
-      canAccessAdminFeature(
-        [...read, "update:user", "update:user:others"],
-        "update:user:others",
+      authorization.filterInput(
+        { ...admin, features: [...admin.features, "dev"] },
+        "update:user",
+        input,
+        record,
       ),
-    ).toBe(true);
+    ).toEqual(input);
   });
 });
