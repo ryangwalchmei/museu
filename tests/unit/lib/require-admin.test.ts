@@ -103,6 +103,27 @@ describe("Administrative pages", () => {
       requireAdmin("update:collections")(context("valid")),
     ).resolves.toHaveProperty("props.allowed", true);
   });
+  test("allows user management independently of collection management", async () => {
+    authenticated(["read:user", "read:user:others"]);
+    await expect(
+      requireAdmin("read:user:others")(context("valid")),
+    ).resolves.toHaveProperty("props.allowed", true);
+    const ctx = context("valid");
+    await expect(requireAdmin("read:collections")(ctx)).resolves.toHaveProperty(
+      "props.allowed",
+      false,
+    );
+    expect(ctx.res.statusCode).toBe(403);
+  });
+  test("collection managers cannot open the user directory without its permissions", async () => {
+    authenticated(["read:collections", "update:collections"]);
+    const ctx = context("valid");
+    await expect(requireAdmin("read:user:others")(ctx)).resolves.toHaveProperty(
+      "props.allowed",
+      false,
+    );
+    expect(ctx.res.statusCode).toBe(403);
+  });
   test("does not hide database failures as an authentication redirect", async () => {
     const failure = new ServiceError();
     jest.spyOn(session, "findOneValidByToken").mockRejectedValue(failure);

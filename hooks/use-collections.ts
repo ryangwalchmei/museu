@@ -8,7 +8,7 @@ import {
 import type { CollectionRecord } from "lib/admin/types";
 
 async function fetchCollections(signal: AbortSignal) {
-  await verifyAdminSession(signal);
+  await verifyAdminSession(signal, "read:collections");
   const response = await fetch("/api/v1/collections", {
     credentials: "same-origin",
     cache: "no-store",

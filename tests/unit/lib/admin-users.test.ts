@@ -1,0 +1,94 @@
+import { describe, expect, test } from "@jest/globals";
+import authorization from "models/authorization";
+import type { User } from "models/user/types";
+import {
+  canAccessAdmin,
+  canAccessAdminFeature,
+  type AdminUserRecord,
+} from "lib/admin/types";
+import { getUserStatus, isAdminUserRecord } from "lib/admin/users";
+
+const record: AdminUserRecord = {
+  id: "user-id",
+  username: "curadoria",
+  email: "curadoria@example.test",
+  phone: null,
+  features: ["create:session"],
+  banned_at: null,
+  deactivated_at: null,
+  created_at: "2026-11-30T12:00:00.000Z",
+  updated_at: "2026-11-30T12:00:00.000Z",
+};
+
+describe("Administrative users", () => {
+  test.each([
+    { features: ["read:user"], allowed: false },
+    { features: ["read:user:others"], allowed: false },
+    { features: ["read:collections", "create:collections"], allowed: false },
+    { features: ["read:user", "read:user:others"], allowed: true },
+  ])(
+    "requires both user read permissions: $features",
+    ({ features, allowed }) => {
+      expect(canAccessAdminFeature(features, "read:user:others")).toBe(allowed);
+    },
+  );
+  test("user managers can access the panel without gaining collection permissions", () => {
+    const features = ["read:user", "read:user:others"];
+    expect(canAccessAdmin(features)).toBe(true);
+    for (const feature of [
+      "read:collections",
+      "create:collections",
+      "update:collections",
+      "remove:collections",
+    ] as const) {
+      expect(canAccessAdminFeature(features, feature)).toBe(false);
+    }
+  });
+  test("only returns the user list allowlist, excluding credentials and private profile fields", () => {
+    const viewer = {
+      id: "admin-id",
+      features: ["read:user", "read:user:others"],
+    } as User;
+    const source = {
+      ...record,
+      password: "secret-hash",
+      password_changed_at: "private",
+      cpf: "private",
+      address: "private",
+      notes: "private",
+      banned_reason: "private",
+    };
+    expect(
+      authorization.filterOutput(viewer, "read:user:others", [source]),
+    ).toEqual([record]);
+    expect(
+      authorization.filterOutput(
+        { ...viewer, features: ["read:user"] },
+        "read:user:others",
+        [source],
+      ),
+    ).toBeUndefined();
+  });
+  test("distinguishes pending, inactive, blocked and accounts without login access", () => {
+    expect(getUserStatus(record)).toBe("active");
+    const pending = { ...record, features: ["read:activation_token"] };
+    expect(getUserStatus(pending)).toBe("pending");
+    expect(
+      getUserStatus({ ...pending, deactivated_at: record.created_at }),
+    ).toBe("inactive");
+    expect(
+      getUserStatus({
+        ...pending,
+        deactivated_at: record.created_at,
+        banned_at: record.created_at,
+      }),
+    ).toBe("blocked");
+    expect(getUserStatus({ ...record, features: [] })).toBe("no_access");
+  });
+  test("validates server responses before rendering the table", () => {
+    expect(isAdminUserRecord(record)).toBe(true);
+    expect(isAdminUserRecord({ ...record, features: [null] })).toBe(false);
+    expect(isAdminUserRecord({ ...record, email: undefined })).toBe(false);
+    expect(isAdminUserRecord(null)).toBe(false);
+  });
+});

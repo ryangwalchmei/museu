@@ -13,11 +13,12 @@ async function listAll() {
     const results = await database.query({
       text: `
         SELECT
-          *
+          id, username, email, phone, features,
+          banned_at, deactivated_at, created_at, updated_at
         FROM
           users
         ORDER BY
-          username ASC
+          username ASC, id ASC
         ;`,
       values: [],
     });

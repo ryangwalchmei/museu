@@ -1,5 +1,6 @@
 import {
-  canAccessAdmin,
+  canAccessAdminFeature,
+  type AdminFeature,
   type AdminViewer,
   type CollectionRecord,
 } from "./types";
@@ -15,8 +16,7 @@ export class AdminRequestError extends Error {
 
 export async function verifyAdminSession(
   signal: AbortSignal,
-  requiredFeature?:
-    "create:collections" | "update:collections" | "remove:collections",
+  requiredFeature?: AdminFeature,
 ) {
   const response = await fetch("/api/v1/user", {
     credentials: "same-origin",
@@ -36,8 +36,7 @@ export async function verifyAdminSession(
   const viewer: AdminViewer = await response.json();
   if (
     !Array.isArray(viewer.features) ||
-    !canAccessAdmin(viewer.features) ||
-    (requiredFeature && !viewer.features.includes(requiredFeature))
+    !canAccessAdminFeature(viewer.features, requiredFeature)
   )
     throw new AdminRequestError(
       "Você não tem permissão para realizar esta ação.",

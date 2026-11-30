@@ -10,10 +10,20 @@ import {
 } from "components/admin/collection-ui";
 import useCollections from "hooks/use-collections";
 import requireAdmin from "lib/require-admin";
-import type { AdminPageProps } from "lib/admin/types";
+import { canManageCollections, type AdminPageProps } from "lib/admin/types";
 import styles from "styles/admin.module.css";
 
-export const getServerSideProps = requireAdmin();
+export const getServerSideProps: import("next").GetServerSideProps<
+  AdminPageProps
+> = async (context) => {
+  const access = await requireAdmin()(context);
+  if (!("props" in access)) return access;
+  const props = await access.props;
+  if (props.allowed && !canManageCollections(props.viewer.features)) {
+    return { redirect: { destination: "/admin/usuarios", permanent: false } };
+  }
+  return { props };
+};
 
 export default function AdminOverview(props: AdminPageProps) {
   const { collections, loading, error, reload } = useCollections(props.allowed);
