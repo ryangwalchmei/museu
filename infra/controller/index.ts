@@ -109,6 +109,7 @@ async function injectAnonymousOrUser(
         "create:session",
         "create:user",
         "read:collections",
+        "read:categories:public",
       ],
     };
 

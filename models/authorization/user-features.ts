@@ -27,6 +27,7 @@ const availableFeatures = new Set([
 
   "create:categories",
   "read:categories",
+  "read:categories:public",
 ]);
 
 export default Object.freeze(availableFeatures);

@@ -283,6 +283,23 @@ function filterOutput(
     return serialize(resource);
   }
 
+  if (feature === "read:categories:public") {
+    const serialize = (category: Category) => ({
+      id: category.id,
+      parent_id: category.parent_id,
+      code: category.code,
+      name: category.name,
+      description: category.description,
+      is_active: category.is_active,
+      created_at: category.created_at,
+      updated_at: category.updated_at,
+    });
+
+    return Array.isArray(resource)
+      ? resource.map(serialize)
+      : serialize(resource);
+  }
+
   if (feature === "read:categories") {
     const serialize = (category: Category) => ({
       id: category.id,

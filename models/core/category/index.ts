@@ -22,6 +22,18 @@ export interface CreateCategoryInput {
   is_active?: boolean;
 }
 
+export interface FindAllCategoriesOptions {
+  includeInactive?: boolean;
+}
+
+export interface FindAllCategoriesByParentIdOptions {
+  includeInactive?: boolean;
+}
+
+export interface CategoryTree extends Category {
+  children: CategoryTree[];
+}
+
 async function create(categoryInputValues: CreateCategoryInput) {
   await validateCategory(categoryInputValues);
 
@@ -224,10 +236,127 @@ async function findOneByCode(
   return categories.rows[0];
 }
 
+async function findAll(
+  options: FindAllCategoriesOptions = {},
+): Promise<Category[]> {
+  const categories = await database.query<Category>({
+    text: `
+      SELECT
+        *
+      FROM
+        categories
+      WHERE
+        deleted_at IS NULL
+        AND (
+          $1::boolean = TRUE
+          OR is_active = TRUE
+        )
+      ORDER BY
+        created_at DESC,
+        updated_at DESC,
+        id DESC
+      ;
+    `,
+    values: [options.includeInactive ?? false],
+  });
+
+  return categories.rows;
+}
+
+async function findAllRoots(
+  options: FindAllCategoriesOptions = {},
+): Promise<Category[]> {
+  const categories = await database.query<Category>({
+    text: `
+      SELECT
+        *
+      FROM
+        categories
+      WHERE
+        parent_id IS NULL
+        AND deleted_at IS NULL
+        AND (
+          $1::boolean = TRUE
+          OR is_active = TRUE
+        )
+      ORDER BY
+        name ASC,
+        id ASC
+      ;
+    `,
+    values: [options.includeInactive ?? false],
+  });
+
+  return categories.rows;
+}
+
+async function findAllByParentId(
+  parentId: string,
+  options: FindAllCategoriesByParentIdOptions = {},
+): Promise<Category[]> {
+  const categories = await database.query<Category>({
+    text: `
+      SELECT
+        *
+      FROM
+        categories
+      WHERE
+        parent_id = $1
+        AND deleted_at IS NULL
+        AND (
+          $2::boolean = TRUE
+          OR is_active = TRUE
+        )
+      ORDER BY
+        name ASC,
+        id ASC
+      ;
+    `,
+    values: [parentId, options.includeInactive ?? false],
+  });
+
+  return categories.rows;
+}
+
+async function findTree(
+  options: FindAllCategoriesOptions = {},
+): Promise<CategoryTree[]> {
+  const categories = await findAll(options);
+
+  const categoryMap = new Map<string, CategoryTree>();
+  const rootCategories: CategoryTree[] = [];
+
+  for (const category of categories) {
+    categoryMap.set(category.id, {
+      ...category,
+      children: [],
+    });
+  }
+
+  for (const category of categoryMap.values()) {
+    if (category.parent_id === null) {
+      rootCategories.push(category);
+      continue;
+    }
+
+    const parentCategory = categoryMap.get(category.parent_id);
+
+    if (parentCategory) {
+      parentCategory.children.push(category);
+    }
+  }
+
+  return rootCategories;
+}
+
 const category = {
   create,
   findOneById,
   findOneByCode,
+  findAll,
+  findAllRoots,
+  findAllByParentId,
+  findTree,
 };
 
 export default category;
