@@ -1,5 +1,5 @@
 import database from "infra/database";
-import { ValidationError } from "infra/errors";
+import { NotFoundError, ValidationError } from "infra/errors";
 
 export interface Category {
   id: string;
@@ -33,6 +33,8 @@ export interface FindAllCategoriesByParentIdOptions {
 export interface CategoryTree extends Category {
   children: CategoryTree[];
 }
+
+export type UpdateCategoryInput = Partial<CreateCategoryInput>;
 
 async function create(categoryInputValues: CreateCategoryInput) {
   await validateCategory(categoryInputValues);
@@ -349,6 +351,306 @@ async function findTree(
   return rootCategories;
 }
 
+async function update(
+  categoryId: string,
+  categoryInputValues: UpdateCategoryInput,
+): Promise<Category> {
+  if (typeof categoryId !== "string" || !isValidUUID(categoryId)) {
+    throw new ValidationError({
+      message: "Identificador da categoria é inválido.",
+      action: "Informe um identificador válido para a categoria.",
+    });
+  }
+
+  const categoryFound = await findOneById(categoryId);
+
+  if (!categoryFound) {
+    throw new NotFoundError({
+      message: "Categoria não encontrada.",
+      action: "Verifique se o identificador da categoria está correto.",
+    });
+  }
+
+  await validateCategory(categoryInputValues);
+
+  const fields: string[] = [];
+  const values: unknown[] = [categoryId];
+
+  if (categoryInputValues.parent_id !== undefined) {
+    values.push(categoryInputValues.parent_id);
+    fields.push(`parent_id = $${values.length}`);
+  }
+
+  if (categoryInputValues.code !== undefined) {
+    values.push(categoryInputValues.code.trim().toUpperCase());
+    fields.push(`code = $${values.length}`);
+  }
+
+  if (categoryInputValues.name !== undefined) {
+    values.push(categoryInputValues.name.trim());
+    fields.push(`name = $${values.length}`);
+  }
+
+  if (categoryInputValues.description !== undefined) {
+    values.push(categoryInputValues.description?.trim() ?? null);
+    fields.push(`description = $${values.length}`);
+  }
+
+  if (categoryInputValues.is_active !== undefined) {
+    values.push(categoryInputValues.is_active);
+    fields.push(`is_active = $${values.length}`);
+  }
+
+  fields.push("updated_at = now()");
+
+  const categoryUpdated = await database.query<Category>({
+    text: `
+      UPDATE
+        categories
+      SET
+        ${fields.join(",\n        ")}
+      WHERE
+        id = $1
+        AND deleted_at IS NULL
+      RETURNING
+        *
+      ;
+    `,
+    values,
+  });
+
+  if (!categoryUpdated.rows[0]) {
+    throw new NotFoundError({
+      message: "Categoria não encontrada.",
+      action: "Verifique se o identificador da categoria está correto.",
+    });
+  }
+
+  return categoryUpdated.rows[0];
+
+  async function validateCategory(categoryInputValues: UpdateCategoryInput) {
+    // EMPTY INPUT
+
+    if (
+      !categoryInputValues ||
+      typeof categoryInputValues !== "object" ||
+      Array.isArray(categoryInputValues) ||
+      [
+        categoryInputValues.parent_id,
+        categoryInputValues.code,
+        categoryInputValues.name,
+        categoryInputValues.description,
+        categoryInputValues.is_active,
+      ].every((value) => value === undefined)
+    ) {
+      throw new ValidationError({
+        message: "Nenhum campo foi informado para atualização.",
+        action: "Informe pelo menos um campo para atualizar a categoria.",
+      });
+    }
+
+    // CODE
+
+    if (categoryInputValues.code !== undefined) {
+      if (
+        typeof categoryInputValues.code !== "string" ||
+        !categoryInputValues.code.trim()
+      ) {
+        throw new ValidationError({
+          message: "Código da categoria é obrigatório.",
+          action: "Insira um código para a categoria.",
+        });
+      }
+
+      const normalizedCode = categoryInputValues.code.trim().toUpperCase();
+
+      if (normalizedCode.length > 30) {
+        throw new ValidationError({
+          message: "Código da categoria não pode ter mais de 30 caracteres.",
+          action: "Reduza o tamanho do código da categoria.",
+        });
+      }
+
+      if (!/^[A-Z0-9-]+$/.test(normalizedCode)) {
+        throw new ValidationError({
+          message: "Código da categoria possui caracteres inválidos.",
+          action: "Utilize apenas letras, números e hífens.",
+        });
+      }
+
+      const existingCategory = await findOneByCode(normalizedCode);
+
+      if (existingCategory && existingCategory.id !== categoryFound!.id) {
+        throw new ValidationError({
+          message: "O código informado já está em uso.",
+          action: "Insira um código diferente para a categoria.",
+        });
+      }
+    }
+
+    // NAME
+
+    if (categoryInputValues.name !== undefined) {
+      if (
+        typeof categoryInputValues.name !== "string" ||
+        !categoryInputValues.name.trim()
+      ) {
+        throw new ValidationError({
+          message: "Nome da categoria é obrigatório.",
+          action: "Insira um nome válido para a categoria.",
+        });
+      }
+
+      if (categoryInputValues.name.trim().length > 150) {
+        throw new ValidationError({
+          message: "Nome da categoria não pode ter mais de 150 caracteres.",
+          action: "Reduza o tamanho do nome da categoria.",
+        });
+      }
+    }
+
+    // DESCRIPTION
+
+    if (
+      categoryInputValues.description !== undefined &&
+      categoryInputValues.description !== null
+    ) {
+      if (
+        typeof categoryInputValues.description !== "string" ||
+        !categoryInputValues.description.trim()
+      ) {
+        throw new ValidationError({
+          message: "Descrição da categoria é inválida.",
+          action: "Insira uma descrição válida ou deixe o campo vazio.",
+        });
+      }
+
+      if (categoryInputValues.description.trim().length > 1000) {
+        throw new ValidationError({
+          message:
+            "Descrição da categoria não pode ter mais de 1000 caracteres.",
+          action: "Reduza o tamanho da descrição da categoria.",
+        });
+      }
+    }
+
+    // IS_ACTIVE
+
+    if (
+      categoryInputValues.is_active !== undefined &&
+      typeof categoryInputValues.is_active !== "boolean"
+    ) {
+      throw new ValidationError({
+        message: "Status da categoria é inválido.",
+        action: "Informe um valor booleano para o status da categoria.",
+      });
+    }
+
+    // PARENT_ID
+
+    if (
+      categoryInputValues.parent_id !== undefined &&
+      categoryInputValues.parent_id !== null
+    ) {
+      const parentId = categoryInputValues.parent_id;
+
+      if (typeof parentId !== "string" || !isValidUUID(parentId)) {
+        throw new ValidationError({
+          message: "Identificador da categoria pai é inválido.",
+          action: "Informe um identificador válido para a categoria pai.",
+        });
+      }
+
+      if (parentId.toLowerCase() === categoryId.toLowerCase()) {
+        throw new ValidationError({
+          message: "Uma categoria não pode ser sua própria categoria pai.",
+          action: "Selecione outra categoria pai.",
+        });
+      }
+
+      const parentCategory = await findOneById(parentId);
+
+      if (!parentCategory) {
+        throw new ValidationError({
+          message: "Categoria pai não encontrada.",
+          action: "Selecione uma categoria pai existente.",
+        });
+      }
+
+      if (!parentCategory.is_active) {
+        throw new ValidationError({
+          message: "A categoria pai está inativa.",
+          action: "Selecione uma categoria pai ativa.",
+        });
+      }
+
+      const circularHierarchy = await hasCircularHierarchy(
+        categoryId,
+        parentId,
+      );
+
+      if (circularHierarchy) {
+        throw new ValidationError({
+          message: "Referência hierárquica circular detectada.",
+          action:
+            "Selecione uma categoria pai que não seja descendente da categoria atual.",
+        });
+      }
+    }
+  }
+}
+
+function isValidUUID(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    value,
+  );
+}
+
+async function hasCircularHierarchy(
+  categoryId: string,
+  parentId: string,
+): Promise<boolean> {
+  const result = await database.query<{
+    has_circular_hierarchy: boolean;
+  }>({
+    text: `
+      WITH RECURSIVE ancestors AS (
+        SELECT
+          id,
+          parent_id
+        FROM
+          categories
+        WHERE
+          id = $2
+
+        UNION
+
+        SELECT
+          categories.id,
+          categories.parent_id
+        FROM
+          categories
+        INNER JOIN
+          ancestors
+          ON categories.id = ancestors.parent_id
+      )
+      SELECT
+        EXISTS (
+          SELECT
+            1
+          FROM
+            ancestors
+          WHERE
+            id = $1
+        ) AS has_circular_hierarchy
+      ;
+    `,
+    values: [categoryId, parentId],
+  });
+
+  return result.rows[0].has_circular_hierarchy;
+}
+
 const category = {
   create,
   findOneById,
@@ -357,6 +659,7 @@ const category = {
   findAllRoots,
   findAllByParentId,
   findTree,
+  update,
 };
 
 export default category;

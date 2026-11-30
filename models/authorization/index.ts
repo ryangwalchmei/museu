@@ -128,6 +128,17 @@ function filterInput(
     };
   }
 
+  if (feature === "update:categories") {
+    const categoryInput: Partial<CreateCategoryInput> = input;
+    return {
+      parent_id: categoryInput.parent_id,
+      code: categoryInput.code,
+      name: categoryInput.name,
+      description: categoryInput.description,
+      is_active: categoryInput.is_active,
+    };
+  }
+
   for (const key in filteredInputValues) {
     if (filteredInputValues[key] !== undefined) {
       cleanedInput[key] = filteredInputValues[key];
@@ -301,6 +312,29 @@ function filterOutput(
   }
 
   if (feature === "read:categories") {
+    const serialize = (category: Category) => ({
+      id: category.id,
+      parent_id: category.parent_id,
+      code: category.code,
+      name: category.name,
+      description: category.description,
+      is_active: category.is_active,
+      created_at: category.created_at,
+      updated_at: category.updated_at,
+      deleted_at: category.deleted_at,
+      deleted_by: category.deleted_by,
+    });
+
+    return Array.isArray(resource)
+      ? resource.map(serialize)
+      : serialize(resource);
+  }
+
+  if (
+    feature === "read:categories" ||
+    feature === "create:categories" ||
+    feature === "update:categories"
+  ) {
     const serialize = (category: Category) => ({
       id: category.id,
       parent_id: category.parent_id,
