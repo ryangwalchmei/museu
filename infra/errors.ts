@@ -180,3 +180,32 @@ export class MethodNotAllowedError extends Error {
     };
   }
 }
+
+export class ConflictError extends Error {
+  public readonly action: string;
+  public readonly statusCode: number;
+
+  constructor({ cause, message, action }: ErrorOptions = {}) {
+    super(
+      message ?? "A operação gerou um conflito com o estado atual do recurso.",
+      {
+        cause,
+      },
+    );
+
+    Object.setPrototypeOf(this, new.target.prototype);
+
+    this.name = "ConflictError";
+    this.action = action ?? "Resolva o conflito e tente novamente.";
+    this.statusCode = 409;
+  }
+
+  toJSON() {
+    return {
+      name: this.name,
+      message: this.message,
+      action: this.action,
+      status_code: this.statusCode,
+    };
+  }
+}
