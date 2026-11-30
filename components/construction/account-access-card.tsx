@@ -56,13 +56,14 @@ export default function AccountAccessCard({
           }
         : {
             eyebrow: "SUA CONTA",
-            title: "Acessar o museu",
+            title: "Fazer login",
             description: "Entre com seu e-mail e senha.",
           };
 
   return (
     <QuickLinkCard
       {...content}
+      featured
       href={
         hasAdminAccess ? "/admin" : authenticated ? "#jornada" : "/auth/login"
       }

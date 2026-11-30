@@ -482,6 +482,43 @@
   flex-shrink: 0;
   color: var(--accent);
 }
+.page .featuredCard {
+  --card-background: #c6d8a4;
+  --card-text: #203c32;
+  --card-muted: #3f5644;
+  --card-border: #d8e6bd;
+  --card-icon: #203c3210;
+  background: var(--card-background);
+  color: var(--card-text);
+  border-color: var(--card-border);
+  box-shadow: 0 8px 24px #0000001a;
+}
+.page[data-theme="light"] .featuredCard {
+  --card-background: #294e3d;
+  --card-text: #f4f1e7;
+  --card-muted: #d3dfcb;
+  --card-border: #41664e;
+  --card-icon: #ffffff12;
+  box-shadow: 0 8px 24px #203c321a;
+}
+.featuredCard:hover {
+  border-color: var(--card-text);
+}
+.featuredCard small,
+.featuredCard p {
+  color: var(--card-muted);
+}
+.featuredCard small {
+  font-weight: 600;
+}
+.featuredCard .cardIcon {
+  background: var(--card-icon);
+  border-color: var(--card-border);
+  color: var(--card-text);
+}
+.featuredCard > svg {
+  color: var(--card-text);
+}
 .timeline {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
