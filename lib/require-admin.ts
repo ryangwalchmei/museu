@@ -6,7 +6,7 @@ import user from "models/user";
 import { canAccessAdmin, type AdminPageProps } from "lib/admin/types";
 
 export default function requireAdmin(
-  requireCreate = false,
+  requiredFeature?: "create:collections" | "update:collections",
 ): GetServerSideProps<AdminPageProps> {
   return async ({ req, res }) => {
     res.setHeader("Cache-Control", "private, no-store, max-age=0");
@@ -21,7 +21,7 @@ export default function requireAdmin(
       const currentUser = await user.findOneById(currentSession.user_id);
       const allowed =
         canAccessAdmin(currentUser.features) &&
-        (!requireCreate || currentUser.features.includes("create:collections"));
+        (!requiredFeature || currentUser.features.includes(requiredFeature));
       if (!allowed) res.statusCode = 403;
       return {
         props: {

@@ -15,7 +15,7 @@ export class AdminRequestError extends Error {
 
 export async function verifyAdminSession(
   signal: AbortSignal,
-  requireCreate = false,
+  requiredFeature?: "create:collections" | "update:collections",
 ) {
   const response = await fetch("/api/v1/user", {
     credentials: "same-origin",
@@ -36,7 +36,7 @@ export async function verifyAdminSession(
   if (
     !Array.isArray(viewer.features) ||
     !canAccessAdmin(viewer.features) ||
-    (requireCreate && !viewer.features.includes("create:collections"))
+    (requiredFeature && !viewer.features.includes(requiredFeature))
   )
     throw new AdminRequestError(
       "Você não tem permissão para realizar esta ação.",

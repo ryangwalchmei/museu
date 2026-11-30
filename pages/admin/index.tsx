@@ -60,7 +60,10 @@ export default function AdminOverview(props: AdminPageProps) {
           ) : error ? (
             <CollectionError message={error} onRetry={reload} />
           ) : collections.length ? (
-            <CollectionTable items={collections.slice(0, 5)} />
+            <CollectionTable
+              canEdit={props.viewer.features.includes("update:collections")}
+              items={collections.slice(0, 5)}
+            />
           ) : (
             <CollectionEmpty canCreate={canCreate} />
           )}

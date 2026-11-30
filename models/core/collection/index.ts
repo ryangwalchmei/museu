@@ -123,6 +123,38 @@ async function update(
   collectionId: string,
   collectionInputValues: UpdateCollectionInput,
 ) {
+  validateCollectionId(collectionId);
+  const fields = ["name", "description", "is_active"] as const;
+  if (!fields.some((field) => collectionInputValues[field] !== undefined)) {
+    throw new ValidationError({
+      message: "Nenhum dado foi enviado para atualização.",
+    });
+  }
+  for (const [field, label, limit] of [
+    ["name", "Nome", 254],
+    ["description", "Descrição", 1000],
+  ] as const) {
+    const value = collectionInputValues[field];
+    if (value === undefined) continue;
+    if (typeof value !== "string" || !value.trim()) {
+      throw new ValidationError({
+        message: `${label} da coleção deve ser um texto não vazio.`,
+      });
+    }
+    if (value.trim().length > limit) {
+      throw new ValidationError({
+        message: `${label} da coleção deve ter até ${limit} caracteres.`,
+      });
+    }
+  }
+  if (
+    collectionInputValues.is_active !== undefined &&
+    typeof collectionInputValues.is_active !== "boolean"
+  ) {
+    throw new ValidationError({
+      message: "Status da coleção deve ser verdadeiro ou falso.",
+    });
+  }
   const collectionUpdated = await database.query({
     text: `
       UPDATE
@@ -141,8 +173,8 @@ async function update(
     `,
     values: [
       collectionId,
-      collectionInputValues.name,
-      collectionInputValues.description,
+      collectionInputValues.name?.trim(),
+      collectionInputValues.description?.trim(),
       collectionInputValues.is_active,
     ],
   });
@@ -158,6 +190,7 @@ async function update(
 }
 
 async function findOneById(collectionId: string) {
+  validateCollectionId(collectionId);
   const collections = await database.query<Collection>({
     text: `
       SELECT
@@ -172,7 +205,22 @@ async function findOneById(collectionId: string) {
     values: [collectionId],
   });
 
+  if (!collections.rows[0]) {
+    throw new NotFoundError({
+      message: "A coleção informada não foi encontrada.",
+    });
+  }
   return collections.rows[0];
+}
+
+function validateCollectionId(id: string) {
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  ) {
+    throw new NotFoundError({
+      message: "A coleção informada não foi encontrada.",
+    });
+  }
 }
 
 async function softDelete(

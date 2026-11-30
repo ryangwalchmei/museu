@@ -75,18 +75,33 @@ describe("Administrative pages", () => {
       true,
     );
     const ctx = context("valid");
-    await expect(requireAdmin(true)(ctx)).resolves.toHaveProperty(
-      "props.allowed",
-      false,
-    );
+    await expect(
+      requireAdmin("create:collections")(ctx),
+    ).resolves.toHaveProperty("props.allowed", false);
     expect(ctx.res.statusCode).toBe(403);
   });
   test("allows creation and serializes only the viewer fields", async () => {
     const features = ["read:collections", "create:collections"];
     authenticated(features);
-    await expect(requireAdmin(true)(context("valid"))).resolves.toEqual({
+    await expect(
+      requireAdmin("create:collections")(context("valid")),
+    ).resolves.toEqual({
       props: { allowed: true, viewer: { username: "equipe", features } },
     });
+  });
+  test("denies editing to creators without the update feature", async () => {
+    authenticated(["read:collections", "create:collections"]);
+    const ctx = context("valid");
+    await expect(
+      requireAdmin("update:collections")(ctx),
+    ).resolves.toHaveProperty("props.allowed", false);
+    expect(ctx.res.statusCode).toBe(403);
+  });
+  test("allows editors without requiring permission to create", async () => {
+    authenticated(["read:collections", "update:collections"]);
+    await expect(
+      requireAdmin("update:collections")(context("valid")),
+    ).resolves.toHaveProperty("props.allowed", true);
   });
   test("does not hide database failures as an authentication redirect", async () => {
     const failure = new ServiceError();

@@ -63,7 +63,13 @@ export function CollectionStatus({ active }: { active: boolean }) {
   );
 }
 
-export function CollectionTable({ items }: { items: CollectionRecord[] }) {
+export function CollectionTable({
+  items,
+  canEdit = false,
+}: {
+  items: CollectionRecord[];
+  canEdit?: boolean;
+}) {
   return (
     <div className={styles.tableWrapper}>
       <table className={styles.table}>
@@ -84,7 +90,19 @@ export function CollectionTable({ items }: { items: CollectionRecord[] }) {
                   <span className={styles.collectionIcon}>
                     <AdminIcon name="collections" />
                   </span>
-                  <strong>{item.name}</strong>
+                  <div className={styles.collectionIdentity}>
+                    <strong>{item.name}</strong>
+                    {canEdit && (
+                      <Link
+                        href={`/admin/colecoes/${item.id}/editar`}
+                        className={styles.editLink}
+                        aria-label={`Editar coleção ${item.name}`}
+                      >
+                        <AdminIcon name="edit" />
+                        Editar
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </td>
               <td>

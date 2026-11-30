@@ -57,6 +57,10 @@ export default function CollectionsPage(props: AdminPageProps) {
   const created =
     !dismissed && collections.some((item) => item.id === router.query.criada);
 
+  const updated =
+    !dismissed &&
+    collections.some((item) => item.id === router.query.atualizada);
+
   return (
     <AdminLayout {...props} title="Coleções" section="collections">
       <div className={styles.pageHeading}>
@@ -75,10 +79,14 @@ export default function CollectionsPage(props: AdminPageProps) {
           </Link>
         )}
       </div>
-      {created && (
+      {(created || updated) && (
         <div className={styles.successNotice} role="status">
           <AdminIcon name="check" />
-          <span>Coleção cadastrada com sucesso.</span>
+          <span>
+            {updated
+              ? "Coleção atualizada com sucesso."
+              : "Coleção cadastrada com sucesso."}
+          </span>
           <button
             className={styles.iconButton}
             aria-label="Fechar mensagem"
@@ -168,7 +176,10 @@ export default function CollectionsPage(props: AdminPageProps) {
             </button>
           </div>
         ) : (
-          <CollectionTable items={items} />
+          <CollectionTable
+            canEdit={props.viewer.features.includes("update:collections")}
+            items={items}
+          />
         )}
         {!loading && !error && filtered.length > 0 && (
           <div className={styles.pagination}>

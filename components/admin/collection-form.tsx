@@ -6,14 +6,20 @@ import {
   isCollectionRecord,
   verifyAdminSession,
 } from "lib/admin/client";
+import type { CollectionRecord } from "lib/admin/types";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
 
-export default function CollectionForm() {
+export default function CollectionForm({
+  collection,
+}: {
+  collection?: CollectionRecord;
+}) {
+  const editing = !!collection;
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [active, setActive] = useState(true);
+  const [name, setName] = useState(collection?.name ?? "");
+  const [description, setDescription] = useState(collection?.description ?? "");
+  const [active, setActive] = useState(collection?.is_active ?? true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
@@ -50,41 +56,56 @@ export default function CollectionForm() {
     setSaving(true);
     let sent = false;
     try {
-      await verifyAdminSession(AbortSignal.timeout(15000), true);
+      await verifyAdminSession(
+        AbortSignal.timeout(15000),
+        editing ? "update:collections" : "create:collections",
+      );
       sent = true;
-      const response = await fetch("/api/v1/collections", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: cleanName,
-          description: cleanDescription,
-          is_active: active,
-        }),
-        signal: AbortSignal.timeout(20000),
-      });
+      const response = await fetch(
+        collection
+          ? `/api/v1/collections/${encodeURIComponent(collection.id)}`
+          : "/api/v1/collections",
+        {
+          method: editing ? "PATCH" : "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: cleanName,
+            description: cleanDescription,
+            is_active: active,
+          }),
+          signal: AbortSignal.timeout(20000),
+        },
+      );
       if (response.status === 401) {
         await router.replace("/auth/login");
         return;
       }
       if (response.status === 403)
         throw new AdminRequestError(
-          "Você não tem permissão para cadastrar coleções.",
+          editing
+            ? "Você não tem permissão para atualizar coleções."
+            : "Você não tem permissão para cadastrar coleções.",
           403,
+        );
+      if (response.status === 404)
+        throw new AdminRequestError(
+          "Esta coleção não está mais disponível. Volte à listagem para consultar as coleções existentes.",
+          404,
         );
       if (!response.ok) {
         if (response.status >= 500) throw new Error();
         const body = await response.json().catch(() => null);
         throw new AdminRequestError(
           body?.message ||
-            "Não foi possível cadastrar. Revise os dados e tente novamente.",
+            "Não foi possível salvar. Revise os dados e tente novamente.",
           response.status,
         );
       }
       const item: unknown = await response.json();
       if (!isCollectionRecord(item)) throw new Error();
       await router.push(
-        `/admin/colecoes?criada=${encodeURIComponent(item.id)}`,
+        `/admin/colecoes?${editing ? "atualizada" : "criada"}=${encodeURIComponent(item.id)}`,
       );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
@@ -94,7 +115,9 @@ export default function CollectionForm() {
       if (sent && !(failure instanceof AdminRequestError)) {
         setUncertain(true);
         setError(
-          "Não foi possível confirmar o cadastro. Consulte a listagem antes de tentar novamente para evitar uma coleção duplicada.",
+          editing
+            ? "Não foi possível confirmar a atualização. Consulte a coleção na listagem para verificar se as alterações foram salvas."
+            : "Não foi possível confirmar o cadastro. Consulte a listagem antes de tentar novamente para evitar uma coleção duplicada.",
         );
       } else
         setError(
@@ -121,7 +144,9 @@ export default function CollectionForm() {
           <h2>Informações da coleção</h2>
           <p>Defina como este conjunto será identificado pela equipe.</p>
         </div>
-        <span className={styles.formStep}>01 / CADASTRO</span>
+        <span className={styles.formStep}>
+          {editing ? "EDIÇÃO" : "01 / CADASTRO"}
+        </span>
       </div>
       <div className={styles.formBody}>
         <p className={styles.requiredHint}>
@@ -249,12 +274,12 @@ export default function CollectionForm() {
           {saving ? (
             <>
               <span className={styles.spinner} />
-              Cadastrando…
+              {editing ? "Salvando…" : "Cadastrando…"}
             </>
           ) : (
             <>
-              <AdminIcon name="plus" />
-              Cadastrar coleção
+              <AdminIcon name={editing ? "check" : "plus"} />
+              {editing ? "Salvar alterações" : "Cadastrar coleção"}
             </>
           )}
         </button>

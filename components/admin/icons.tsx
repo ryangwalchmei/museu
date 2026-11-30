@@ -19,6 +19,7 @@ const paths = {
       <path d="M7 7V3h10v4M8 11h8M9 16h6" />
     </>
   ),
+  edit: <path d="m16 3 5 5L9 20l-6 1 1-6L16 3ZM13 6l5 5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   search: (
     <>
