@@ -1,5 +1,6 @@
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
+import { User } from "models/user/types";
 
 export interface CreateCollectionInput {
   name: string;
@@ -174,11 +175,37 @@ async function findOneById(collectionId: string) {
   return collections.rows[0];
 }
 
+async function softDelete(
+  collectionId: string,
+  user: User,
+): Promise<Collection | undefined> {
+  const collectionDeleted = await database.query<Collection>({
+    text: `
+      UPDATE
+        collections
+      SET
+        deleted_at = timezone('utc', now()),
+        deleted_by = $2,
+        is_active = false,
+        updated_at = timezone('utc', now())
+      WHERE
+        id = $1
+        AND deleted_at IS NULL
+      RETURNING
+        *
+      ;
+    `,
+    values: [collectionId, user.id],
+  });
+
+  return collectionDeleted.rows[0];
+}
 const collection = {
   create,
   listAll,
   update,
   findOneById,
+  softDelete,
 };
 
 export default collection;
