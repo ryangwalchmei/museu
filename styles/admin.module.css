@@ -164,6 +164,17 @@
   display: grid;
   gap: 5px;
 }
+.navigation .navLabel {
+  margin: 18px 0 5px;
+}
+.categoryMetadata {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin-top: 3px;
+}
 .navigation a {
   display: flex;
   align-items: center;
@@ -892,6 +903,7 @@
   color: var(--muted);
 }
 .field input,
+.field select,
 .field textarea {
   display: block;
   width: 100%;
@@ -1347,6 +1359,7 @@
     padding: 22px 17px;
   }
   .field input,
+  .field select,
   .field textarea {
     font-size: 16px;
   }

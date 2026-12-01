@@ -117,6 +117,7 @@ async function activatedUserByUserId(userId: string) {
     "create:session",
     "read:session",
     "read:collections",
+    "read:categories:public",
   ]);
 
   return activatedUser;

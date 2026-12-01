@@ -32,11 +32,33 @@ export function canManageUsers(features: string[]) {
   );
 }
 
+export interface CategoryRecord extends CollectionRecord {
+  code: string;
+  parent_id: string | null;
+}
+
+export function canManageCategories(features: string[]) {
+  return (
+    features.includes("read:categories") &&
+    ["create:categories", "update:categories", "remove:categories"].some(
+      (feature) => features.includes(feature),
+    )
+  );
+}
+
 export function canAccessAdmin(features: string[]) {
-  return canManageCollections(features) || canManageUsers(features);
+  return (
+    canManageCollections(features) ||
+    canManageCategories(features) ||
+    canManageUsers(features)
+  );
 }
 
 export type AdminFeature =
+  | "read:categories"
+  | "create:categories"
+  | "update:categories"
+  | "remove:categories"
   | "read:collections"
   | "create:collections"
   | "update:collections"
@@ -51,6 +73,8 @@ export function canAccessAdminFeature(
   if (!feature) return canAccessAdmin(features);
   if (feature === "read:user:others") return canManageUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
+  if (feature.endsWith(":categories"))
+    return canManageCategories(features) && features.includes(feature);
   return canManageCollections(features) && features.includes(feature);
 }
 

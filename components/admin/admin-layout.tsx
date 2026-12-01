@@ -6,6 +6,7 @@ import { useTheme } from "components/theme-provider";
 import ThemeToggle from "components/theme-toggle";
 import {
   canManageCollections,
+  canManageCategories,
   canManageUsers,
   type AdminPageProps,
 } from "lib/admin/types";
@@ -14,7 +15,7 @@ import styles from "styles/admin.module.css";
 
 type Props = AdminPageProps & {
   title: string;
-  section: "overview" | "collections" | "users";
+  section: "overview" | "collections" | "categories" | "users";
   children: ReactNode;
 };
 export default function AdminLayout({
@@ -93,37 +94,53 @@ export default function AdminLayout({
           Espaço da equipe<small>Preservar. Organizar. Compartilhar.</small>
         </span>
       </div>
-      <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
       <nav aria-label="Navegação administrativa" className={styles.navigation}>
         {canManageCollections(viewer.features) && (
-          <>
-            <Link
-              href="/admin"
-              onClick={closeMenu}
-              aria-current={section === "overview" ? "page" : undefined}
-            >
-              <AdminIcon name="overview" />
-              Visão geral
-            </Link>
-            <Link
-              href="/admin/colecoes"
-              onClick={closeMenu}
-              aria-current={section === "collections" ? "page" : undefined}
-            >
-              <AdminIcon name="collections" />
-              Coleções
-            </Link>
-          </>
+          <Link
+            href="/admin"
+            onClick={closeMenu}
+            aria-current={section === "overview" ? "page" : undefined}
+          >
+            <AdminIcon name="overview" />
+            Visão geral
+          </Link>
+        )}
+        {(canManageCollections(viewer.features) ||
+          canManageCategories(viewer.features)) && (
+          <p className={styles.navLabel}>ACERVO</p>
+        )}
+        {canManageCollections(viewer.features) && (
+          <Link
+            href="/admin/colecoes"
+            onClick={closeMenu}
+            aria-current={section === "collections" ? "page" : undefined}
+          >
+            <AdminIcon name="collections" />
+            Coleções
+          </Link>
+        )}
+        {canManageCategories(viewer.features) && (
+          <Link
+            href="/admin/categorias"
+            onClick={closeMenu}
+            aria-current={section === "categories" ? "page" : undefined}
+          >
+            <AdminIcon name="categories" />
+            Categorias
+          </Link>
         )}
         {canManageUsers(viewer.features) && (
-          <Link
-            href="/admin/usuarios"
-            onClick={closeMenu}
-            aria-current={section === "users" ? "page" : undefined}
-          >
-            <AdminIcon name="users" />
-            Usuários
-          </Link>
+          <>
+            <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
+            <Link
+              href="/admin/usuarios"
+              onClick={closeMenu}
+              aria-current={section === "users" ? "page" : undefined}
+            >
+              <AdminIcon name="users" />
+              Usuários
+            </Link>
+          </>
         )}
       </nav>
       <div className={styles.sidebarBottom}>
@@ -161,7 +178,7 @@ export default function AdminLayout({
   return (
     <>
       <Head>
-        <title>{title} | Administração · Museu Flora</title>
+        <title>{`${title} | Administração · Museu Flora`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <div className={styles.shell} data-theme={light ? "light" : "dark"}>

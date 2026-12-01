@@ -1,5 +1,6 @@
 import * as cookie from "cookie";
 import {
+  ConflictError,
   ForbiddenError,
   InternalServerError,
   MethodNotAllowedError,
@@ -31,7 +32,8 @@ function onErrorHandler(
   if (
     error instanceof ValidationError ||
     error instanceof NotFoundError ||
-    error instanceof ForbiddenError
+    error instanceof ForbiddenError ||
+    error instanceof ConflictError
   ) {
     return response.status(error.statusCode).json(error);
   }
@@ -109,6 +111,7 @@ async function injectAnonymousOrUser(
         "create:session",
         "create:user",
         "read:collections",
+        "read:categories:public",
       ],
     };
 
