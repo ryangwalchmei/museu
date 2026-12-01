@@ -1,5 +1,11 @@
 import type { SVGProps } from "react";
 const paths = {
+  categories: (
+    <>
+      <path d="M3 3h7l11 11-7 7L3 10V3Z" />
+      <circle cx="7" cy="7" r="1" />
+    </>
+  ),
   museum: (
     <>
       <path d="m3 8 9-5 9 5H3ZM5 10v8m5-8v8m4-8v8m5-8v8M3 21h18" />

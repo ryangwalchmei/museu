@@ -3,6 +3,7 @@ import {
   type AdminFeature,
   type AdminViewer,
   type CollectionRecord,
+  type CategoryRecord,
 } from "./types";
 
 export class AdminRequestError extends Error {
@@ -67,4 +68,13 @@ export function formatCollectionDate(value: string) {
         year: "numeric",
         timeZone: "America/Fortaleza",
       }).format(date);
+}
+
+export function isCategoryRecord(value: unknown): value is CategoryRecord {
+  if (!isCollectionRecord(value)) return false;
+  const item = value as CategoryRecord;
+  return (
+    typeof item.code === "string" &&
+    (item.parent_id === null || typeof item.parent_id === "string")
+  );
 }

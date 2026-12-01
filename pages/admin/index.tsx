@@ -10,7 +10,11 @@ import {
 } from "components/admin/collection-ui";
 import useCollections from "hooks/use-collections";
 import requireAdmin from "lib/require-admin";
-import { canManageCollections, type AdminPageProps } from "lib/admin/types";
+import {
+  canManageCollections,
+  canManageCategories,
+  type AdminPageProps,
+} from "lib/admin/types";
 import styles from "styles/admin.module.css";
 
 export const getServerSideProps: import("next").GetServerSideProps<
@@ -20,7 +24,14 @@ export const getServerSideProps: import("next").GetServerSideProps<
   if (!("props" in access)) return access;
   const props = await access.props;
   if (props.allowed && !canManageCollections(props.viewer.features)) {
-    return { redirect: { destination: "/admin/usuarios", permanent: false } };
+    return {
+      redirect: {
+        destination: canManageCategories(props.viewer.features)
+          ? "/admin/categorias"
+          : "/admin/usuarios",
+        permanent: false,
+      },
+    };
   }
   return { props };
 };
