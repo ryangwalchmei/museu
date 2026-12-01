@@ -1832,3 +1832,32 @@
     width: 100%;
   }
 }
+
+.locationTypeFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 0 24px 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.locationTypeFilter select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+@media (max-width: 650px) {
+  .locationTypeFilter {
+    padding: 0 16px 16px;
+  }
+  .locationTypeFilter select {
+    width: 100%;
+    font-size: 16px;
+  }
+}

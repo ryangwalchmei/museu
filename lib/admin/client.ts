@@ -1,9 +1,11 @@
+import { locationTypeLabels } from "./locations";
 import {
   canAccessAdminFeature,
   type AdminFeature,
   type AdminViewer,
   type CollectionRecord,
   type CategoryRecord,
+  type LocationRecord,
 } from "./types";
 
 export class AdminRequestError extends Error {
@@ -76,5 +78,16 @@ export function isCategoryRecord(value: unknown): value is CategoryRecord {
   return (
     typeof item.code === "string" &&
     (item.parent_id === null || typeof item.parent_id === "string")
+  );
+}
+
+export function isLocationRecord(value: unknown): value is LocationRecord {
+  if (!isCategoryRecord(value)) return false;
+  const item = value as LocationRecord;
+  return (
+    typeof item.location_type === "string" &&
+    Object.hasOwn(locationTypeLabels, item.location_type) &&
+    (item.address === null || typeof item.address === "string") &&
+    (item.access_notes === null || typeof item.access_notes === "string")
   );
 }

@@ -3,6 +3,23 @@ export interface AdminViewer {
   features: string[];
 }
 
+export interface LocationRecord extends CollectionRecord {
+  code: string;
+  parent_id: string | null;
+  location_type: import("models/core/location").LocationType;
+  address: string | null;
+  access_notes: string | null;
+}
+
+export function canManageLocations(features: string[]) {
+  return (
+    features.includes("read:locations") &&
+    ["create:locations", "update:locations", "delete:locations"].some(
+      (feature) => features.includes(feature),
+    )
+  );
+}
+
 export interface AdminPageProps {
   viewer: AdminViewer;
   allowed: boolean;
@@ -50,11 +67,16 @@ export function canAccessAdmin(features: string[]) {
   return (
     canManageCollections(features) ||
     canManageCategories(features) ||
+    canManageLocations(features) ||
     canManageUsers(features)
   );
 }
 
 export type AdminFeature =
+  | "read:locations"
+  | "create:locations"
+  | "update:locations"
+  | "delete:locations"
   | "read:categories"
   | "create:categories"
   | "update:categories"
@@ -73,6 +95,8 @@ export function canAccessAdminFeature(
   if (!feature) return canAccessAdmin(features);
   if (feature === "read:user:others") return canManageUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
+  if (feature.endsWith(":locations"))
+    return canManageLocations(features) && features.includes(feature);
   if (feature.endsWith(":categories"))
     return canManageCategories(features) && features.includes(feature);
   return canManageCollections(features) && features.includes(feature);

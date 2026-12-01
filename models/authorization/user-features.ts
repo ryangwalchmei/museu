@@ -30,6 +30,11 @@ const availableFeatures = new Set([
   "read:categories:public",
   "update:categories",
   "remove:categories",
+
+  "create:locations",
+  "read:locations",
+  "update:locations",
+  "delete:locations",
 ]);
 
 export default Object.freeze(availableFeatures);
