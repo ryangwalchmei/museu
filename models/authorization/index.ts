@@ -4,6 +4,11 @@ import { InternalServerError, ValidationError } from "infra/errors";
 import availableFeatures from "models/authorization/user-features";
 import { Category, CreateCategoryInput } from "models/core/category";
 import { Collection, CreateCollectionInput } from "models/core/collection";
+import type {
+  CreateLocationInput,
+  Location as LocationModel,
+  LocationTree,
+} from "models/core/location";
 import { Migration } from "models/migrator/types";
 import {
   CreateUserInput,
@@ -136,6 +141,20 @@ function filterInput(
       name: categoryInput.name,
       description: categoryInput.description,
       is_active: categoryInput.is_active,
+    };
+  }
+
+  if (feature === "create:locations" || feature === "update:locations") {
+    const locationInput: Partial<CreateLocationInput> = input;
+    return {
+      parent_id: locationInput.parent_id,
+      code: locationInput.code,
+      name: locationInput.name,
+      location_type: locationInput.location_type,
+      description: locationInput.description,
+      address: locationInput.address,
+      access_notes: locationInput.access_notes,
+      is_active: locationInput.is_active,
     };
   }
 
@@ -351,6 +370,75 @@ function filterOutput(
     return Array.isArray(resource)
       ? resource.map(serialize)
       : serialize(resource);
+  }
+
+  if (
+    feature === "create:locations" ||
+    feature === "read:locations" ||
+    feature === "update:locations"
+  ) {
+    function serializeLocation(
+      resource: LocationModel | LocationTree,
+    ): LocationModel & { children?: LocationTree[] } {
+      const output: LocationModel = {
+        id: resource.id,
+        parent_id: resource.parent_id,
+        code: resource.code,
+        name: resource.name,
+        location_type: resource.location_type,
+        description: resource.description,
+        address: resource.address,
+        access_notes: resource.access_notes,
+        is_active: resource.is_active,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+        deleted_by: resource.deleted_by,
+      };
+
+      if ("children" in resource) {
+        return {
+          ...output,
+          children: resource.children.map((child): LocationTree => ({
+            ...serializeLocation(child),
+            children: serializeChildren(child.children),
+          })),
+        };
+      }
+
+      return output;
+    }
+
+    function serializeChildren(children: LocationTree[]): LocationTree[] {
+      return children.map((child) => ({
+        ...serializeLocationFields(child),
+        children: serializeChildren(child.children),
+      }));
+    }
+
+    function serializeLocationFields(resource: LocationModel): LocationModel {
+      return {
+        id: resource.id,
+        parent_id: resource.parent_id,
+        code: resource.code,
+        name: resource.name,
+        location_type: resource.location_type,
+        description: resource.description,
+        address: resource.address,
+        access_notes: resource.access_notes,
+        is_active: resource.is_active,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+        deleted_by: resource.deleted_by,
+      };
+    }
+
+    if (Array.isArray(resource)) {
+      return resource.map(serializeLocation);
+    }
+
+    return serializeLocation(resource);
   }
 }
 
