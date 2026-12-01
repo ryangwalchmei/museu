@@ -68,6 +68,9 @@ describe("GET /api/v1/locations/:location_id", () => {
         );
 
         expect(response.status).toBe(200);
+        expect(response.headers.get("Cache-Control")).toBe(
+          "private, no-store, max-age=0",
+        );
         expect(await response.json()).toEqual({
           ...item,
           created_at: item.created_at.toISOString(),

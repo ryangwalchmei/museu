@@ -71,6 +71,9 @@ describe("GET /api/v1/locations/tree", () => {
       );
 
       expect(response.status).toBe(200);
+      expect(response.headers.get("Cache-Control")).toBe(
+        "private, no-store, max-age=0",
+      );
       expect(await response.json()).toEqual([
         {
           ...root,
@@ -113,6 +116,9 @@ describe("GET /api/v1/locations/tree", () => {
       );
 
       expect(response.status).toBe(200);
+      expect(response.headers.get("Cache-Control")).toBe(
+        "private, no-store, max-age=0",
+      );
       expect(await response.json()).toEqual(
         expect.arrayContaining([
           {

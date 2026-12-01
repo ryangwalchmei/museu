@@ -13,6 +13,7 @@ import requireAdmin from "lib/require-admin";
 import {
   canManageCollections,
   canManageCategories,
+  canManageLocations,
   type AdminPageProps,
 } from "lib/admin/types";
 import styles from "styles/admin.module.css";
@@ -28,7 +29,9 @@ export const getServerSideProps: import("next").GetServerSideProps<
       redirect: {
         destination: canManageCategories(props.viewer.features)
           ? "/admin/categorias"
-          : "/admin/usuarios",
+          : canManageLocations(props.viewer.features)
+            ? "/admin/localizacoes"
+            : "/admin/usuarios",
         permanent: false,
       },
     };

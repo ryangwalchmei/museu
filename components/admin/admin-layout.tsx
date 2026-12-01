@@ -7,6 +7,7 @@ import ThemeToggle from "components/theme-toggle";
 import {
   canManageCollections,
   canManageCategories,
+  canManageLocations,
   canManageUsers,
   type AdminPageProps,
 } from "lib/admin/types";
@@ -15,7 +16,7 @@ import styles from "styles/admin.module.css";
 
 type Props = AdminPageProps & {
   title: string;
-  section: "overview" | "collections" | "categories" | "users";
+  section: "overview" | "collections" | "categories" | "locations" | "users";
   children: ReactNode;
 };
 export default function AdminLayout({
@@ -106,7 +107,8 @@ export default function AdminLayout({
           </Link>
         )}
         {(canManageCollections(viewer.features) ||
-          canManageCategories(viewer.features)) && (
+          canManageCategories(viewer.features) ||
+          canManageLocations(viewer.features)) && (
           <p className={styles.navLabel}>ACERVO</p>
         )}
         {canManageCollections(viewer.features) && (
@@ -127,6 +129,16 @@ export default function AdminLayout({
           >
             <AdminIcon name="categories" />
             Categorias
+          </Link>
+        )}
+        {canManageLocations(viewer.features) && (
+          <Link
+            href="/admin/localizacoes"
+            onClick={closeMenu}
+            aria-current={section === "locations" ? "page" : undefined}
+          >
+            <AdminIcon name="locations" />
+            Localizações
           </Link>
         )}
         {canManageUsers(viewer.features) && (
