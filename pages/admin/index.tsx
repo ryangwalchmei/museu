@@ -15,6 +15,7 @@ import {
   canManageCategories,
   canManageLocations,
   canManageAgents,
+  canManageMaterials,
   type AdminPageProps,
 } from "lib/admin/types";
 import styles from "styles/admin.module.css";
@@ -34,7 +35,9 @@ export const getServerSideProps: import("next").GetServerSideProps<
             ? "/admin/localizacoes"
             : canManageAgents(props.viewer.features)
               ? "/admin/agentes"
-              : "/admin/usuarios",
+              : canManageMaterials(props.viewer.features)
+                ? "/admin/materiais"
+                : "/admin/usuarios",
         permanent: false,
       },
     };

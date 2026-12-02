@@ -10,6 +10,7 @@ import type {
   Location as LocationModel,
   LocationTree,
 } from "models/core/location";
+import { Material } from "models/core/material";
 import { Migration } from "models/migrator/types";
 import {
   CreateUserInput,
@@ -175,6 +176,18 @@ function filterInput(
       website_url: agentInput.website_url,
       internal_notes: agentInput.internal_notes,
       is_active: agentInput.is_active,
+    };
+  }
+
+  if (
+    (feature === "create:materials" || feature === "update:materials") &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      name: input.name,
+      description: input.description,
+      reference_uri: input.reference_uri,
+      is_active: input.is_active,
     };
   }
 
@@ -494,6 +507,50 @@ function filterOutput(
     }
 
     return serializeAgent(resource);
+  }
+
+  if (
+    feature === "create:materials" ||
+    feature === "read:materials" ||
+    feature === "update:materials"
+  ) {
+    function serializeMaterial(resource: Material) {
+      return {
+        id: resource.id,
+        name: resource.name,
+        description: resource.description,
+        reference_uri: resource.reference_uri,
+        is_active: resource.is_active,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+        deleted_by: resource.deleted_by,
+      };
+    }
+
+    if (Array.isArray(resource)) {
+      return resource.map(serializeMaterial);
+    }
+
+    return serializeMaterial(resource);
+  }
+
+  if (feature === "read:materials:public") {
+    function serializeMaterial(resource: Material) {
+      return {
+        id: resource.id,
+        name: resource.name,
+        description: resource.description,
+        reference_uri: resource.reference_uri,
+        is_active: resource.is_active,
+      };
+    }
+
+    if (Array.isArray(resource)) {
+      return resource.map(serializeMaterial);
+    }
+
+    return serializeMaterial(resource);
   }
 }
 

@@ -1,5 +1,10 @@
 import type { SVGProps } from "react";
 const paths = {
+  materials: (
+    <>
+      <path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5" />
+    </>
+  ),
   agents: (
     <>
       <circle cx="9" cy="8" r="3" />

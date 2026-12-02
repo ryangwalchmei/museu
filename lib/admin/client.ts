@@ -6,6 +6,7 @@ import {
   type CollectionRecord,
   type CategoryRecord,
   type LocationRecord,
+  type MaterialRecord,
 } from "./types";
 
 export class AdminRequestError extends Error {
@@ -93,3 +94,12 @@ export function isLocationRecord(value: unknown): value is LocationRecord {
 }
 
 export { isAgentRecord } from "./agents";
+
+export function isMaterialRecord(value: unknown): value is MaterialRecord {
+  if (!isCollectionRecord(value)) return false;
+  const item = value as MaterialRecord;
+  return (
+    (item.reference_uri === null || typeof item.reference_uri === "string") &&
+    typeof item.updated_at === "string"
+  );
+}

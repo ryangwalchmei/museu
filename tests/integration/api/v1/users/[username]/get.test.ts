@@ -155,6 +155,9 @@ describe("GET /api/v1/users/:username", () => {
         features: [
           "create:session",
           "read:session",
+          "read:collections",
+          "read:categories:public",
+          "read:materials:public",
           "read:user",
           "read:user:others",
         ],
@@ -194,6 +197,9 @@ describe("GET /api/v1/users/:username", () => {
         features: [
           "create:session",
           "read:session",
+          "read:collections",
+          "read:categories:public",
+          "read:materials:public",
           "read:user",
           "read:user:others",
         ],

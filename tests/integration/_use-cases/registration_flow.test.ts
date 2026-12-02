@@ -105,6 +105,8 @@ describe("Use case: Registration Flow", () => {
         "create:session",
         "read:session",
         "read:collections",
+        "read:categories:public",
+        "read:materials:public",
       ]);
     });
 
@@ -269,6 +271,8 @@ describe("Use case: Registration Flow", () => {
         "create:session",
         "read:session",
         "read:collections",
+        "read:categories:public",
+        "read:materials:public",
       ]);
     });
 

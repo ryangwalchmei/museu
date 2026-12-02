@@ -3,6 +3,7 @@ import agents from "tests/orchestrator/domains/agent.orchestrator";
 import categories from "tests/orchestrator/domains/categories.orchestrator";
 import collections from "tests/orchestrator/domains/collections.orchestrator";
 import locations from "tests/orchestrator/domains/locations.orchestrator";
+import materials from "tests/orchestrator/domains/materials.orchestrator";
 import users from "tests/orchestrator/domains/users.orchestrator";
 import email from "tests/orchestrator/email.orchestrator";
 import infra from "tests/orchestrator/infra.orchestrator";
@@ -18,6 +19,7 @@ const orchestrator = {
   ...categories,
   ...locations,
   ...agents,
+  ...materials,
 };
 
 export default orchestrator;

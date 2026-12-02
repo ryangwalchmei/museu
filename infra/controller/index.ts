@@ -112,6 +112,7 @@ async function injectAnonymousOrUser(
         "create:user",
         "read:collections",
         "read:categories:public",
+        "read:materials:public",
       ],
     };
 

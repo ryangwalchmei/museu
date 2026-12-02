@@ -9,6 +9,7 @@ import {
   canManageCategories,
   canManageLocations,
   canManageAgents,
+  canManageMaterials,
   canManageUsers,
   type AdminPageProps,
 } from "lib/admin/types";
@@ -23,6 +24,7 @@ type Props = AdminPageProps & {
     | "categories"
     | "locations"
     | "agents"
+    | "materials"
     | "users";
   children: ReactNode;
 };
@@ -116,7 +118,8 @@ export default function AdminLayout({
         {(canManageCollections(viewer.features) ||
           canManageCategories(viewer.features) ||
           canManageLocations(viewer.features) ||
-          canManageAgents(viewer.features)) && (
+          canManageAgents(viewer.features) ||
+          canManageMaterials(viewer.features)) && (
           <p className={styles.navLabel}>ACERVO</p>
         )}
         {canManageCollections(viewer.features) && (
@@ -157,6 +160,16 @@ export default function AdminLayout({
           >
             <AdminIcon name="agents" />
             Agentes
+          </Link>
+        )}
+        {canManageMaterials(viewer.features) && (
+          <Link
+            href="/admin/materiais"
+            onClick={closeMenu}
+            aria-current={section === "materials" ? "page" : undefined}
+          >
+            <AdminIcon name="materials" />
+            Materiais
           </Link>
         )}
         {canManageUsers(viewer.features) && (
