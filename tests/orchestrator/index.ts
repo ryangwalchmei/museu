@@ -1,4 +1,5 @@
 import auth from "tests/orchestrator/auth.orchestrator";
+import agents from "tests/orchestrator/domains/agent.orchestrator";
 import categories from "tests/orchestrator/domains/categories.orchestrator";
 import collections from "tests/orchestrator/domains/collections.orchestrator";
 import locations from "tests/orchestrator/domains/locations.orchestrator";
@@ -16,6 +17,7 @@ const orchestrator = {
   ...collections,
   ...categories,
   ...locations,
+  ...agents,
 };
 
 export default orchestrator;

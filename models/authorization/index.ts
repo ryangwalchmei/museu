@@ -2,6 +2,7 @@
 import { AnonymousUser } from "infra/controller/types";
 import { InternalServerError, ValidationError } from "infra/errors";
 import availableFeatures from "models/authorization/user-features";
+import { Agent, CreateAgentInput } from "models/core/agent";
 import { Category, CreateCategoryInput } from "models/core/category";
 import { Collection, CreateCollectionInput } from "models/core/collection";
 import type {
@@ -155,6 +156,25 @@ function filterInput(
       address: locationInput.address,
       access_notes: locationInput.access_notes,
       is_active: locationInput.is_active,
+    };
+  }
+
+  if (feature === "create:agents" || feature === "update:agents") {
+    const agentInput: Partial<CreateAgentInput> = input;
+    return {
+      agent_type: agentInput.agent_type,
+      name: agentInput.name,
+      alternative_names: agentInput.alternative_names,
+      biography: agentInput.biography,
+      start_year: agentInput.start_year,
+      end_year: agentInput.end_year,
+      date_description: agentInput.date_description,
+      email: agentInput.email,
+      phone: agentInput.phone,
+      address: agentInput.address,
+      website_url: agentInput.website_url,
+      internal_notes: agentInput.internal_notes,
+      is_active: agentInput.is_active,
     };
   }
 
@@ -439,6 +459,41 @@ function filterOutput(
     }
 
     return serializeLocation(resource);
+  }
+
+  if (
+    feature === "create:agents" ||
+    feature === "read:agents" ||
+    feature === "update:agents"
+  ) {
+    function serializeAgent(resource: Agent): Agent {
+      return {
+        id: resource.id,
+        agent_type: resource.agent_type,
+        name: resource.name,
+        alternative_names: resource.alternative_names,
+        biography: resource.biography,
+        start_year: resource.start_year,
+        end_year: resource.end_year,
+        date_description: resource.date_description,
+        email: resource.email,
+        phone: resource.phone,
+        address: resource.address,
+        website_url: resource.website_url,
+        internal_notes: resource.internal_notes,
+        is_active: resource.is_active,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+        deleted_by: resource.deleted_by,
+      };
+    }
+
+    if (Array.isArray(resource)) {
+      return resource.map(serializeAgent);
+    }
+
+    return serializeAgent(resource);
   }
 }
 
