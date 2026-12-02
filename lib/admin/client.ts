@@ -91,3 +91,5 @@ export function isLocationRecord(value: unknown): value is LocationRecord {
     (item.access_notes === null || typeof item.access_notes === "string")
   );
 }
+
+export { isAgentRecord } from "./agents";

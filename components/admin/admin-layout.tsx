@@ -8,6 +8,7 @@ import {
   canManageCollections,
   canManageCategories,
   canManageLocations,
+  canManageAgents,
   canManageUsers,
   type AdminPageProps,
 } from "lib/admin/types";
@@ -16,7 +17,13 @@ import styles from "styles/admin.module.css";
 
 type Props = AdminPageProps & {
   title: string;
-  section: "overview" | "collections" | "categories" | "locations" | "users";
+  section:
+    | "overview"
+    | "collections"
+    | "categories"
+    | "locations"
+    | "agents"
+    | "users";
   children: ReactNode;
 };
 export default function AdminLayout({
@@ -108,7 +115,8 @@ export default function AdminLayout({
         )}
         {(canManageCollections(viewer.features) ||
           canManageCategories(viewer.features) ||
-          canManageLocations(viewer.features)) && (
+          canManageLocations(viewer.features) ||
+          canManageAgents(viewer.features)) && (
           <p className={styles.navLabel}>ACERVO</p>
         )}
         {canManageCollections(viewer.features) && (
@@ -139,6 +147,16 @@ export default function AdminLayout({
           >
             <AdminIcon name="locations" />
             Localizações
+          </Link>
+        )}
+        {canManageAgents(viewer.features) && (
+          <Link
+            href="/admin/agentes"
+            onClick={closeMenu}
+            aria-current={section === "agents" ? "page" : undefined}
+          >
+            <AdminIcon name="agents" />
+            Agentes
           </Link>
         )}
         {canManageUsers(viewer.features) && (

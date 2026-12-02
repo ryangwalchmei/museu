@@ -68,11 +68,16 @@ export function canAccessAdmin(features: string[]) {
     canManageCollections(features) ||
     canManageCategories(features) ||
     canManageLocations(features) ||
+    canManageAgents(features) ||
     canManageUsers(features)
   );
 }
 
 export type AdminFeature =
+  | "read:agents"
+  | "create:agents"
+  | "update:agents"
+  | "delete:agents"
   | "read:locations"
   | "create:locations"
   | "update:locations"
@@ -95,6 +100,8 @@ export function canAccessAdminFeature(
   if (!feature) return canAccessAdmin(features);
   if (feature === "read:user:others") return canManageUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
+  if (feature.endsWith(":agents"))
+    return canManageAgents(features) && features.includes(feature);
   if (feature.endsWith(":locations"))
     return canManageLocations(features) && features.includes(feature);
   if (feature.endsWith(":categories"))
@@ -120,5 +127,18 @@ export function canEditUserFeatures(features: string[]) {
     features.includes("dev") &&
     features.includes("update:user") &&
     features.includes("update:user:others")
+  );
+}
+
+export type AgentRecord = Omit<
+  import("models/core/agent").Agent,
+  "created_at" | "updated_at" | "deleted_at" | "deleted_by"
+> & { created_at: string; updated_at: string };
+export function canManageAgents(features: string[]) {
+  return (
+    features.includes("read:agents") &&
+    ["create:agents", "update:agents", "delete:agents"].some((feature) =>
+      features.includes(feature),
+    )
   );
 }

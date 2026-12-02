@@ -18,6 +18,7 @@ async function getHandler(
   request: RequestWithContext,
   response: NextApiResponse,
 ) {
+  response.setHeader("Cache-Control", "private, no-store, max-age=0");
   const user = request.context.user;
   const { agent_type, search, include_inactive } = request.query;
 
