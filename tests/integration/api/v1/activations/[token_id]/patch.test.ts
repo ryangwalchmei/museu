@@ -146,6 +146,8 @@ describe("PATCH /activations/[token_id]", () => {
         "create:session",
         "read:session",
         "read:collections",
+        "read:categories:public",
+        "read:materials:public",
       ]);
     });
 
