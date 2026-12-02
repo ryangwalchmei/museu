@@ -69,11 +69,16 @@ export function canAccessAdmin(features: string[]) {
     canManageCategories(features) ||
     canManageLocations(features) ||
     canManageAgents(features) ||
+    canManageMaterials(features) ||
     canManageUsers(features)
   );
 }
 
 export type AdminFeature =
+  | "read:materials"
+  | "create:materials"
+  | "update:materials"
+  | "delete:materials"
   | "read:agents"
   | "create:agents"
   | "update:agents"
@@ -100,6 +105,8 @@ export function canAccessAdminFeature(
   if (!feature) return canAccessAdmin(features);
   if (feature === "read:user:others") return canManageUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
+  if (feature.endsWith(":materials"))
+    return canManageMaterials(features) && features.includes(feature);
   if (feature.endsWith(":agents"))
     return canManageAgents(features) && features.includes(feature);
   if (feature.endsWith(":locations"))
@@ -139,6 +146,18 @@ export function canManageAgents(features: string[]) {
     features.includes("read:agents") &&
     ["create:agents", "update:agents", "delete:agents"].some((feature) =>
       features.includes(feature),
+    )
+  );
+}
+
+export interface MaterialRecord extends CollectionRecord {
+  reference_uri: string | null;
+}
+export function canManageMaterials(features: string[]) {
+  return (
+    features.includes("read:materials") &&
+    ["create:materials", "update:materials", "delete:materials"].some(
+      (feature) => features.includes(feature),
     )
   );
 }
