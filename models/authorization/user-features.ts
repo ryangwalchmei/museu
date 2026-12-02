@@ -35,6 +35,12 @@ const availableFeatures = new Set([
   "read:locations",
   "update:locations",
   "delete:locations",
+
+  "create:agents",
+  "read:agents",
+  "read:agents:public",
+  "update:agents",
+  "delete:agents",
 ]);
 
 export default Object.freeze(availableFeatures);

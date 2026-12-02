@@ -1,5 +1,11 @@
 import type { SVGProps } from "react";
 const paths = {
+  agents: (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 21v-3a6 6 0 0 1 12 0v3M17 4h4v17h-3M17 8h2m-2 4h2m-2 4h2" />
+    </>
+  ),
   locations: (
     <>
       <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" />

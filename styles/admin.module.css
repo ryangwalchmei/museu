@@ -1861,3 +1861,19 @@
     font-size: 16px;
   }
 }
+
+.agentFieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.agentFieldset legend {
+  width: 100%;
+  padding: 0 0 12px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
