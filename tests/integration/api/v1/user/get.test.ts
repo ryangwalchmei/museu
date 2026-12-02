@@ -51,7 +51,13 @@ describe("GET /api/v1/user", () => {
       expect(responseBody).toEqual({
         id: user.id,
         username: user.username,
-        features: ["create:session", "read:session"],
+        features: [
+          "create:session",
+          "read:session",
+          "read:collections",
+          "read:categories:public",
+          "read:materials:public",
+        ],
         phone: user.phone,
         address: user.address,
         notes: user.notes,
@@ -114,7 +120,13 @@ describe("GET /api/v1/user", () => {
       expect(responseBody).toEqual({
         id: user.id,
         username: user.username,
-        features: ["create:session", "read:session"],
+        features: [
+          "create:session",
+          "read:session",
+          "read:collections",
+          "read:categories:public",
+          "read:materials:public",
+        ],
         phone: user.phone,
         address: user.address,
         notes: user.notes,
