@@ -12,3 +12,17 @@ services:
     ports:
       - "1025:1025"
       - "1080:1080"
+  storage:
+    image: rustfs/rustfs:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    env_file:
+      - ../.env.development
+    volumes:
+      - storage_data:/data
+    command: ["/data"]
+
+volumes:
+  storage_data:
