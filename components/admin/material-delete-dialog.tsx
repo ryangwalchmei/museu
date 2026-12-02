@@ -114,8 +114,8 @@ export default function MaterialDeleteDialog({
               cadastro.
             </li>
             <li>
-              O material será desativado e deixará de aparecer na listagem e
-              nas buscas.
+              O material será desativado e deixará de aparecer na listagem e nas
+              buscas.
             </li>
             <li>
               Não será mais possível consultar ou editar este material pelo
