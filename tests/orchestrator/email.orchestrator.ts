@@ -3,7 +3,6 @@ import { createTransport, Transporter } from "nodemailer";
 import SMTPTransport from "nodemailer/lib/smtp-transport";
 
 export const emailHttpUrl = `http://${process.env.EMAIL_HTTP_HOST}:${process.env.EMAIL_HTTP_PORT}`;
-export const storageHttpUrl = process.env.STORAGE_ENDPOINT;
 
 async function getAllEmails() {
   const emailListResponse = await fetch(`${emailHttpUrl}/messages`);
