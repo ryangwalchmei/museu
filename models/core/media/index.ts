@@ -40,7 +40,7 @@ export type CreateMediaInput = {
   credit_line?: string | null;
   rights_statement?: string | null;
   license_uri?: string | null;
-  publication_allowed?: boolean;
+  publication_allowed?: boolean | "true" | "false";
 };
 
 export type UpdateMediaInput = {
@@ -50,12 +50,12 @@ export type UpdateMediaInput = {
   credit_line?: string | null;
   rights_statement?: string | null;
   license_uri?: string | null;
-  publication_allowed?: boolean;
+  publication_allowed?: boolean | "true" | "false";
 };
 
 export type FindAllMediaOptions = {
   media_type?: MediaType;
-  publication_allowed?: boolean;
+  publication_allowed?: boolean | "true" | "false";
   creator_agent_id?: string;
   search?: string;
 };
@@ -67,6 +67,19 @@ function mediaNotFound() {
     message: "A mídia informada não foi encontrada.",
     action: "Verifique se o ID informado está correto.",
   });
+}
+
+function validateUuid(value: unknown, message: string) {
+  if (
+    typeof value !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      value,
+    )
+  ) {
+    throw new ValidationError({
+      message,
+    });
+  }
 }
 
 function validateMediaType(mediaType: MediaType) {
@@ -87,37 +100,75 @@ function validateOriginalFilename(filename: string) {
 }
 
 function validateDimensions(width?: number | null, height?: number | null) {
-  if (width != null && (!Number.isInteger(width) || width <= 0)) {
+  if (
+    width != null &&
+    (!Number.isInteger(width) || width <= 0 || width > 2147483647)
+  ) {
     throw new ValidationError({
       message: "Largura da mídia inválida.",
-      action: "Informe um número inteiro maior que zero.",
+      action: "Informe um número inteiro positivo válido.",
     });
   }
 
-  if (height != null && (!Number.isInteger(height) || height <= 0)) {
+  if (
+    height != null &&
+    (!Number.isInteger(height) || height <= 0 || height > 2147483647)
+  ) {
     throw new ValidationError({
       message: "Altura da mídia inválida.",
-      action: "Informe um número inteiro maior que zero.",
+      action: "Informe um número inteiro positivo válido.",
     });
   }
 }
 
 function validateDuration(duration?: number | null) {
-  if (duration != null && (!Number.isFinite(duration) || duration < 0)) {
+  if (
+    duration != null &&
+    (!Number.isFinite(duration) || duration < 0 || duration > 999999999.999)
+  ) {
     throw new ValidationError({
       message: "Duração da mídia inválida.",
-      action: "Informe uma duração maior ou igual a zero.",
+      action:
+        "Informe uma duração maior ou igual a zero e dentro do limite permitido.",
     });
   }
 }
 
-function validatePublicationAllowed(value?: boolean) {
-  if (value !== undefined && typeof value !== "boolean") {
+function normalizePublicationAllowed(value: unknown) {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === true || value === "true") {
+    return true;
+  }
+
+  if (value === false || value === "false") {
+    return false;
+  }
+
+  throw new ValidationError({
+    message: "Permissão de publicação inválida.",
+    action: "Informe true ou false.",
+  });
+}
+
+function normalizeOptionalText(
+  value: unknown,
+  field: string,
+): string | null | undefined {
+  if (value === undefined || value === null) {
+    return value;
+  }
+
+  if (typeof value !== "string") {
     throw new ValidationError({
-      message: "Permissão de publicação inválida.",
-      action: "Informe true ou false.",
+      message: `O campo ${field} é inválido.`,
+      action: "Informe um texto válido.",
     });
   }
+
+  return value.trim() || null;
 }
 
 function validateCapturedAt(capturedAt?: Date | string | null) {
@@ -137,16 +188,7 @@ async function validateCreatorAgent(creatorAgentId?: string | null) {
     return;
   }
 
-  if (
-    typeof creatorAgentId !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      creatorAgentId,
-    )
-  ) {
-    throw new ValidationError({
-      message: "ID do agente criador inválido.",
-    });
-  }
+  validateUuid(creatorAgentId, "ID do agente criador inválido.");
 
   const result = await database.query({
     text: `
@@ -193,7 +235,11 @@ async function validateStorageKey(storageKey: string) {
 }
 
 async function create(mediaInput: CreateMediaInput) {
-  if (!mediaInput) {
+  if (
+    !mediaInput ||
+    typeof mediaInput !== "object" ||
+    Array.isArray(mediaInput)
+  ) {
     throw new ValidationError({
       message: "Dados da mídia não informados.",
     });
@@ -238,7 +284,25 @@ async function create(mediaInput: CreateMediaInput) {
 
   validateDuration(mediaInput.duration_seconds);
   validateCapturedAt(mediaInput.captured_at);
-  validatePublicationAllowed(mediaInput.publication_allowed);
+
+  const publicationAllowed = normalizePublicationAllowed(
+    mediaInput.publication_allowed,
+  );
+
+  const creditLine = normalizeOptionalText(
+    mediaInput.credit_line,
+    "credit_line",
+  );
+
+  const rightsStatement = normalizeOptionalText(
+    mediaInput.rights_statement,
+    "rights_statement",
+  );
+
+  const licenseUri = normalizeOptionalText(
+    mediaInput.license_uri,
+    "license_uri",
+  );
 
   if (
     mediaInput.media_type === "audio" &&
@@ -301,10 +365,10 @@ async function create(mediaInput: CreateMediaInput) {
         mediaInput.duration_seconds ?? null,
         mediaInput.creator_agent_id ?? null,
         mediaInput.captured_at ?? null,
-        mediaInput.credit_line ?? null,
-        mediaInput.rights_statement ?? null,
-        mediaInput.license_uri ?? null,
-        mediaInput.publication_allowed ?? false,
+        creditLine ?? null,
+        rightsStatement ?? null,
+        licenseUri ?? null,
+        publicationAllowed ?? false,
       ],
     });
 
@@ -336,6 +400,8 @@ async function create(mediaInput: CreateMediaInput) {
 }
 
 async function findOneById(mediaId: string) {
+  validateUuid(mediaId, "ID da mídia inválido.");
+
   const result = await database.query<Media>({
     text: `
       SELECT *
@@ -355,6 +421,12 @@ async function findOneById(mediaId: string) {
 }
 
 async function findOneByStorageKey(storageKey: string) {
+  if (typeof storageKey !== "string" || !storageKey.trim()) {
+    throw new ValidationError({
+      message: "Chave de armazenamento não informada.",
+    });
+  }
+
   const result = await database.query<Media>({
     text: `
       SELECT *
@@ -381,7 +453,13 @@ async function listAll(options: FindAllMediaOptions = {}) {
     validateMediaType(options.media_type);
   }
 
-  validatePublicationAllowed(options.publication_allowed);
+  const publicationAllowed = normalizePublicationAllowed(
+    options.publication_allowed,
+  );
+
+  if (options.creator_agent_id !== undefined) {
+    validateUuid(options.creator_agent_id, "ID do agente criador inválido.");
+  }
 
   if (options.search !== undefined && typeof options.search !== "string") {
     throw new ValidationError({
@@ -420,7 +498,7 @@ async function listAll(options: FindAllMediaOptions = {}) {
     `,
     values: [
       options.media_type ?? null,
-      options.publication_allowed ?? null,
+      publicationAllowed ?? null,
       options.creator_agent_id ?? null,
       options.search?.trim() || null,
     ],
@@ -430,7 +508,11 @@ async function listAll(options: FindAllMediaOptions = {}) {
 }
 
 async function update(mediaId: string, mediaInput: UpdateMediaInput) {
-  if (!mediaInput) {
+  if (
+    !mediaInput ||
+    typeof mediaInput !== "object" ||
+    Array.isArray(mediaInput)
+  ) {
     throw new ValidationError({
       message: "Dados da mídia não informados.",
     });
@@ -444,7 +526,24 @@ async function update(mediaId: string, mediaInput: UpdateMediaInput) {
 
   validateCapturedAt(mediaInput.captured_at);
 
-  validatePublicationAllowed(mediaInput.publication_allowed);
+  const publicationAllowed = normalizePublicationAllowed(
+    mediaInput.publication_allowed,
+  );
+
+  const creditLine = normalizeOptionalText(
+    mediaInput.credit_line,
+    "credit_line",
+  );
+
+  const rightsStatement = normalizeOptionalText(
+    mediaInput.rights_statement,
+    "rights_statement",
+  );
+
+  const licenseUri = normalizeOptionalText(
+    mediaInput.license_uri,
+    "license_uri",
+  );
 
   if (mediaInput.creator_agent_id !== undefined) {
     await validateCreatorAgent(mediaInput.creator_agent_id);
@@ -481,21 +580,15 @@ async function update(mediaId: string, mediaInput: UpdateMediaInput) {
         ? mediaInput.captured_at
         : currentMedia.captured_at,
 
-      mediaInput.credit_line !== undefined
-        ? mediaInput.credit_line
-        : currentMedia.credit_line,
+      creditLine !== undefined ? creditLine : currentMedia.credit_line,
 
-      mediaInput.rights_statement !== undefined
-        ? mediaInput.rights_statement
+      rightsStatement !== undefined
+        ? rightsStatement
         : currentMedia.rights_statement,
 
-      mediaInput.license_uri !== undefined
-        ? mediaInput.license_uri
-        : currentMedia.license_uri,
+      licenseUri !== undefined ? licenseUri : currentMedia.license_uri,
 
-      mediaInput.publication_allowed !== undefined
-        ? mediaInput.publication_allowed
-        : currentMedia.publication_allowed,
+      publicationAllowed ?? currentMedia.publication_allowed,
     ],
   });
 
@@ -507,6 +600,8 @@ async function update(mediaId: string, mediaInput: UpdateMediaInput) {
 }
 
 async function softDelete(mediaId: string) {
+  validateUuid(mediaId, "ID da mídia inválido.");
+
   const result = await database.query<Media>({
     text: `
       UPDATE media

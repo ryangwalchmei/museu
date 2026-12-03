@@ -203,13 +203,24 @@ async function exists(key: string) {
   }
 }
 
-function validateExpiration(expiresIn: number) {
-  if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > 604800) {
+function normalizeExpiration(value: unknown = 3600) {
+  if (typeof value === "string" && /^\d+$/.test(value)) {
+    value = Number(value);
+  }
+
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > 604800
+  ) {
     throw new ValidationError({
       message: "Tempo de expiração inválido.",
       action: "Informe um tempo entre 1 e 604800 segundos.",
     });
   }
+
+  return value;
 }
 
 async function getTempUrlDownload(key: string, expiresIn: number = 3600) {
@@ -219,7 +230,7 @@ async function getTempUrlDownload(key: string, expiresIn: number = 3600) {
     });
   }
 
-  validateExpiration(expiresIn);
+  const expiration = normalizeExpiration(expiresIn);
 
   try {
     const command = new GetObjectCommand({
@@ -228,7 +239,7 @@ async function getTempUrlDownload(key: string, expiresIn: number = 3600) {
     });
 
     return await getSignedUrl(getClient(), command, {
-      expiresIn,
+      expiresIn: expiration,
     });
   } catch (error) {
     throw new ServiceError({
@@ -249,7 +260,7 @@ async function getTempUrlUpload(
     });
   }
 
-  validateExpiration(expiresIn);
+  const expiration = normalizeExpiration(expiresIn);
 
   try {
     const command = new PutObjectCommand({
@@ -258,7 +269,7 @@ async function getTempUrlUpload(
     });
 
     return await getSignedUrl(getClient(), command, {
-      expiresIn,
+      expiresIn: expiration,
     });
   } catch (error) {
     throw new ServiceError({
@@ -278,6 +289,7 @@ const storage = {
   exists,
   getTempUrlDownload,
   getTempUrlUpload,
+  normalizeExpiration,
 };
 
 export default storage;
