@@ -47,6 +47,12 @@ const availableFeatures = new Set([
   "read:materials:public",
   "update:materials",
   "delete:materials",
+
+  "create:media",
+  "read:media",
+  "read:media:public",
+  "update:media",
+  "delete:media",
 ]);
 
 export default Object.freeze(availableFeatures);

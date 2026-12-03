@@ -11,6 +11,7 @@ import type {
   LocationTree,
 } from "models/core/location";
 import { Material } from "models/core/material";
+import type { Media } from "models/core/media";
 import { Migration } from "models/migrator/types";
 import {
   CreateUserInput,
@@ -188,6 +189,63 @@ function filterInput(
       description: input.description,
       reference_uri: input.reference_uri,
       is_active: input.is_active,
+    };
+  }
+
+  if (feature === "create:media") {
+    if (
+      input.publication_allowed !== undefined &&
+      input.publication_allowed !== "true" &&
+      input.publication_allowed !== "false"
+    ) {
+      throw new ValidationError({
+        message: "Permissão de publicação inválida.",
+        action: "É necessário informar se a publicação é permitida ou não.",
+      });
+    }
+
+    return {
+      creator_agent_id: input.creator_agent_id,
+      captured_at: input.captured_at,
+      credit_line: input.credit_line,
+      rights_statement: input.rights_statement,
+      license_uri: input.license_uri,
+      publication_allowed:
+        input.publication_allowed === undefined
+          ? undefined
+          : input.publication_allowed === "true",
+    };
+  }
+
+  if (feature === "create:media") {
+    return {
+      creator_agent_id: input.creator_agent_id,
+      captured_at: input.captured_at,
+      credit_line: input.credit_line,
+      rights_statement: input.rights_statement,
+      license_uri: input.license_uri,
+      publication_allowed: input.publication_allowed,
+    };
+  }
+
+  if (feature === "read:media" || feature === "read:media:public") {
+    return {
+      media_type: input.media_type,
+      publication_allowed: input.publication_allowed,
+      creator_agent_id: input.creator_agent_id,
+      search: input.search,
+    };
+  }
+
+  if (feature === "update:media") {
+    return {
+      original_filename: input.original_filename,
+      creator_agent_id: input.creator_agent_id,
+      captured_at: input.captured_at,
+      credit_line: input.credit_line,
+      rights_statement: input.rights_statement,
+      license_uri: input.license_uri,
+      publication_allowed: input.publication_allowed,
     };
   }
 
@@ -551,6 +609,69 @@ function filterOutput(
     }
 
     return serializeMaterial(resource);
+  }
+
+  if (
+    feature === "create:media" ||
+    feature === "read:media" ||
+    feature === "update:media" ||
+    feature === "delete:media"
+  ) {
+    function serializeMedia(resource: Media) {
+      return {
+        id: resource.id,
+        storage_key: resource.storage_key,
+        original_filename: resource.original_filename,
+        media_type: resource.media_type,
+        mime_type: resource.mime_type,
+        size_bytes: resource.size_bytes,
+        checksum_sha256: resource.checksum_sha256,
+        width_px: resource.width_px,
+        height_px: resource.height_px,
+        duration_seconds: resource.duration_seconds,
+        creator_agent_id: resource.creator_agent_id,
+        captured_at: resource.captured_at,
+        credit_line: resource.credit_line,
+        rights_statement: resource.rights_statement,
+        license_uri: resource.license_uri,
+        publication_allowed: resource.publication_allowed,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+      };
+    }
+
+    if (Array.isArray(resource)) {
+      return resource.map(serializeMedia);
+    }
+
+    return serializeMedia(resource);
+  }
+
+  if (feature === "read:media:public") {
+    function serializeMedia(resource: Media) {
+      return {
+        id: resource.id,
+        original_filename: resource.original_filename,
+        media_type: resource.media_type,
+        mime_type: resource.mime_type,
+        size_bytes: resource.size_bytes,
+        width_px: resource.width_px,
+        height_px: resource.height_px,
+        duration_seconds: resource.duration_seconds,
+        creator_agent_id: resource.creator_agent_id,
+        captured_at: resource.captured_at,
+        credit_line: resource.credit_line,
+        rights_statement: resource.rights_statement,
+        license_uri: resource.license_uri,
+      };
+    }
+
+    if (Array.isArray(resource)) {
+      return resource.map(serializeMedia);
+    }
+
+    return serializeMedia(resource);
   }
 }
 

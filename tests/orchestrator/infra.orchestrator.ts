@@ -7,6 +7,7 @@ import { emailHttpUrl } from "./email.orchestrator";
 async function waitForAllServices() {
   await waitForWebServer();
   await waitForEmailServer();
+  await waitForStorageServer();
 
   async function waitForWebServer() {
     return retry(fetchStatusPage, {
@@ -31,6 +32,21 @@ async function waitForAllServices() {
 
     async function fetchEmailPage() {
       const response = await fetch(emailHttpUrl);
+
+      if (response.status !== 200) {
+        throw Error();
+      }
+    }
+  }
+
+  async function waitForStorageServer() {
+    return retry(fetchStoragePage, {
+      retries: 100,
+      maxTimeout: 1000,
+    });
+    async function fetchStoragePage() {
+      const localStorageHttpUrl = process.env.LOCAL_STORAGE_ENDPOINT;
+      const response = await fetch(`${localStorageHttpUrl}/health`);
 
       if (response.status !== 200) {
         throw Error();
