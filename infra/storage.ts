@@ -223,7 +223,11 @@ function normalizeExpiration(value: unknown = 3600) {
   return value;
 }
 
-async function getTempUrlDownload(key: string, expiresIn: number = 3600) {
+async function getTempUrlDownload(
+  key: string,
+  expiresIn: number = 3600,
+  downloadFilename?: string,
+) {
   if (!key) {
     throw new ValidationError({
       message: "Chave do arquivo não informada.",
@@ -236,6 +240,9 @@ async function getTempUrlDownload(key: string, expiresIn: number = 3600) {
     const command = new GetObjectCommand({
       Bucket: process.env.STORAGE_BUCKET,
       Key: key,
+      ...(downloadFilename !== undefined && {
+        ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(downloadFilename).replace(/[!'()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)}`,
+      }),
     });
 
     return await getSignedUrl(getClient(), command, {

@@ -1,6 +1,6 @@
 import controller from "infra/controller";
 import type { RequestWithContext } from "infra/controller/types";
-import { ForbiddenError, NotFoundError } from "infra/errors";
+import { ForbiddenError, NotFoundError, ValidationError } from "infra/errors";
 import storage from "infra/storage";
 import authorization from "models/authorization";
 import media from "models/core/media";
@@ -39,8 +39,23 @@ async function getHandler(
   }
 
   const expiresIn = storage.normalizeExpiration(request.query.expires_in);
+  const attachment = request.query.attachment;
+  if (
+    attachment !== undefined &&
+    attachment !== "true" &&
+    attachment !== "false"
+  ) {
+    throw new ValidationError({
+      message: "Opção de download inválida.",
+      action: "Informe true ou false para attachment.",
+    });
+  }
 
-  const url = await storage.getTempUrlDownload(found.storage_key, expiresIn);
+  const url = await storage.getTempUrlDownload(
+    found.storage_key,
+    expiresIn,
+    attachment === "true" ? found.original_filename : undefined,
+  );
 
   return response.status(200).json({
     url,

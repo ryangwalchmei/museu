@@ -766,5 +766,82 @@ describe("GET /api/v1/media/[id]/download", () => {
         status_code: 400,
       });
     });
+    test("Download as an attachment with the original Unicode filename", async () => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features: ["read:media"],
+      });
+      const created = await orchestrator.createMedia({
+        original_filename: "Flora – documentação.png",
+      });
+
+      const response = await fetch(
+        `${webserver.origin}/api/v1/media/${created.id}/download?attachment=true`,
+        { method: "GET", headers: { Cookie: `session_id=${session.token}` } },
+      );
+      const responseBody = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(responseBody).toEqual({
+        url: expect.any(String),
+        expires_in: 3600,
+      });
+      const disposition = `attachment; filename*=UTF-8''${encodeURIComponent(created.original_filename)}`;
+      expect(
+        new URL(responseBody.url).searchParams.get(
+          "response-content-disposition",
+        ),
+      ).toBe(disposition);
+
+      const fileResponse = await fetch(responseBody.url);
+      const fileBody = Buffer.from(await fileResponse.arrayBuffer());
+      expect(fileResponse.status).toBe(200);
+      expect(fileResponse.headers.get("content-disposition")).toBe(disposition);
+      expect(fileBody).toEqual(orchestrator.getTestImageBuffer());
+    });
+
+    test("Keep preview URLs inline when attachment is false", async () => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features: ["read:media"],
+      });
+      const created = await orchestrator.createMedia({});
+
+      const response = await fetch(
+        `${webserver.origin}/api/v1/media/${created.id}/download?attachment=false`,
+        { method: "GET", headers: { Cookie: `session_id=${session.token}` } },
+      );
+      const responseBody = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(responseBody).toEqual({
+        url: expect.any(String),
+        expires_in: 3600,
+      });
+      expect(
+        new URL(responseBody.url).searchParams.has(
+          "response-content-disposition",
+        ),
+      ).toBe(false);
+    });
+
+    test("Reject an invalid attachment option", async () => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features: ["read:media"],
+      });
+      const created = await orchestrator.createMedia({});
+
+      const response = await fetch(
+        `${webserver.origin}/api/v1/media/${created.id}/download?attachment=yes`,
+        { method: "GET", headers: { Cookie: `session_id=${session.token}` } },
+      );
+      const responseBody = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Opção de download inválida.",
+        action: "Informe true ou false para attachment.",
+        status_code: 400,
+      });
+    });
   });
 });

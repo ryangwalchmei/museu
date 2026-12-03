@@ -70,11 +70,16 @@ export function canAccessAdmin(features: string[]) {
     canManageLocations(features) ||
     canManageAgents(features) ||
     canManageMaterials(features) ||
+    canManageMedia(features) ||
     canManageUsers(features)
   );
 }
 
 export type AdminFeature =
+  | "read:media"
+  | "create:media"
+  | "update:media"
+  | "delete:media"
   | "read:materials"
   | "create:materials"
   | "update:materials"
@@ -105,6 +110,8 @@ export function canAccessAdminFeature(
   if (!feature) return canAccessAdmin(features);
   if (feature === "read:user:others") return canManageUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
+  if (feature.endsWith(":media"))
+    return canManageMedia(features) && features.includes(feature);
   if (feature.endsWith(":materials"))
     return canManageMaterials(features) && features.includes(feature);
   if (feature.endsWith(":agents"))
@@ -158,6 +165,25 @@ export function canManageMaterials(features: string[]) {
     features.includes("read:materials") &&
     ["create:materials", "update:materials", "delete:materials"].some(
       (feature) => features.includes(feature),
+    )
+  );
+}
+
+export type MediaRecord = Omit<
+  import("models/core/media").Media,
+  "captured_at" | "created_at" | "updated_at" | "deleted_at"
+> & {
+  captured_at: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+export function canManageMedia(features: string[]) {
+  return (
+    features.includes("read:media") &&
+    ["create:media", "update:media", "delete:media"].some((feature) =>
+      features.includes(feature),
     )
   );
 }

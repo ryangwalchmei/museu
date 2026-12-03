@@ -1,5 +1,27 @@
 import type { SVGProps } from "react";
 const paths = {
+  media: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="8" cy="8" r="1.5" />
+      <path d="m3 17 5-5 4 4 4-6 5 7" />
+    </>
+  ),
+  audio: (
+    <>
+      <path d="M9 18V5l11-2v13M9 9l11-2" />
+      <ellipse cx="6" cy="18" rx="3" ry="3" />
+      <ellipse cx="17" cy="16" rx="3" ry="3" />
+    </>
+  ),
+  video: (
+    <>
+      <rect x="3" y="5" width="13" height="14" rx="2" />
+      <path d="m16 10 5-3v10l-5-3" />
+    </>
+  ),
+  upload: <path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5" />,
+  download: <path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5" />,
   materials: (
     <>
       <path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5" />
