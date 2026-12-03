@@ -1878,6 +1878,90 @@
   font-weight: 600;
 }
 
+.mediaDisplayToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px 20px;
+}
+.mediaDisplayToolbar .locationTypeFilter {
+  padding: 0;
+  min-width: 0;
+}
+.mediaViewToggle {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--subtle);
+}
+.mediaViewToggle button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mediaViewToggle button[aria-pressed="true"] {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+.mediaViewToggle svg {
+  width: 16px;
+  height: 16px;
+}
+.mediaList {
+  display: grid;
+  gap: 12px;
+  padding: 0 24px 24px;
+}
+.mediaList .mediaCard {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+}
+.mediaList .mediaCover {
+  height: 100%;
+  aspect-ratio: auto;
+  border-bottom: 0;
+  border-right: 1px solid var(--border);
+}
+.mediaList .mediaCardBody {
+  min-width: 0;
+}
+.mediaList .mediaCardBody h3 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  .mediaDisplayToolbar {
+    padding: 0 16px 16px;
+  }
+  .mediaList {
+    padding: 0 16px 16px;
+  }
+  .mediaList .mediaCard {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .mediaList .mediaType {
+    top: 8px;
+    left: 4px;
+    padding: 4px;
+  }
+  .mediaList .mediaCoverAction {
+    display: none;
+  }
+}
 .mediaGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

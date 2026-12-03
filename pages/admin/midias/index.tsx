@@ -10,7 +10,7 @@ import {
   MediaError,
   MediaLoading,
   MediaStats,
-  MediaGrid,
+  MediaCollection,
 } from "components/admin/media-ui";
 import useMedia from "hooks/use-media";
 import requireAdmin from "lib/require-admin";
@@ -41,6 +41,7 @@ export default function MediaPage(props: AdminPageProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [view, setView] = useState<"grid" | "list">("list");
   const [dismissed, setDismissed] = useState(false);
   const canCreate = props.viewer.features.includes("create:media");
   const filtered = media.filter(
@@ -196,21 +197,43 @@ export default function MediaPage(props: AdminPageProps) {
             />
           </div>
         </div>
-        <div className={styles.locationTypeFilter}>
-          <label htmlFor="media-type-filter">Tipo de arquivo</label>
-          <select
-            id="media-type-filter"
-            value={type}
-            onChange={(event) => {
-              setType(event.target.value);
-              setPage(1);
-            }}
+        <div className={styles.mediaDisplayToolbar}>
+          <div className={styles.locationTypeFilter}>
+            <label htmlFor="media-type-filter">Tipo de arquivo</label>
+            <select
+              id="media-type-filter"
+              value={type}
+              onChange={(event) => {
+                setType(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">Todos os tipos</option>
+              <option value="image">Imagens</option>
+              <option value="audio">Áudios</option>
+              <option value="video">Vídeos</option>
+            </select>
+          </div>
+          <div
+            className={styles.mediaViewToggle}
+            role="group"
+            aria-label="Visualização das mídias"
           >
-            <option value="all">Todos os tipos</option>
-            <option value="image">Imagens</option>
-            <option value="audio">Áudios</option>
-            <option value="video">Vídeos</option>
-          </select>
+            <button
+              type="button"
+              aria-pressed={view === "grid"}
+              onClick={() => setView("grid")}
+            >
+              <AdminIcon name="overview" /> Grade
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "list"}
+              onClick={() => setView("list")}
+            >
+              <AdminIcon name="menu" /> Lista
+            </button>
+          </div>
         </div>
         {loading ? (
           <MediaLoading />
@@ -238,7 +261,8 @@ export default function MediaPage(props: AdminPageProps) {
             </button>
           </div>
         ) : (
-          <MediaGrid
+          <MediaCollection
+            view={view}
             onPreview={setPreview}
             onDelete={
               props.viewer.features.includes("delete:media")

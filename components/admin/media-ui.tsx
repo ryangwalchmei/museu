@@ -102,19 +102,21 @@ function MediaThumbnail({ item }: { item: MediaRecord }) {
   );
 }
 
-export function MediaGrid({
+export function MediaCollection({
+  view,
   items,
   canEdit,
   onDelete,
   onPreview,
 }: {
+  view: "grid" | "list";
   items: MediaRecord[];
   canEdit: boolean;
   onDelete?: (item: MediaRecord) => void;
   onPreview: (item: MediaRecord) => void;
 }) {
   return (
-    <div className={styles.mediaGrid}>
+    <div className={view === "list" ? styles.mediaList : styles.mediaGrid}>
       {items.map((item) => (
         <article key={item.id} className={styles.mediaCard}>
           <button
