@@ -101,15 +101,9 @@ export default function AdminLayout({
           <AdminIcon name="museum" />
         </span>
         <span>
-          Museu Flora<small>GESTÃO DO ACERVO</small>
+          Museu Flora<small>Administração</small>
         </span>
       </Link>
-      <div className={styles.workspace}>
-        <span className={styles.workspaceDot} />
-        <span>
-          Espaço da equipe<small>Preservar. Organizar. Compartilhar.</small>
-        </span>
-      </div>
       <nav aria-label="Navegação administrativa" className={styles.navigation}>
         {canViewCollections(viewer.features) && (
           <Link
@@ -121,13 +115,7 @@ export default function AdminLayout({
             Visão geral
           </Link>
         )}
-        {(canViewCollections(viewer.features) ||
-          canViewCategories(viewer.features) ||
-          canViewLocations(viewer.features) ||
-          canViewAgents(viewer.features) ||
-          canViewMaterials(viewer.features) ||
-          canViewMedia(viewer.features) ||
-          canViewDocuments(viewer.features)) && (
+        {canViewCollections(viewer.features) && (
           <p className={styles.navLabel}>ACERVO</p>
         )}
         {canViewCollections(viewer.features) && (
@@ -139,6 +127,36 @@ export default function AdminLayout({
             <AdminIcon name="collections" />
             Coleções
           </Link>
+        )}
+        {(canViewMedia(viewer.features) ||
+          canViewDocuments(viewer.features)) && (
+          <p className={styles.navLabel}>ARQUIVOS</p>
+        )}
+        {canViewMedia(viewer.features) && (
+          <Link
+            href="/admin/midias"
+            onClick={closeMenu}
+            aria-current={section === "media" ? "page" : undefined}
+          >
+            <AdminIcon name="media" />
+            Mídias
+          </Link>
+        )}
+        {canViewDocuments(viewer.features) && (
+          <Link
+            href="/admin/documentos"
+            onClick={closeMenu}
+            aria-current={section === "documents" ? "page" : undefined}
+          >
+            <AdminIcon name="documents" />
+            Documentos
+          </Link>
+        )}
+        {(canViewCategories(viewer.features) ||
+          canViewLocations(viewer.features) ||
+          canViewAgents(viewer.features) ||
+          canViewMaterials(viewer.features)) && (
+          <p className={styles.navLabel}>CADASTROS</p>
         )}
         {canViewCategories(viewer.features) && (
           <Link
@@ -178,26 +196,6 @@ export default function AdminLayout({
           >
             <AdminIcon name="materials" />
             Materiais
-          </Link>
-        )}
-        {canViewMedia(viewer.features) && (
-          <Link
-            href="/admin/midias"
-            onClick={closeMenu}
-            aria-current={section === "media" ? "page" : undefined}
-          >
-            <AdminIcon name="media" />
-            Mídias
-          </Link>
-        )}
-        {canViewDocuments(viewer.features) && (
-          <Link
-            href="/admin/documentos"
-            onClick={closeMenu}
-            aria-current={section === "documents" ? "page" : undefined}
-          >
-            <AdminIcon name="documents" />
-            Documentos
           </Link>
         )}
         {canViewUsers(viewer.features) && (

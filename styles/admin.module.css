@@ -97,9 +97,11 @@
   border-right: 1px solid var(--border);
   background: var(--sidebar);
   z-index: 20;
-  overflow-y: auto;
+  overflow: hidden;
 }
 .brand {
+  flex-shrink: 0;
+  margin-bottom: 24px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -121,36 +123,10 @@
   display: block;
   margin-top: 4px;
   font-family: Arial, sans-serif;
-  font-size: 8px;
-  font-weight: 600;
-  color: var(--muted);
-  letter-spacing: 1.7px;
-}
-.workspace {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 16px 12px;
-  margin: 31px 0 28px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.workspace small {
-  display: block;
-  color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
-  margin-top: 5px;
-}
-.workspaceDot {
-  width: 7px;
-  height: 7px;
-  margin-top: 5px;
-  border-radius: 50%;
-  background: #6d9674;
+  color: var(--muted);
+  letter-spacing: 0.3px;
 }
 .shell .navLabel {
   color: var(--muted);
@@ -161,11 +137,15 @@
   margin-bottom: 10px;
 }
 .navigation {
-  display: grid;
-  gap: 5px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 2px;
 }
 .navigation .navLabel {
-  margin: 18px 0 5px;
+  margin: 16px 0 4px;
+  flex-shrink: 0;
 }
 .categoryMetadata {
   display: block;
@@ -179,8 +159,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 45px;
-  padding: 11px 13px;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 9px 13px;
   border-radius: 7px;
   font-size: 13px;
   color: var(--muted);
@@ -203,8 +184,9 @@
   background: var(--green);
 }
 .sidebarBottom {
+  flex-shrink: 0;
   margin-top: auto;
-  padding-top: 48px;
+  padding-top: 12px;
 }
 .visitLink {
   display: flex;
@@ -1115,7 +1097,8 @@
 .mobileMenuInner {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   position: relative;
   padding: 60px 18px 18px;
 }
