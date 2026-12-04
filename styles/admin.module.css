@@ -2529,3 +2529,25 @@
     margin-left: 44px;
   }
 }
+
+.overviewBreakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  grid-column: 1 / -1;
+  margin: 16px 0 0;
+  font-size: 12px;
+}
+.overviewBreakdown > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.overviewBreakdown dt {
+  color: var(--muted);
+}
+.overviewBreakdown dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

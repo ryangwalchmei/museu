@@ -49,6 +49,18 @@ export default function AdminOverview(props: AdminPageProps) {
       icon: "collections" as const,
       href: "/admin/colecoes",
       count: collections.collections.length,
+      details: [
+        {
+          label: "Ativas",
+          count: collections.collections.filter((item) => item.is_active)
+            .length,
+        },
+        {
+          label: "Inativas",
+          count: collections.collections.filter((item) => !item.is_active)
+            .length,
+        },
+      ],
       ...collections,
     },
     {
@@ -57,6 +69,23 @@ export default function AdminOverview(props: AdminPageProps) {
       icon: "media" as const,
       href: "/admin/midias",
       count: media.media.length,
+      details: [
+        {
+          label: "Imagens",
+          count: media.media.filter((item) => item.media_type === "image")
+            .length,
+        },
+        {
+          label: "Áudios",
+          count: media.media.filter((item) => item.media_type === "audio")
+            .length,
+        },
+        {
+          label: "Vídeos",
+          count: media.media.filter((item) => item.media_type === "video")
+            .length,
+        },
+      ],
       ...media,
     },
     {
@@ -65,6 +94,26 @@ export default function AdminOverview(props: AdminPageProps) {
       icon: "documents" as const,
       href: "/admin/documentos",
       count: documents.documents.length,
+      details: [
+        {
+          label: "Internos",
+          count: documents.documents.filter(
+            (item) => item.access_level === "internal",
+          ).length,
+        },
+        {
+          label: "Restritos",
+          count: documents.documents.filter(
+            (item) => item.access_level === "restricted",
+          ).length,
+        },
+        {
+          label: "Públicos",
+          count: documents.documents.filter(
+            (item) => item.access_level === "public",
+          ).length,
+        },
+      ],
       ...documents,
     },
   ].filter((item) => item.visible);
@@ -210,6 +259,19 @@ export default function AdminOverview(props: AdminPageProps) {
                 <small>
                   {item.loading ? "Carregando…" : "Registros cadastrados"}
                 </small>
+              )}
+              {!item.loading && !item.error && (
+                <dl
+                  className={styles.overviewBreakdown}
+                  aria-label={`Distribuição de ${item.label.toLowerCase()}`}
+                >
+                  {item.details.map((detail) => (
+                    <div key={detail.label}>
+                      <dt>{detail.label}</dt>
+                      <dd>{detail.count}</dd>
+                    </div>
+                  ))}
+                </dl>
               )}
               <Link className={styles.overviewCardLink} href={item.href}>
                 Ver {item.label.toLowerCase()}
