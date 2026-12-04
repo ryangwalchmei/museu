@@ -45,6 +45,27 @@ export default function AdminLayout({
   const dialog = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      // Read the browser preference after hydration to match the server markup.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCollapsed(
+        localStorage.getItem("museu-admin-menu-collapsed") === "true",
+      );
+    } catch {
+      // The menu remains usable when browser storage is unavailable.
+    }
+  }, []);
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem("museu-admin-menu-collapsed", String(next));
+    } catch {
+      // Saving the preference is optional.
+    }
+  }
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const logoutLock = useRef(false);
@@ -96,11 +117,16 @@ export default function AdminLayout({
 
   const sidebar = (
     <>
-      <Link href="/admin" className={styles.brand} onClick={closeMenu}>
+      <Link
+        href="/admin"
+        className={styles.brand}
+        onClick={closeMenu}
+        aria-label="Museu Flora — Administração"
+      >
         <span className={styles.brandMark}>
           <AdminIcon name="museum" />
         </span>
-        <span>
+        <span className={styles.brandName}>
           Museu Flora<small>Administração</small>
         </span>
       </Link>
@@ -112,7 +138,7 @@ export default function AdminLayout({
             aria-current={section === "overview" ? "page" : undefined}
           >
             <AdminIcon name="overview" />
-            Visão geral
+            <span className={styles.navText}>Visão geral</span>
           </Link>
         )}
         {canViewCollections(viewer.features) && (
@@ -125,7 +151,7 @@ export default function AdminLayout({
             aria-current={section === "collections" ? "page" : undefined}
           >
             <AdminIcon name="collections" />
-            Coleções
+            <span className={styles.navText}>Coleções</span>
           </Link>
         )}
         {(canViewMedia(viewer.features) ||
@@ -139,7 +165,7 @@ export default function AdminLayout({
             aria-current={section === "media" ? "page" : undefined}
           >
             <AdminIcon name="media" />
-            Mídias
+            <span className={styles.navText}>Mídias</span>
           </Link>
         )}
         {canViewDocuments(viewer.features) && (
@@ -149,7 +175,7 @@ export default function AdminLayout({
             aria-current={section === "documents" ? "page" : undefined}
           >
             <AdminIcon name="documents" />
-            Documentos
+            <span className={styles.navText}>Documentos</span>
           </Link>
         )}
         {(canViewCategories(viewer.features) ||
@@ -165,7 +191,7 @@ export default function AdminLayout({
             aria-current={section === "categories" ? "page" : undefined}
           >
             <AdminIcon name="categories" />
-            Categorias
+            <span className={styles.navText}>Categorias</span>
           </Link>
         )}
         {canViewLocations(viewer.features) && (
@@ -175,7 +201,7 @@ export default function AdminLayout({
             aria-current={section === "locations" ? "page" : undefined}
           >
             <AdminIcon name="locations" />
-            Localizações
+            <span className={styles.navText}>Localizações</span>
           </Link>
         )}
         {canViewAgents(viewer.features) && (
@@ -185,7 +211,7 @@ export default function AdminLayout({
             aria-current={section === "agents" ? "page" : undefined}
           >
             <AdminIcon name="agents" />
-            Agentes
+            <span className={styles.navText}>Agentes</span>
           </Link>
         )}
         {canViewMaterials(viewer.features) && (
@@ -195,7 +221,7 @@ export default function AdminLayout({
             aria-current={section === "materials" ? "page" : undefined}
           >
             <AdminIcon name="materials" />
-            Materiais
+            <span className={styles.navText}>Materiais</span>
           </Link>
         )}
         {canViewUsers(viewer.features) && (
@@ -207,7 +233,7 @@ export default function AdminLayout({
               aria-current={section === "users" ? "page" : undefined}
             >
               <AdminIcon name="users" />
-              Usuários
+              <span className={styles.navText}>Usuários</span>
             </Link>
           </>
         )}
@@ -215,7 +241,7 @@ export default function AdminLayout({
       <div className={styles.sidebarBottom}>
         <Link className={styles.visitLink} href="/" onClick={closeMenu}>
           <AdminIcon name="external" />
-          Visitar o museu
+          <span className={styles.navText}>Visitar o museu</span>
         </Link>
         <div className={styles.account}>
           <span className={styles.avatar}>
@@ -250,11 +276,16 @@ export default function AdminLayout({
         <title>{`${title} | Administração · Museu Flora`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      <div className={styles.shell} data-theme={light ? "light" : "dark"}>
+      <div
+        className={`${styles.shell} ${collapsed ? styles.sidebarCollapsed : ""}`}
+        data-theme={light ? "light" : "dark"}
+      >
         <a href="#admin-content" className={styles.skipLink}>
           Ir para o conteúdo
         </a>
-        <aside className={styles.sidebar}>{sidebar}</aside>
+        <aside id="admin-sidebar" className={styles.sidebar}>
+          {sidebar}
+        </aside>
         <dialog
           {...backdrop}
           ref={dialog}
@@ -279,6 +310,17 @@ export default function AdminLayout({
         <div className={styles.mainShell}>
           <header className={styles.topbar}>
             <div className={styles.breadcrumb}>
+              <button
+                type="button"
+                className={`${styles.iconButton} ${styles.sidebarToggle}`}
+                onClick={toggleSidebar}
+                aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+                title={collapsed ? "Expandir menu" : "Recolher menu"}
+                aria-expanded={!collapsed}
+                aria-controls="admin-sidebar"
+              >
+                <AdminIcon name={collapsed ? "chevron" : "back"} />
+              </button>
               <button
                 ref={menuButton}
                 className={`${styles.iconButton} ${styles.menuTrigger}`}
