@@ -9,6 +9,7 @@ import {
   canViewAgents,
   canViewMaterials,
   canViewMedia,
+  canViewDocuments,
   canViewUsers,
   type AdminFeature,
 } from "lib/admin/types";
@@ -20,6 +21,7 @@ const modules = [
   { resource: "agents", remove: "delete", canView: canViewAgents },
   { resource: "materials", remove: "delete", canView: canViewMaterials },
   { resource: "media", remove: "delete", canView: canViewMedia },
+  { resource: "documents", remove: "delete", canView: canViewDocuments },
 ] as const;
 
 describe("Administrative read-only access", () => {

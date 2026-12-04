@@ -56,11 +56,16 @@ export function canAccessAdmin(features: string[]) {
     canViewAgents(features) ||
     canViewMaterials(features) ||
     canViewMedia(features) ||
+    canViewDocuments(features) ||
     canViewUsers(features)
   );
 }
 
 export type AdminFeature =
+  | "read:documents"
+  | "create:documents"
+  | "update:documents"
+  | "delete:documents"
   | "read:media"
   | "create:media"
   | "update:media"
@@ -95,6 +100,8 @@ export function canAccessAdminFeature(
   if (!feature) return canAccessAdmin(features);
   if (feature === "read:user:others") return canViewUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
+  if (feature.endsWith(":documents"))
+    return canViewDocuments(features) && features.includes(feature);
   if (feature.endsWith(":media"))
     return canViewMedia(features) && features.includes(feature);
   if (feature.endsWith(":materials"))
@@ -157,3 +164,16 @@ export type MediaRecord = Omit<
 export function canViewMedia(features: string[]) {
   return features.includes("read:media");
 }
+
+export function canViewDocuments(features: string[]) {
+  return features.includes("read:documents");
+}
+export type DocumentRecord = Omit<
+  import("models/core/document").Document,
+  "document_date" | "created_at" | "updated_at" | "deleted_at"
+> & {
+  document_date: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};

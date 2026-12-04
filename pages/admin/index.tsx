@@ -17,6 +17,7 @@ import {
   canViewAgents,
   canViewMaterials,
   canViewMedia,
+  canViewDocuments,
   type AdminPageProps,
 } from "lib/admin/types";
 import styles from "styles/admin.module.css";
@@ -40,7 +41,9 @@ export const getServerSideProps: import("next").GetServerSideProps<
                 ? "/admin/materiais"
                 : canViewMedia(props.viewer.features)
                   ? "/admin/midias"
-                  : "/admin/usuarios",
+                  : canViewDocuments(props.viewer.features)
+                    ? "/admin/documentos"
+                    : "/admin/usuarios",
         permanent: false,
       },
     };
