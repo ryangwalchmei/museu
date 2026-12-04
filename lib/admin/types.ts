@@ -57,11 +57,16 @@ export function canAccessAdmin(features: string[]) {
     canViewMaterials(features) ||
     canViewMedia(features) ||
     canViewDocuments(features) ||
+    canViewCollectionItems(features) ||
     canViewUsers(features)
   );
 }
 
 export type AdminFeature =
+  | "read:collection_items"
+  | "create:collection_items"
+  | "update:collection_items"
+  | "delete:collection_items"
   | "read:documents"
   | "create:documents"
   | "update:documents"
@@ -100,6 +105,9 @@ export function canAccessAdminFeature(
   if (!feature) return canAccessAdmin(features);
   if (feature === "read:user:others") return canViewUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
+  if (feature.endsWith(":collection_items"))
+    return canViewCollectionItems(features) && features.includes(feature);
+
   if (feature.endsWith(":documents"))
     return canViewDocuments(features) && features.includes(feature);
   if (feature.endsWith(":media"))
@@ -173,6 +181,20 @@ export type DocumentRecord = Omit<
   "document_date" | "created_at" | "updated_at" | "deleted_at"
 > & {
   document_date: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+export function canViewCollectionItems(features: string[]) {
+  return features.includes("read:collection_items");
+}
+
+export type CollectionItemRecord = Omit<
+  import("models/core/collection-item").CollectionItem,
+  "published_at" | "created_at" | "updated_at" | "deleted_at"
+> & {
+  published_at: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

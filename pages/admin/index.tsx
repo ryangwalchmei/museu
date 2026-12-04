@@ -7,11 +7,13 @@ import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import useCollections from "hooks/use-collections";
 import useMedia from "hooks/use-media";
+import useCollectionItems from "hooks/use-collection-items";
 import useDocuments from "hooks/use-documents";
 import requireAdmin from "lib/require-admin";
 import { formatCollectionDate } from "lib/admin/client";
 import {
   canViewCollections,
+  canViewCollectionItems,
   canViewMedia,
   canViewDocuments,
   canViewCategories,
@@ -43,7 +45,32 @@ export default function AdminOverview(props: AdminPageProps) {
   const collections = useCollections(showCollections);
   const media = useMedia(showMedia);
   const documents = useDocuments(showDocuments);
+  const showItems = props.allowed && canViewCollectionItems(features);
+  const collectionItems = useCollectionItems(showItems);
+
   const modules = [
+    {
+      visible: showItems,
+      label: "Itens do acervo",
+      icon: "collections" as const,
+      href: "/admin/pecas",
+      count: collectionItems.collectionItems.length,
+      details: [
+        {
+          label: "Rascunhos",
+          count: collectionItems.collectionItems.filter(
+            (item) => item.publication_status === "draft",
+          ).length,
+        },
+        {
+          label: "Publicados e ativos",
+          count: collectionItems.collectionItems.filter(
+            (item) => item.publication_status === "published" && item.is_active,
+          ).length,
+        },
+      ],
+      ...collectionItems,
+    },
     {
       visible: showCollections,
       label: "Coleções",
@@ -119,6 +146,12 @@ export default function AdminOverview(props: AdminPageProps) {
     },
   ].filter((item) => item.visible);
   const actions = [
+    {
+      visible: showItems && features.includes("create:collection_items"),
+      label: "Cadastrar item",
+      href: "/admin/pecas/novo",
+      icon: "collections" as const,
+    },
     {
       visible: showCollections && features.includes("create:collections"),
       label: "Cadastrar coleção",

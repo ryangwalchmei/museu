@@ -4,6 +4,7 @@ import {
   canAccessAdminFeature,
   canEditUserFeatures,
   canViewCollections,
+  canViewCollectionItems,
   canViewCategories,
   canViewLocations,
   canViewAgents,
@@ -15,6 +16,11 @@ import {
 } from "lib/admin/types";
 
 const modules = [
+  {
+    resource: "collection_items",
+    remove: "delete",
+    canView: canViewCollectionItems,
+  },
   { resource: "collections", remove: "remove", canView: canViewCollections },
   { resource: "categories", remove: "remove", canView: canViewCategories },
   { resource: "locations", remove: "delete", canView: canViewLocations },

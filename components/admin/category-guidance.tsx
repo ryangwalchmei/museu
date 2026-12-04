@@ -9,7 +9,7 @@ export default function CategoryGuidance() {
       </span>
       <h2>Uma linguagem comum para o acervo.</h2>
       <p>
-        Categorias ajudam a equipe a classificar as peças com consistência,
+        Categorias ajudam a equipe a classificar os itens com consistência,
         independentemente da coleção.
       </p>
       <ol>

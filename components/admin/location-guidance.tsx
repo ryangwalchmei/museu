@@ -10,7 +10,7 @@ export default function LocationGuidance() {
       <h2>Precisão para encontrar. Cuidado para preservar.</h2>
       <p>
         Uma estrutura de locais bem definida ajuda a equipe a identificar onde
-        cada peça pode ser guardada ou exposta.
+        cada item pode ser guardado ou exposto.
       </p>
       <ol>
         <li>
@@ -37,7 +37,7 @@ export default function LocationGuidance() {
       <div className={styles.asideNote}>
         <AdminIcon name="info" />
         <p>
-          O cadastro descreve os espaços. A movimentação e a vinculação de peças
+          O cadastro descreve os espaços. A movimentação e a vinculação de itens
           serão gerenciadas nos recursos do acervo.
         </p>
       </div>

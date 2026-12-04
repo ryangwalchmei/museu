@@ -2581,3 +2581,84 @@
 .overviewRefresh button {
   min-height: 44px;
 }
+
+.itemFieldset {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 24px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.itemFieldset legend {
+  padding: 0 12px 0 0;
+  font-weight: 600;
+}
+
+.itemDetails {
+  display: grid;
+  gap: 18px;
+  text-align: left;
+}
+
+.itemDetails dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.itemDetails dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.itemFieldset + .itemFieldset {
+  margin-top: 28px;
+}
+
+.itemFieldset .field {
+  margin-bottom: 0;
+}
+
+.shell .itemActions button.editLink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fieldLabelWithHelp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.field .fieldLabelWithHelp label {
+  margin-bottom: 0;
+}
+
+.fieldHelpButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fieldHelpButton:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

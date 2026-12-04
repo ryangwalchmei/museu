@@ -198,7 +198,7 @@ export function MaterialEmpty({ canCreate }: { canCreate: boolean }) {
       </span>
       <h2>De que é feito o acervo?</h2>
       <p>
-        Cadastre os materiais utilizados na composição das peças. Os materiais
+        Cadastre os materiais utilizados na composição dos itens. Os materiais
         cadastrados aparecerão aqui.
       </p>
       {canCreate && (
