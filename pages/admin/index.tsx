@@ -1,126 +1,466 @@
+import { useState } from "react";
+import CollectionDetailsDialog from "components/admin/collection-details-dialog";
+import MediaPreviewDialog from "components/admin/media-preview-dialog";
+import DocumentDetailsDialog from "components/admin/document-details-dialog";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import {
-  CollectionEmpty,
-  CollectionError,
-  CollectionLoading,
-  CollectionStats,
-  CollectionTable,
-} from "components/admin/collection-ui";
 import useCollections from "hooks/use-collections";
+import useMedia from "hooks/use-media";
+import useDocuments from "hooks/use-documents";
 import requireAdmin from "lib/require-admin";
+import { formatCollectionDate } from "lib/admin/client";
 import {
   canViewCollections,
+  canViewMedia,
+  canViewDocuments,
   canViewCategories,
   canViewLocations,
   canViewAgents,
   canViewMaterials,
-  canViewMedia,
-  canViewDocuments,
+  canViewUsers,
   type AdminPageProps,
+  type CollectionRecord,
+  type MediaRecord,
+  type DocumentRecord,
 } from "lib/admin/types";
 import styles from "styles/admin.module.css";
 
-export const getServerSideProps: import("next").GetServerSideProps<
-  AdminPageProps
-> = async (context) => {
-  const access = await requireAdmin()(context);
-  if (!("props" in access)) return access;
-  const props = await access.props;
-  if (props.allowed && !canViewCollections(props.viewer.features)) {
-    return {
-      redirect: {
-        destination: canViewCategories(props.viewer.features)
-          ? "/admin/categorias"
-          : canViewLocations(props.viewer.features)
-            ? "/admin/localizacoes"
-            : canViewAgents(props.viewer.features)
-              ? "/admin/agentes"
-              : canViewMaterials(props.viewer.features)
-                ? "/admin/materiais"
-                : canViewMedia(props.viewer.features)
-                  ? "/admin/midias"
-                  : canViewDocuments(props.viewer.features)
-                    ? "/admin/documentos"
-                    : "/admin/usuarios",
-        permanent: false,
-      },
-    };
-  }
-  return { props };
-};
+export const getServerSideProps = requireAdmin();
 
 export default function AdminOverview(props: AdminPageProps) {
-  const { collections, loading, error, reload } = useCollections(props.allowed);
-  const canCreate = props.viewer.features.includes("create:collections");
+  const [selected, setSelected] = useState<
+    | { kind: "collection"; item: CollectionRecord }
+    | { kind: "media"; item: MediaRecord }
+    | { kind: "document"; item: DocumentRecord }
+    | null
+  >(null);
+  const [recentFilter, setRecentFilter] = useState("all");
+  const features = props.viewer.features;
+  const showCollections = props.allowed && canViewCollections(features);
+  const showMedia = props.allowed && canViewMedia(features);
+  const showDocuments = props.allowed && canViewDocuments(features);
+  const collections = useCollections(showCollections);
+  const media = useMedia(showMedia);
+  const documents = useDocuments(showDocuments);
+  const modules = [
+    {
+      visible: showCollections,
+      label: "Coleções",
+      icon: "collections" as const,
+      href: "/admin/colecoes",
+      count: collections.collections.length,
+      details: [
+        {
+          label: "Ativas",
+          count: collections.collections.filter((item) => item.is_active)
+            .length,
+        },
+        {
+          label: "Inativas",
+          count: collections.collections.filter((item) => !item.is_active)
+            .length,
+        },
+      ],
+      ...collections,
+    },
+    {
+      visible: showMedia,
+      label: "Mídias",
+      icon: "media" as const,
+      href: "/admin/midias",
+      count: media.media.length,
+      details: [
+        {
+          label: "Imagens",
+          count: media.media.filter((item) => item.media_type === "image")
+            .length,
+        },
+        {
+          label: "Áudios",
+          count: media.media.filter((item) => item.media_type === "audio")
+            .length,
+        },
+        {
+          label: "Vídeos",
+          count: media.media.filter((item) => item.media_type === "video")
+            .length,
+        },
+      ],
+      ...media,
+    },
+    {
+      visible: showDocuments,
+      label: "Documentos",
+      icon: "documents" as const,
+      href: "/admin/documentos",
+      count: documents.documents.length,
+      details: [
+        {
+          label: "Internos",
+          count: documents.documents.filter(
+            (item) => item.access_level === "internal",
+          ).length,
+        },
+        {
+          label: "Restritos",
+          count: documents.documents.filter(
+            (item) => item.access_level === "restricted",
+          ).length,
+        },
+        {
+          label: "Públicos",
+          count: documents.documents.filter(
+            (item) => item.access_level === "public",
+          ).length,
+        },
+      ],
+      ...documents,
+    },
+  ].filter((item) => item.visible);
+  const actions = [
+    {
+      visible: showCollections && features.includes("create:collections"),
+      label: "Cadastrar coleção",
+      href: "/admin/colecoes/nova",
+      icon: "collections" as const,
+    },
+    {
+      visible: showMedia && features.includes("create:media"),
+      label: "Enviar mídia",
+      href: "/admin/midias/nova",
+      icon: "upload" as const,
+    },
+    {
+      visible: showDocuments && features.includes("create:documents"),
+      label: "Cadastrar documento",
+      href: "/admin/documentos/novo",
+      icon: "documents" as const,
+    },
+  ].filter((item) => item.visible);
+  const otherModules = [
+    {
+      visible: canViewCategories(features),
+      label: "Categorias",
+      href: "/admin/categorias",
+    },
+    {
+      visible: canViewLocations(features),
+      label: "Localizações",
+      href: "/admin/localizacoes",
+    },
+    {
+      visible: canViewAgents(features),
+      label: "Agentes",
+      href: "/admin/agentes",
+    },
+    {
+      visible: canViewMaterials(features),
+      label: "Materiais",
+      href: "/admin/materiais",
+    },
+    {
+      visible: canViewUsers(features),
+      label: "Usuários",
+      href: "/admin/usuarios",
+    },
+  ].filter((item) => props.allowed && item.visible);
+  const activeFilter = modules.some((item) => item.icon === recentFilter)
+    ? recentFilter
+    : "all";
+  const recentModules = modules.filter(
+    (item) => activeFilter === "all" || item.icon === activeFilter,
+  );
+  const recent = [
+    ...(showCollections && !collections.error
+      ? collections.collections.map((item) => ({
+          id: item.id,
+          name: item.name,
+          date: item.created_at,
+          type: "Coleção",
+          icon: "collections" as const,
+          open: () => setSelected({ kind: "collection", item }),
+        }))
+      : []),
+    ...(showMedia && !media.error
+      ? media.media.map((item) => ({
+          id: item.id,
+          name: item.original_filename,
+          date: item.created_at,
+          type: "Mídia",
+          icon: "media" as const,
+          open: () => setSelected({ kind: "media", item }),
+        }))
+      : []),
+    ...(showDocuments && !documents.error
+      ? documents.documents.map((item) => ({
+          id: item.id,
+          name: item.title,
+          date: item.created_at,
+          type: "Documento",
+          icon: "documents" as const,
+          open: () => setSelected({ kind: "document", item }),
+        }))
+      : []),
+  ]
+    .filter((item) => activeFilter === "all" || item.icon === activeFilter)
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+    .slice(0, 6);
+  const loading = recentModules.some((item) => item.loading);
+  const failed = recentModules.some((item) => item.error);
+  const refreshing = modules.some((item) => item.loading);
+  const refreshFailed = modules.some((item) => item.error);
+  const lastUpdated =
+    modules.length && modules.every((item) => item.lastUpdated !== null)
+      ? Math.min(...modules.map((item) => item.lastUpdated!))
+      : null;
+  function refreshOverview() {
+    if (refreshing) return;
+    modules.forEach((item) => item.reload());
+  }
   return (
     <AdminLayout {...props} title="Visão geral" section="overview">
+      {selected?.kind === "collection" && showCollections && (
+        <CollectionDetailsDialog
+          item={selected.item}
+          onClose={() => setSelected(null)}
+        />
+      )}
+      {selected?.kind === "media" && showMedia && (
+        <MediaPreviewDialog
+          item={selected.item}
+          onClose={() => setSelected(null)}
+        />
+      )}
+      {selected?.kind === "document" && showDocuments && (
+        <DocumentDetailsDialog
+          item={selected.item}
+          features={features}
+          onClose={() => setSelected(null)}
+        />
+      )}
       <div className={styles.pageHeading}>
         <div>
-          <p className={styles.eyebrow}>
-            CUIDAR DO PRESENTE. PRESERVAR A HISTÓRIA.
-          </p>
-          <h1>Um olhar sobre o acervo.</h1>
+          <p className={styles.eyebrow}>GESTÃO DO ACERVO</p>
+          <h1>Um olhar sobre o museu.</h1>
           <p>
-            Bem-vindo, {props.viewer.username}. Acompanhe a organização das
-            coleções do museu.
+            Bem-vindo, {props.viewer.username}. Acompanhe os registros e
+            encontre o que precisa para trabalhar.
           </p>
         </div>
-        {canCreate && (
-          <Link href="/admin/colecoes/nova" className={styles.primaryButton}>
-            <AdminIcon name="plus" />
-            Nova coleção
-          </Link>
-        )}
       </div>
-      <CollectionStats
-        collections={collections}
-        loading={loading}
-        failed={!!error}
-      />
-      <div className={styles.overviewGrid}>
+      {!!modules.length && (
+        <div className={styles.overviewRefresh}>
+          <p role="status">
+            {refreshing ? (
+              "Atualizando dados…"
+            ) : refreshFailed ? (
+              "Atualização incompleta. Confira os módulos abaixo."
+            ) : lastUpdated !== null ? (
+              <>
+                Última atualização:{" "}
+                <time dateTime={new Date(lastUpdated).toISOString()}>
+                  {new Intl.DateTimeFormat("pt-BR", {
+                    dateStyle: "short",
+                    timeStyle: "medium",
+                  }).format(lastUpdated)}
+                </time>
+              </>
+            ) : (
+              "Aguardando atualização."
+            )}
+          </p>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={refreshOverview}
+            disabled={refreshing}
+          >
+            {refreshing ? "Atualizando…" : "Atualizar"}
+          </button>
+        </div>
+      )}
+      {!!modules.length && (
+        <section className={styles.overviewStats} aria-label="Resumo do acervo">
+          {modules.map((item) => (
+            <article
+              key={item.label}
+              className={styles.statCard}
+              aria-busy={item.loading}
+            >
+              <div>
+                <span>{item.label}</span>
+                <AdminIcon name={item.icon} />
+              </div>
+              <strong>
+                {(item.loading && item.lastUpdated === null) || item.error
+                  ? "—"
+                  : item.count}
+              </strong>
+              {item.error ? (
+                <div className={styles.overviewCardError} role="alert">
+                  <span>{item.error}</span>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={item.reload}
+                  >
+                    Tentar novamente
+                  </button>
+                </div>
+              ) : (
+                <small>
+                  {item.loading
+                    ? item.lastUpdated === null
+                      ? "Carregando…"
+                      : "Atualizando…"
+                    : "Registros cadastrados"}
+                </small>
+              )}
+              {item.lastUpdated !== null && !item.error && (
+                <dl
+                  className={styles.overviewBreakdown}
+                  aria-label={`Distribuição de ${item.label.toLowerCase()}`}
+                >
+                  {item.details.map((detail) => (
+                    <div key={detail.label}>
+                      <dt>{detail.label}</dt>
+                      <dd>{detail.count}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <Link className={styles.overviewCardLink} href={item.href}>
+                Ver {item.label.toLowerCase()}
+                <AdminIcon name="arrow" />
+              </Link>
+            </article>
+          ))}
+        </section>
+      )}
+      {!!actions.length && (
+        <section
+          className={styles.overviewActions}
+          aria-label="Atalhos de trabalho"
+        >
+          {actions.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={styles.secondaryButton}
+            >
+              <AdminIcon name={item.icon} />
+              {item.label}
+            </Link>
+          ))}
+        </section>
+      )}
+      {!!modules.length && (
         <section className={styles.panel}>
           <div className={styles.panelHeading}>
             <div>
-              <h2>Coleções recentes</h2>
-              <p>Os últimos conjuntos cadastrados no museu.</p>
+              <h2>Cadastros recentes</h2>
+              <p>Os últimos registros dos módulos que você pode consultar.</p>
             </div>
-            <Link href="/admin/colecoes" className={styles.textLink}>
-              Ver todas
-              <AdminIcon name="arrow" />
-            </Link>
           </div>
-          {loading ? (
-            <CollectionLoading />
-          ) : error ? (
-            <CollectionError message={error} onRetry={reload} />
-          ) : collections.length ? (
-            <CollectionTable
-              canEdit={props.viewer.features.includes("update:collections")}
-              items={collections.slice(0, 5)}
-            />
-          ) : (
-            <CollectionEmpty canCreate={canCreate} />
-          )}
+          <div
+            className={`${styles.filters} ${styles.overviewFilters}`}
+            role="group"
+            aria-label="Filtrar cadastros recentes"
+          >
+            {[{ icon: "all", label: "Todos" }, ...modules].map((item) => (
+              <button
+                key={item.icon}
+                type="button"
+                aria-pressed={activeFilter === item.icon}
+                aria-controls="overview-recent-results"
+                onClick={() => setRecentFilter(item.icon)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div
+            id="overview-recent-results"
+            aria-live="polite"
+            aria-busy={loading}
+          >
+            {loading && recent.length === 0 ? (
+              <p className={styles.overviewMessage} role="status">
+                Carregando cadastros recentes…
+              </p>
+            ) : (
+              <>
+                {failed && (
+                  <p className={styles.overviewMessage} role="status">
+                    {activeFilter === "all"
+                      ? "O resumo está incompleto. Tente carregar novamente os módulos indicados acima."
+                      : "Não foi possível carregar os registros deste módulo. Use Tentar novamente no cartão acima."}
+                  </p>
+                )}
+                {recent.length ? (
+                  <ul className={styles.overviewRecent}>
+                    {recent.map((item) => (
+                      <li key={`${item.type}-${item.id}`}>
+                        <span className={styles.overviewRecordIcon}>
+                          <AdminIcon name={item.icon} />
+                        </span>
+                        <div>
+                          <strong>{item.name}</strong>
+                          <span>
+                            {item.type} · {formatCollectionDate(item.date)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={item.open}
+                          className={styles.overviewOpenButton}
+                          aria-label={`Consultar ${item.type.toLowerCase()} ${item.name}`}
+                          aria-haspopup="dialog"
+                        >
+                          Consultar
+                          <AdminIcon name="arrow" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  !failed && (
+                    <p className={styles.overviewMessage}>
+                      {activeFilter === "all"
+                        ? "Ainda não há registros nesses módulos."
+                        : "Ainda não há registros neste módulo."}
+                    </p>
+                  )
+                )}
+              </>
+            )}
+          </div>
         </section>
-        <aside className={styles.editorialCard}>
-          <span className={styles.editorialIcon}>
-            <AdminIcon name="museum" />
-          </span>
-          <p className={styles.eyebrow}>CADA CONJUNTO, UMA HISTÓRIA</p>
-          <h2>Organizar também é preservar.</h2>
-          <p>
-            As coleções conectam objetos, contextos e memórias. Um nome claro e
-            uma boa descrição ajudam a equipe a cuidar de cada conjunto.
-          </p>
-          <div className={styles.editorialLine} />
-          <Link href="/admin/colecoes" className={styles.textLink}>
-            Gerenciar coleções
-            <AdminIcon name="arrow" />
-          </Link>
-        </aside>
-      </div>
+      )}
+      {!!otherModules.length && (
+        <section
+          className={styles.overviewDirectories}
+          aria-label="Cadastros e administração"
+        >
+          <h2>
+            {modules.length ? "Cadastros e administração" : "Seus módulos"}
+          </h2>
+          <p>Consulte os módulos disponíveis para sua conta.</p>
+          <div className={styles.overviewActions}>
+            {otherModules.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={styles.secondaryButton}
+              >
+                {item.label}
+                <AdminIcon name="arrow" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </AdminLayout>
   );
 }

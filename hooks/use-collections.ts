@@ -32,6 +32,7 @@ export default function useCollections(enabled: boolean) {
   const [collections, setCollections] = useState<CollectionRecord[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   const load = useCallback(() => {
@@ -47,6 +48,7 @@ export default function useCollections(enabled: boolean) {
       .then((data) => {
         if (controller.signal.aborted) return;
         setCollections(data);
+        setLastUpdated(Date.now());
         setError("");
       })
       .catch(async (failure: unknown) => {
@@ -73,9 +75,10 @@ export default function useCollections(enabled: boolean) {
   }, [load]);
 
   function reload() {
+    if (!enabled || loading) return;
     setLoading(true);
     setError("");
     load();
   }
-  return { collections, loading, error, reload };
+  return { collections, loading, error, reload, lastUpdated };
 }
