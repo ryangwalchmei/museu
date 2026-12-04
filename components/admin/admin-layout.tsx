@@ -5,13 +5,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTheme } from "components/theme-provider";
 import ThemeToggle from "components/theme-toggle";
 import {
-  canManageCollections,
-  canManageCategories,
-  canManageLocations,
-  canManageAgents,
-  canManageMaterials,
-  canManageMedia,
-  canManageUsers,
+  canViewCollections,
+  canViewCategories,
+  canViewLocations,
+  canViewAgents,
+  canViewMaterials,
+  canViewMedia,
+  canViewUsers,
   type AdminPageProps,
 } from "lib/admin/types";
 import AdminIcon from "./icons";
@@ -107,7 +107,7 @@ export default function AdminLayout({
         </span>
       </div>
       <nav aria-label="Navegação administrativa" className={styles.navigation}>
-        {canManageCollections(viewer.features) && (
+        {canViewCollections(viewer.features) && (
           <Link
             href="/admin"
             onClick={closeMenu}
@@ -117,15 +117,15 @@ export default function AdminLayout({
             Visão geral
           </Link>
         )}
-        {(canManageCollections(viewer.features) ||
-          canManageCategories(viewer.features) ||
-          canManageLocations(viewer.features) ||
-          canManageAgents(viewer.features) ||
-          canManageMaterials(viewer.features) ||
-          canManageMedia(viewer.features)) && (
+        {(canViewCollections(viewer.features) ||
+          canViewCategories(viewer.features) ||
+          canViewLocations(viewer.features) ||
+          canViewAgents(viewer.features) ||
+          canViewMaterials(viewer.features) ||
+          canViewMedia(viewer.features)) && (
           <p className={styles.navLabel}>ACERVO</p>
         )}
-        {canManageCollections(viewer.features) && (
+        {canViewCollections(viewer.features) && (
           <Link
             href="/admin/colecoes"
             onClick={closeMenu}
@@ -135,7 +135,7 @@ export default function AdminLayout({
             Coleções
           </Link>
         )}
-        {canManageCategories(viewer.features) && (
+        {canViewCategories(viewer.features) && (
           <Link
             href="/admin/categorias"
             onClick={closeMenu}
@@ -145,7 +145,7 @@ export default function AdminLayout({
             Categorias
           </Link>
         )}
-        {canManageLocations(viewer.features) && (
+        {canViewLocations(viewer.features) && (
           <Link
             href="/admin/localizacoes"
             onClick={closeMenu}
@@ -155,7 +155,7 @@ export default function AdminLayout({
             Localizações
           </Link>
         )}
-        {canManageAgents(viewer.features) && (
+        {canViewAgents(viewer.features) && (
           <Link
             href="/admin/agentes"
             onClick={closeMenu}
@@ -165,7 +165,7 @@ export default function AdminLayout({
             Agentes
           </Link>
         )}
-        {canManageMaterials(viewer.features) && (
+        {canViewMaterials(viewer.features) && (
           <Link
             href="/admin/materiais"
             onClick={closeMenu}
@@ -175,7 +175,7 @@ export default function AdminLayout({
             Materiais
           </Link>
         )}
-        {canManageMedia(viewer.features) && (
+        {canViewMedia(viewer.features) && (
           <Link
             href="/admin/midias"
             onClick={closeMenu}
@@ -185,7 +185,7 @@ export default function AdminLayout({
             Mídias
           </Link>
         )}
-        {canManageUsers(viewer.features) && (
+        {canViewUsers(viewer.features) && (
           <>
             <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
             <Link
