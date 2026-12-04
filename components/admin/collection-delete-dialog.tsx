@@ -4,6 +4,7 @@ import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
 import type { CollectionRecord } from "lib/admin/types";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
+import useDialogBackdrop from "hooks/use-dialog-backdrop";
 
 export default function CollectionDeleteDialog({
   collection,
@@ -24,6 +25,9 @@ export default function CollectionDeleteDialog({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [needsRefresh, setNeedsRefresh] = useState(false);
+  const backdrop = useDialogBackdrop(() => {
+    if (!lock.current) onCancel();
+  }, deleting);
 
   useEffect(() => {
     const dialog = dialogRef.current!;
@@ -108,6 +112,7 @@ export default function CollectionDeleteDialog({
 
   return (
     <dialog
+      {...backdrop}
       ref={dialogRef}
       className={styles.deleteDialog}
       aria-labelledby="delete-collection-title"

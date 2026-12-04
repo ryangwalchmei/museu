@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import styles from "styles/admin.module.css";
+import useDialogBackdrop from "hooks/use-dialog-backdrop";
 
 export default function AdminDialog({
   titleId,
@@ -8,6 +9,7 @@ export default function AdminDialog({
   busy,
   onClose,
   children,
+  className,
 }: {
   titleId: string;
   descriptionId?: string;
@@ -15,8 +17,10 @@ export default function AdminDialog({
   busy: boolean;
   onClose: () => void;
   children: ReactNode;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const backdrop = useDialogBackdrop(onClose, busy);
   useEffect(() => {
     const dialog = ref.current!;
     const trigger = document.activeElement;
@@ -33,8 +37,9 @@ export default function AdminDialog({
   }, [initialFocus]);
   return (
     <dialog
+      {...backdrop}
       ref={ref}
-      className={styles.adminDialog}
+      className={`${styles.adminDialog} ${className ?? ""}`}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       aria-busy={busy}
@@ -46,7 +51,7 @@ export default function AdminDialog({
         if (event.key !== "Tab") return;
         const elements = Array.from(
           event.currentTarget.querySelectorAll<HTMLElement>(
-            "button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], summary, [tabindex='0']",
+            "button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], iframe, summary, [tabindex='0']",
           ),
         ).filter((element) => element.getClientRects().length > 0);
         const first = elements[0],

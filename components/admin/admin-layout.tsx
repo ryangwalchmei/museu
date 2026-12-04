@@ -11,11 +11,13 @@ import {
   canViewAgents,
   canViewMaterials,
   canViewMedia,
+  canViewDocuments,
   canViewUsers,
   type AdminPageProps,
 } from "lib/admin/types";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
+import useDialogBackdrop from "hooks/use-dialog-backdrop";
 
 type Props = AdminPageProps & {
   title: string;
@@ -27,6 +29,7 @@ type Props = AdminPageProps & {
     | "agents"
     | "materials"
     | "media"
+    | "documents"
     | "users";
   children: ReactNode;
 };
@@ -50,6 +53,7 @@ export default function AdminLayout({
     dialog.current?.close();
     setMenuOpen(false);
   }
+  const backdrop = useDialogBackdrop(closeMenu);
   useEffect(() => {
     if (!menuOpen) return;
     const previous = document.body.style.overflow;
@@ -122,7 +126,8 @@ export default function AdminLayout({
           canViewLocations(viewer.features) ||
           canViewAgents(viewer.features) ||
           canViewMaterials(viewer.features) ||
-          canViewMedia(viewer.features)) && (
+          canViewMedia(viewer.features) ||
+          canViewDocuments(viewer.features)) && (
           <p className={styles.navLabel}>ACERVO</p>
         )}
         {canViewCollections(viewer.features) && (
@@ -185,6 +190,16 @@ export default function AdminLayout({
             Mídias
           </Link>
         )}
+        {canViewDocuments(viewer.features) && (
+          <Link
+            href="/admin/documentos"
+            onClick={closeMenu}
+            aria-current={section === "documents" ? "page" : undefined}
+          >
+            <AdminIcon name="documents" />
+            Documentos
+          </Link>
+        )}
         {canViewUsers(viewer.features) && (
           <>
             <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
@@ -243,15 +258,13 @@ export default function AdminLayout({
         </a>
         <aside className={styles.sidebar}>{sidebar}</aside>
         <dialog
+          {...backdrop}
           ref={dialog}
           className={styles.mobileMenu}
           aria-label="Menu de navegação"
           onClose={() => {
             setMenuOpen(false);
             menuButton.current?.focus();
-          }}
-          onClick={(event) => {
-            if (event.target === event.currentTarget) closeMenu();
           }}
         >
           <div className={styles.mobileMenuInner}>
