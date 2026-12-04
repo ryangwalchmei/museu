@@ -1,3 +1,7 @@
+import { useState } from "react";
+import CollectionDetailsDialog from "components/admin/collection-details-dialog";
+import MediaPreviewDialog from "components/admin/media-preview-dialog";
+import DocumentDetailsDialog from "components/admin/document-details-dialog";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
@@ -16,12 +20,21 @@ import {
   canViewMaterials,
   canViewUsers,
   type AdminPageProps,
+  type CollectionRecord,
+  type MediaRecord,
+  type DocumentRecord,
 } from "lib/admin/types";
 import styles from "styles/admin.module.css";
 
 export const getServerSideProps = requireAdmin();
 
 export default function AdminOverview(props: AdminPageProps) {
+  const [selected, setSelected] = useState<
+    | { kind: "collection"; item: CollectionRecord }
+    | { kind: "media"; item: MediaRecord }
+    | { kind: "document"; item: DocumentRecord }
+    | null
+  >(null);
   const features = props.viewer.features;
   const showCollections = props.allowed && canViewCollections(features);
   const showMedia = props.allowed && canViewMedia(features);
@@ -110,7 +123,7 @@ export default function AdminOverview(props: AdminPageProps) {
           date: item.created_at,
           type: "Coleção",
           icon: "collections" as const,
-          href: "/admin/colecoes",
+          open: () => setSelected({ kind: "collection", item }),
         }))
       : []),
     ...(showMedia && !media.error
@@ -120,7 +133,7 @@ export default function AdminOverview(props: AdminPageProps) {
           date: item.created_at,
           type: "Mídia",
           icon: "media" as const,
-          href: "/admin/midias",
+          open: () => setSelected({ kind: "media", item }),
         }))
       : []),
     ...(showDocuments && !documents.error
@@ -130,7 +143,7 @@ export default function AdminOverview(props: AdminPageProps) {
           date: item.created_at,
           type: "Documento",
           icon: "documents" as const,
-          href: "/admin/documentos",
+          open: () => setSelected({ kind: "document", item }),
         }))
       : []),
   ]
@@ -140,6 +153,25 @@ export default function AdminOverview(props: AdminPageProps) {
   const failed = modules.some((item) => item.error);
   return (
     <AdminLayout {...props} title="Visão geral" section="overview">
+      {selected?.kind === "collection" && showCollections && (
+        <CollectionDetailsDialog
+          item={selected.item}
+          onClose={() => setSelected(null)}
+        />
+      )}
+      {selected?.kind === "media" && showMedia && (
+        <MediaPreviewDialog
+          item={selected.item}
+          onClose={() => setSelected(null)}
+        />
+      )}
+      {selected?.kind === "document" && showDocuments && (
+        <DocumentDetailsDialog
+          item={selected.item}
+          features={features}
+          onClose={() => setSelected(null)}
+        />
+      )}
       <div className={styles.pageHeading}>
         <div>
           <p className={styles.eyebrow}>GESTÃO DO ACERVO</p>
@@ -237,14 +269,16 @@ export default function AdminOverview(props: AdminPageProps) {
                           {item.type} · {formatCollectionDate(item.date)}
                         </span>
                       </div>
-                      <Link
-                        href={item.href}
-                        className={styles.textLink}
-                        aria-label={`Ver ${item.type === "Coleção" ? "coleções" : item.type === "Mídia" ? "mídias" : "documentos"}: ${item.name}`}
+                      <button
+                        type="button"
+                        onClick={item.open}
+                        className={styles.overviewOpenButton}
+                        aria-label={`Consultar ${item.type.toLowerCase()} ${item.name}`}
+                        aria-haspopup="dialog"
                       >
-                        Ver módulo
+                        Consultar
                         <AdminIcon name="arrow" />
-                      </Link>
+                      </button>
                     </li>
                   ))}
                 </ul>
