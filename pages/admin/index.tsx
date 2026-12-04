@@ -164,11 +164,11 @@ export default function AdminOverview(props: AdminPageProps) {
               </div>
               <strong>{item.loading || item.error ? "—" : item.count}</strong>
               {item.error ? (
-                <div role="alert">
+                <div className={styles.overviewCardError} role="alert">
                   <span>{item.error}</span>
                   <button
                     type="button"
-                    className={styles.textLink}
+                    className={styles.secondaryButton}
                     onClick={item.reload}
                   >
                     Tentar novamente

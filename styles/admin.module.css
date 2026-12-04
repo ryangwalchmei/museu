@@ -2432,3 +2432,71 @@
     margin-left: 52px;
   }
 }
+
+.overviewStats > article {
+  min-width: 0;
+}
+.overviewStats .overviewCardError {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 12px;
+}
+.overviewCardError button {
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .overviewStats {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .overviewStats > article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    padding: 16px;
+  }
+  .overviewStats > article > div:first-child {
+    justify-content: flex-start;
+    font-size: 13px;
+  }
+  .overviewStats > article > strong {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin: 0;
+    font-size: 28px;
+  }
+  .overviewStats > article > small {
+    grid-column: 1;
+    margin-top: 4px;
+  }
+  .overviewStats .overviewCardError,
+  .overviewStats .overviewCardLink {
+    grid-column: 1 / -1;
+  }
+  .overviewStats .overviewCardError {
+    margin-top: 12px;
+  }
+  .overviewCardLink {
+    margin-top: 12px;
+    padding-top: 10px;
+    min-height: 44px;
+  }
+  .overviewActions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .overviewActions a {
+    justify-content: flex-start;
+    min-height: 44px;
+  }
+  .overviewRecent li {
+    align-items: flex-start;
+  }
+  .overviewRecent a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
