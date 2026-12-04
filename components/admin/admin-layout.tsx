@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTheme } from "components/theme-provider";
 import ThemeToggle from "components/theme-toggle";
 import {
+  canAccessAdmin,
   canViewCollections,
   canViewCategories,
   canViewLocations,
@@ -131,7 +132,7 @@ export default function AdminLayout({
         </span>
       </Link>
       <nav aria-label="Navegação administrativa" className={styles.navigation}>
-        {canViewCollections(viewer.features) && (
+        {canAccessAdmin(viewer.features) && (
           <Link
             href="/admin"
             onClick={closeMenu}
