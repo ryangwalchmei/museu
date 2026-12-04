@@ -1,3 +1,4 @@
+import collectionItems from "tests/orchestrator/domains/collection-items.orchestrator";
 import auth from "tests/orchestrator/auth.orchestrator";
 import agents from "tests/orchestrator/domains/agent.orchestrator";
 import categories from "tests/orchestrator/domains/categories.orchestrator";
@@ -24,6 +25,7 @@ const orchestrator = {
   ...materials,
   ...media,
   ...documents,
+  ...collectionItems,
 };
 
 export default orchestrator;

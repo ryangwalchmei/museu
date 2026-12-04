@@ -11,6 +11,7 @@ import type {
   LocationTree,
 } from "models/core/location";
 import { Material } from "models/core/material";
+import type { CollectionItem } from "models/core/collection-item";
 import type { Document } from "models/core/document";
 import type { Media } from "models/core/media";
 import { Migration } from "models/migrator/types";
@@ -189,6 +190,36 @@ function filterInput(
       name: input.name,
       description: input.description,
       reference_uri: input.reference_uri,
+      is_active: input.is_active,
+    };
+  }
+
+  if (
+    (feature === "create:collection_items" ||
+      feature === "update:collection_items") &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      record_code: input.record_code,
+      title: input.title,
+      accession_number: input.accession_number,
+      collection_id: input.collection_id,
+      category_id: input.category_id,
+      parent_item_id: input.parent_item_id,
+      object_name: input.object_name,
+      description: input.description,
+      historical_context: input.historical_context,
+      provenance_summary: input.provenance_summary,
+      production_start_year: input.production_start_year,
+      production_end_year: input.production_end_year,
+      production_date_description: input.production_date_description,
+      production_place: input.production_place,
+      inscriptions: input.inscriptions,
+      cataloguing_status: input.cataloguing_status,
+      accession_status: input.accession_status,
+      publication_status: input.publication_status,
+      is_featured: input.is_featured,
+      internal_notes: input.internal_notes,
       is_active: input.is_active,
     };
   }
@@ -628,6 +659,55 @@ function filterOutput(
     }
 
     return serializeMaterial(resource);
+  }
+
+  if (
+    [
+      "create:collection_items",
+      "read:collection_items",
+      "read:collection_items:public",
+      "update:collection_items",
+    ].includes(feature)
+  ) {
+    function serializeCollectionItem(resource: CollectionItem) {
+      const publicValues = {
+        id: resource.id,
+        record_code: resource.record_code,
+        accession_number: resource.accession_number,
+        collection_id: resource.collection_id,
+        category_id: resource.category_id,
+        title: resource.title,
+        object_name: resource.object_name,
+        description: resource.description,
+        historical_context: resource.historical_context,
+        provenance_summary: resource.provenance_summary,
+        production_start_year: resource.production_start_year,
+        production_end_year: resource.production_end_year,
+        production_date_description: resource.production_date_description,
+        production_place: resource.production_place,
+        inscriptions: resource.inscriptions,
+        is_featured: resource.is_featured,
+        published_at: resource.published_at,
+      };
+      if (feature === "read:collection_items:public") return publicValues;
+      return {
+        ...publicValues,
+        parent_item_id: resource.parent_item_id,
+        cataloguing_status: resource.cataloguing_status,
+        accession_status: resource.accession_status,
+        publication_status: resource.publication_status,
+        internal_notes: resource.internal_notes,
+        is_active: resource.is_active,
+        published_by: resource.published_by,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+        deleted_by: resource.deleted_by,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeCollectionItem)
+      : serializeCollectionItem(resource);
   }
 
   if (
