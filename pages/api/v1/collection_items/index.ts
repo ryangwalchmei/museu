@@ -50,7 +50,7 @@ async function getHandler(
     include_inactive !== "false"
   )
     throw new ValidationError({
-      message: "Filtro de peças inativas inválido.",
+      message: "Filtro de itens inativos inválido.",
       action: "Informe true ou false para include_inactive.",
     });
 

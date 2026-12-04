@@ -82,7 +82,6 @@ describe("GET /api/v1/collection_items/[id]", () => {
       expect(responseBody).toEqual({
         id: existing.id,
         record_code: existing.record_code,
-        accession_number: existing.accession_number,
         collection_id: existing.collection_id,
         category_id: existing.category_id,
         title: existing.title,
@@ -113,8 +112,8 @@ describe("GET /api/v1/collection_items/[id]", () => {
       expect(response.status).toBe(404);
       expect(responseBody).toEqual({
         name: "NotFoundError",
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
         status_code: 404,
       });
     });
@@ -134,8 +133,8 @@ describe("GET /api/v1/collection_items/[id]", () => {
       expect(response.status).toBe(404);
       expect(responseBody).toEqual({
         name: "NotFoundError",
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
         status_code: 404,
       });
     });
@@ -156,8 +155,8 @@ describe("GET /api/v1/collection_items/[id]", () => {
       expect(response.status).toBe(404);
       expect(responseBody).toEqual({
         name: "NotFoundError",
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
         status_code: 404,
       });
     });
@@ -173,8 +172,8 @@ describe("GET /api/v1/collection_items/[id]", () => {
       expect(response.status).toBe(404);
       expect(responseBody).toEqual({
         name: "NotFoundError",
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
         status_code: 404,
       });
     });

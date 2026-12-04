@@ -8,9 +8,7 @@ export type AccessionStatus =
 export type PublicationStatus = "draft" | "published";
 
 export interface CreateCollectionItemInput {
-  record_code: string;
   title: string;
-  accession_number?: string | null;
   collection_id?: string | null;
   category_id?: string | null;
   parent_item_id?: string | null;
@@ -35,6 +33,7 @@ export type UpdateCollectionItemInput = Partial<CreateCollectionItemInput>;
 
 export interface CollectionItem extends Required<CreateCollectionItemInput> {
   id: string;
+  record_code: string;
   published_at: Date | null;
   published_by: string | null;
   created_at: Date;
@@ -54,9 +53,7 @@ export interface ListCollectionItemsOptions {
 }
 
 const textLimits = {
-  record_code: 50,
   title: 255,
-  accession_number: 80,
   object_name: 150,
   description: 2000,
   historical_context: 2000,
@@ -85,9 +82,7 @@ async function create(input: CreateCollectionItemInput, userId?: string) {
   validateInput(input);
 
   const values: Required<CreateCollectionItemInput> = {
-    record_code: input.record_code.trim(),
     title: input.title.trim(),
-    accession_number: input.accession_number?.trim() ?? null,
     collection_id: input.collection_id ?? null,
     category_id: input.category_id ?? null,
     parent_item_id: input.parent_item_id ?? null,
@@ -118,21 +113,25 @@ async function create(input: CreateCollectionItemInput, userId?: string) {
   return runItemTransaction(async (client) => {
     await validateLinks(client, values);
 
+    const sequence = await client.query<{ number: string }>(
+      "SELECT nextval('collection_items_record_code_seq')::text AS number",
+    );
+    const recordCode = `MF-${sequence.rows[0].number.padStart(6, "0")}`;
+
     const result = await client.query<CollectionItem>(
       `INSERT INTO collection_items (
-        record_code, title, accession_number, collection_id,
+        record_code, title, collection_id,
         category_id, parent_item_id, object_name, description,
         historical_context, provenance_summary, production_start_year, production_end_year,
         production_date_description, production_place, inscriptions, cataloguing_status,
         accession_status, publication_status, is_featured, internal_notes,
         is_active, published_at, published_by
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22
       ) RETURNING *`,
       [
-        values.record_code,
+        recordCode,
         values.title,
-        values.accession_number,
         values.collection_id,
         values.category_id,
         values.parent_item_id,
@@ -173,8 +172,8 @@ async function findOneById(id: string) {
 
   if (!result.rows[0])
     throw new NotFoundError({
-      message: "Peça do acervo não encontrada.",
-      action: "Verifique se o identificador da peça está correto.",
+      message: "Item do acervo não encontrado.",
+      action: "Verifique se o identificador do item está correto.",
     });
 
   return result.rows[0];
@@ -186,7 +185,7 @@ async function listAll(options: ListCollectionItemsOptions = {}) {
     (typeof options.search !== "string" || options.search.length > 255)
   )
     throw new ValidationError({
-      message: "Pesquisa de peças inválida.",
+      message: "Pesquisa de itens inválida.",
       action: "Informe um texto de até 255 caracteres.",
     });
 
@@ -218,7 +217,7 @@ async function listAll(options: ListCollectionItemsOptions = {}) {
     SELECT * FROM collection_items WHERE deleted_at IS NULL
       AND ($1::boolean OR is_active)
       AND (NOT $2::boolean OR (is_active AND publication_status = 'published'))
-      AND ($3::text IS NULL OR strpos(lower(title || ' ' || record_code || ' ' || coalesce(accession_number, '')), lower($3)) > 0)
+      AND ($3::text IS NULL OR strpos(lower(title || ' ' || record_code), lower($3)) > 0)
       AND ($4::uuid IS NULL OR collection_id = $4)
       AND ($5::uuid IS NULL OR category_id = $5)
       AND ($6::uuid IS NULL OR parent_item_id = $6)
@@ -257,21 +256,13 @@ async function update(
 
     if (!current)
       throw new NotFoundError({
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
       });
 
     const next: CollectionItem = {
       ...current,
-      record_code:
-        input.record_code === undefined
-          ? current.record_code
-          : input.record_code.trim(),
       title: input.title === undefined ? current.title : input.title.trim(),
-      accession_number:
-        input.accession_number === undefined
-          ? current.accession_number
-          : (input.accession_number?.trim() ?? null),
       collection_id:
         input.collection_id === undefined
           ? current.collection_id
@@ -365,27 +356,26 @@ async function update(
       `UPDATE collection_items SET
         record_code = $2,
         title = $3,
-        accession_number = $4,
-        collection_id = $5,
-        category_id = $6,
-        parent_item_id = $7,
-        object_name = $8,
-        description = $9,
-        historical_context = $10,
-        provenance_summary = $11,
-        production_start_year = $12,
-        production_end_year = $13,
-        production_date_description = $14,
-        production_place = $15,
-        inscriptions = $16,
-        cataloguing_status = $17,
-        accession_status = $18,
-        publication_status = $19,
-        is_featured = $20,
-        internal_notes = $21,
-        is_active = $22,
-        published_at = $23,
-        published_by = $24,
+        collection_id = $4,
+        category_id = $5,
+        parent_item_id = $6,
+        object_name = $7,
+        description = $8,
+        historical_context = $9,
+        provenance_summary = $10,
+        production_start_year = $11,
+        production_end_year = $12,
+        production_date_description = $13,
+        production_place = $14,
+        inscriptions = $15,
+        cataloguing_status = $16,
+        accession_status = $17,
+        publication_status = $18,
+        is_featured = $19,
+        internal_notes = $20,
+        is_active = $21,
+        published_at = $22,
+        published_by = $23,
         updated_at = now()
       WHERE id = $1 AND deleted_at IS NULL
       RETURNING *`,
@@ -393,7 +383,6 @@ async function update(
         id,
         next.record_code,
         next.title,
-        next.accession_number,
         next.collection_id,
         next.category_id,
         next.parent_item_id,
@@ -420,8 +409,8 @@ async function update(
 
     if (!item)
       throw new NotFoundError({
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
       });
 
     if (publicationChanged)
@@ -451,8 +440,8 @@ async function softDelete(id: string, userId: string) {
 
     if (!current)
       throw new NotFoundError({
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
       });
 
     const children = await client.query(
@@ -462,9 +451,9 @@ async function softDelete(id: string, userId: string) {
 
     if (children.rows.length)
       throw new ValidationError({
-        message: "A peça possui componentes vinculados.",
+        message: "O item possui componentes vinculados.",
         action:
-          "Remova ou altere os vínculos dos componentes antes de excluir a peça.",
+          "Remova ou altere os vínculos dos componentes antes de excluir o item.",
       });
 
     const item = (
@@ -476,8 +465,8 @@ async function softDelete(id: string, userId: string) {
 
     if (!item)
       throw new NotFoundError({
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
       });
 
     return item;
@@ -500,7 +489,7 @@ function validateId(value: unknown, field = "id") {
 function validateInput(input: UpdateCollectionItemInput, isUpdate = false) {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new ValidationError({
-      message: "Dados da peça são inválidos.",
+      message: "Dados do item são inválidos.",
       action: "Ajuste os dados enviados e tente novamente.",
     });
 
@@ -512,7 +501,7 @@ function validateInput(input: UpdateCollectionItemInput, isUpdate = false) {
 
   for (const [field, max] of Object.entries(textLimits)) {
     const value = input[field as keyof typeof textLimits];
-    const required = field === "record_code" || field === "title";
+    const required = field === "title";
 
     if (value === undefined && (isUpdate || !required)) continue;
 
@@ -587,20 +576,14 @@ function validateState(item: UpdateCollectionItemInput) {
       action: "O ano inicial deve ser menor ou igual ao ano final.",
     });
 
-  if (item.accession_status === "accessioned" && !item.accession_number)
-    throw new ValidationError({
-      message: "Número de incorporação obrigatório.",
-      action: "Informe accession_number para uma peça incorporada.",
-    });
-
   if (item.is_featured && item.publication_status !== "published")
     throw new ValidationError({
       message: "Destaque exige publicação.",
-      action: "Publique a peça ou remova o destaque.",
+      action: "Publique o item ou remova o destaque.",
     });
 }
 
-// Uma alteração por vez evita ciclos entre peças em edições simultâneas.
+// Uma alteração por vez evita ciclos entre itens em edições simultâneas.
 async function runItemTransaction<T>(
   operation: (client: Client) => Promise<T>,
 ) {
@@ -622,21 +605,16 @@ async function runItemTransaction<T>(
     const failure = error as { code?: string; constraint?: string };
 
     if (failure.code === "23505") {
-      const field =
-        failure.constraint === "collection_items_accession_number_unique"
-          ? "accession_number"
-          : "record_code";
-
       throw new ValidationError({
-        message: `O campo ${field} já está em uso.`,
+        message: "O campo record_code já está em uso.",
         action:
-          "Informe um código diferente. Códigos de peças excluídas permanecem reservados.",
+          "Informe um código diferente. Códigos de itens excluídos permanecem reservados.",
       });
     }
 
     if (failure.code === "23503")
       throw new ValidationError({
-        message: "Vínculo da peça inválido.",
+        message: "Vínculo do item inválido.",
         action: "Verifique se os registros vinculados existem.",
       });
 
@@ -686,9 +664,9 @@ async function validateLinks(
 
     if (result.rows.length)
       throw new ValidationError({
-        message: "A hierarquia da peça contém um ciclo.",
+        message: "A hierarquia do item contém um ciclo.",
         action:
-          "Selecione uma peça superior que não seja a própria peça nem uma descendente.",
+          "Selecione um item superior que não seja o próprio item nem um descendente.",
       });
   }
 }

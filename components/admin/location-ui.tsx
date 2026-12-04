@@ -189,7 +189,7 @@ export function LocationEmpty({ canCreate }: { canCreate: boolean }) {
       <span className={styles.emptyIcon}>
         <AdminIcon name="locations" />
       </span>
-      <h2>Cada peça, em seu lugar</h2>
+      <h2>Cado item, em seu lugar</h2>
       <p>
         Registre os espaços de exposição e guarda do acervo. As localizações
         cadastradas aparecerão aqui.

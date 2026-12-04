@@ -59,16 +59,15 @@ describe("POST /api/v1/collection_items", () => {
             Cookie: `session_id=${session.token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ record_code: " ITEM-001 ", title: " Peça " }),
+          body: JSON.stringify({ title: " Item " }),
         },
       );
       const responseBody = await response.json();
       expect(response.status).toBe(201);
       expect(responseBody).toEqual({
         id: expect.any(String),
-        record_code: "ITEM-001",
-        title: "Peça",
-        accession_number: null,
+        record_code: "MF-000001",
+        title: "Item",
         collection_id: null,
         category_id: null,
         parent_item_id: null,
@@ -107,7 +106,7 @@ describe("POST /api/v1/collection_items", () => {
             Cookie: `session_id=${session.token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ record_code: "DENIED", title: "Peça" }),
+          body: JSON.stringify({ record_code: "DENIED", title: "Item" }),
         },
       );
       const responseBody = await response.json();
@@ -130,7 +129,6 @@ describe("POST /api/v1/collection_items", () => {
       const input = {
         record_code: "COMPLETE",
         title: "Cerâmica",
-        accession_number: "INC-001",
         collection_id: collection.id,
         category_id: category.id,
         parent_item_id: parent.id,
@@ -172,6 +170,7 @@ describe("POST /api/v1/collection_items", () => {
       expect(response.status).toBe(201);
       expect(responseBody).toEqual({
         ...input,
+        record_code: expect.stringMatching(/^MF-\d{6,}$/),
         id: expect.any(String),
         published_at: expect.any(String),
         published_by: user.id,
@@ -194,30 +193,6 @@ describe("POST /api/v1/collection_items", () => {
           created_at: expect.any(Date),
         },
       ]);
-    });
-    test("Require record code", async () => {
-      const { session } = await orchestrator.createAuthenticatedUser({
-        features: ["create:collection_items"],
-      });
-      const response = await fetch(
-        `${webserver.origin}/api/v1/collection_items`,
-        {
-          method: "POST",
-          headers: {
-            Cookie: `session_id=${session.token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ title: "Peça" }),
-        },
-      );
-      const responseBody = await response.json();
-      expect(response.status).toBe(400);
-      expect(responseBody).toEqual({
-        name: "ValidationError",
-        message: "O campo record_code é inválido.",
-        action: "Informe um texto entre 1 e 50 caracteres.",
-        status_code: 400,
-      });
     });
     test("Require title", async () => {
       const { session } = await orchestrator.createAuthenticatedUser({
@@ -284,7 +259,7 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             production_start_year: 2000,
             production_end_year: 1900,
           }),
@@ -313,7 +288,7 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             production_start_year: 1.5,
           }),
         },
@@ -341,7 +316,7 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             cataloguing_status: "unknown",
           }),
         },
@@ -369,7 +344,7 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             accession_status: "deaccessioned",
           }),
         },
@@ -383,7 +358,7 @@ describe("POST /api/v1/collection_items", () => {
         status_code: 400,
       });
     });
-    test("Require accession number when accessioned", async () => {
+    test("Create an accessioned item without an accession number", async () => {
       const { session } = await orchestrator.createAuthenticatedUser({
         features: ["create:collection_items"],
       });
@@ -397,18 +372,41 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             accession_status: "accessioned",
           }),
         },
       );
       const responseBody = await response.json();
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(201);
       expect(responseBody).toEqual({
-        name: "ValidationError",
-        message: "Número de incorporação obrigatório.",
-        action: "Informe accession_number para uma peça incorporada.",
-        status_code: 400,
+        id: expect.any(String),
+        record_code: expect.stringMatching(/^MF-\d{6,}$/),
+        title: "Item",
+        collection_id: null,
+        category_id: null,
+        parent_item_id: null,
+        object_name: null,
+        description: null,
+        historical_context: null,
+        provenance_summary: null,
+        production_start_year: null,
+        production_end_year: null,
+        production_date_description: null,
+        production_place: null,
+        inscriptions: null,
+        cataloguing_status: "minimal",
+        accession_status: "accessioned",
+        publication_status: "draft",
+        is_featured: false,
+        internal_notes: null,
+        is_active: true,
+        published_at: null,
+        published_by: null,
+        created_at: expect.any(String),
+        updated_at: expect.any(String),
+        deleted_at: null,
+        deleted_by: null,
       });
     });
     test("Reject featured drafts", async () => {
@@ -425,7 +423,7 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             is_featured: true,
           }),
         },
@@ -435,7 +433,7 @@ describe("POST /api/v1/collection_items", () => {
       expect(responseBody).toEqual({
         name: "ValidationError",
         message: "Destaque exige publicação.",
-        action: "Publique a peça ou remova o destaque.",
+        action: "Publique o item ou remova o destaque.",
         status_code: 400,
       });
     });
@@ -453,7 +451,7 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             is_active: "true",
           }),
         },
@@ -481,7 +479,7 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             collection_id: randomUUID(),
           }),
         },
@@ -510,7 +508,7 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             category_id: randomUUID(),
           }),
         },
@@ -539,7 +537,7 @@ describe("POST /api/v1/collection_items", () => {
           },
           body: JSON.stringify({
             record_code: randomUUID(),
-            title: "Peça",
+            title: "Item",
             parent_item_id: randomUUID(),
           }),
         },
@@ -554,13 +552,11 @@ describe("POST /api/v1/collection_items", () => {
         status_code: 400,
       });
     });
-    test("Keep record_code reserved after logical deletion", async () => {
+    test("Do not reuse the code of a logically deleted item", async () => {
       const { session, user } = await orchestrator.createAuthenticatedUser({
         features: ["create:collection_items"],
       });
-      const existing = await orchestrator.createCollectionItem({
-        record_code: "Reserved-record_code",
-      });
+      const existing = await orchestrator.createCollectionItem();
       await collectionItem.softDelete(existing.id, user.id);
       const response = await fetch(
         `${webserver.origin}/api/v1/collection_items`,
@@ -571,59 +567,29 @@ describe("POST /api/v1/collection_items", () => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            record_code: " reserved-record_code ",
-            title: "Peça",
+            title: "Novo item",
+            record_code: existing.record_code,
           }),
         },
       );
       const responseBody = await response.json();
-      expect(response.status).toBe(400);
-      expect(responseBody).toEqual({
-        name: "ValidationError",
-        message: "O campo record_code já está em uso.",
-        action:
-          "Informe um código diferente. Códigos de peças excluídas permanecem reservados.",
-        status_code: 400,
+      expect(response.status).toBe(201);
+      const stored = await collectionItem.findOneById(responseBody.id);
+      expect(responseBody).toEqual(JSON.parse(JSON.stringify(stored)));
+      expect(responseBody.record_code).toMatch(/^MF-\d{6,}$/);
+      expect(responseBody.record_code).not.toBe(existing.record_code);
+      const deleted = await database.query({
+        text: "SELECT record_code FROM collection_items WHERE id = $1",
+        values: [existing.id],
       });
+      expect(deleted.rows).toEqual([{ record_code: existing.record_code }]);
     });
-    test("Keep accession_number reserved after logical deletion", async () => {
-      const { session, user } = await orchestrator.createAuthenticatedUser({
-        features: ["create:collection_items"],
-      });
-      const existing = await orchestrator.createCollectionItem({
-        accession_number: "Reserved-accession_number",
-      });
-      await collectionItem.softDelete(existing.id, user.id);
-      const response = await fetch(
-        `${webserver.origin}/api/v1/collection_items`,
-        {
-          method: "POST",
-          headers: {
-            Cookie: `session_id=${session.token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            record_code: randomUUID(),
-            title: "Peça",
-            accession_number: " reserved-accession_number ",
-          }),
-        },
-      );
-      const responseBody = await response.json();
-      expect(response.status).toBe(400);
-      expect(responseBody).toEqual({
-        name: "ValidationError",
-        message: "O campo accession_number já está em uso.",
-        action:
-          "Informe um código diferente. Códigos de peças excluídas permanecem reservados.",
-        status_code: 400,
-      });
-    });
-    test("Reject duplicate record codes submitted simultaneously", async () => {
+
+    test("Generate different record codes for simultaneous requests", async () => {
       const { session } = await orchestrator.createAuthenticatedUser({
         features: ["create:collection_items"],
       });
-      const input = { record_code: "CONCURRENT", title: "Peça concorrente" };
+      const input = { record_code: "CONCURRENT", title: "Item concorrente" };
       const [firstResponse, secondResponse] = await Promise.all([
         fetch(`${webserver.origin}/api/v1/collection_items`, {
           method: "POST",
@@ -644,27 +610,19 @@ describe("POST /api/v1/collection_items", () => {
       ]);
       const firstBody = await firstResponse.json();
       const secondBody = await secondResponse.json();
-      expect([firstResponse.status, secondResponse.status].sort()).toEqual([
-        201, 400,
-      ]);
-      const created = firstResponse.status === 201 ? firstBody : secondBody;
-      const rejected = firstResponse.status === 400 ? firstBody : secondBody;
-      const stored = await collectionItem.findOneById(created.id);
-      expect(created).toEqual(JSON.parse(JSON.stringify(stored)));
-      expect(stored.record_code).toBe(input.record_code);
-      expect(rejected).toEqual({
-        name: "ValidationError",
-        message: "O campo record_code já está em uso.",
-        action:
-          "Informe um código diferente. Códigos de peças excluídas permanecem reservados.",
-        status_code: 400,
-      });
-      const records = await database.query({
-        text: "SELECT id FROM collection_items WHERE record_code = $1",
-        values: [input.record_code],
-      });
-      expect(records.rows).toEqual([{ id: created.id }]);
+      expect(firstResponse.status).toBe(201);
+      expect(secondResponse.status).toBe(201);
+      const first = await collectionItem.findOneById(firstBody.id);
+      const second = await collectionItem.findOneById(secondBody.id);
+      expect(firstBody).toEqual(JSON.parse(JSON.stringify(first)));
+      expect(secondBody).toEqual(JSON.parse(JSON.stringify(second)));
+      expect(firstBody.record_code).toMatch(/^MF-\d{6,}$/);
+      expect(secondBody.record_code).toMatch(/^MF-\d{6,}$/);
+      expect(firstBody.record_code).not.toBe(secondBody.record_code);
+      expect(firstBody.record_code).not.toBe(input.record_code);
+      expect(secondBody.record_code).not.toBe(input.record_code);
     });
+
     test("Reject a logically deleted parent", async () => {
       const { session, user } = await orchestrator.createAuthenticatedUser({
         features: ["create:collection_items"],

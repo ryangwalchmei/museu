@@ -44,8 +44,8 @@ async function getHandler(
     (!item.is_active || item.publication_status !== "published")
   )
     throw new NotFoundError({
-      message: "Peça do acervo não encontrada.",
-      action: "Verifique se o identificador da peça está correto.",
+      message: "Item do acervo não encontrado.",
+      action: "Verifique se o identificador do item está correto.",
     });
 
   return response

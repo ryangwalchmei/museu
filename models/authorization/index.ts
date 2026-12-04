@@ -200,9 +200,7 @@ function filterInput(
     can(user, feature, target)
   ) {
     filteredInputValues = {
-      record_code: input.record_code,
       title: input.title,
-      accession_number: input.accession_number,
       collection_id: input.collection_id,
       category_id: input.category_id,
       parent_item_id: input.parent_item_id,
@@ -673,7 +671,6 @@ function filterOutput(
       const publicValues = {
         id: resource.id,
         record_code: resource.record_code,
-        accession_number: resource.accession_number,
         collection_id: resource.collection_id,
         category_id: resource.category_id,
         title: resource.title,

@@ -9,7 +9,7 @@ export default function CollectionGuidance() {
       </span>
       <h2>Uma coleção com propósito.</h2>
       <p>
-        Agrupe peças que compartilham uma história, uma origem ou uma relação
+        Agrupe itens que compartilham uma história, uma origem ou uma relação
         temática.
       </p>
       <ol>
@@ -19,7 +19,7 @@ export default function CollectionGuidance() {
         </li>
         <li>
           <strong>Contextualize o conjunto</strong>
-          <span>Descreva o tema e os critérios que aproximam suas peças.</span>
+          <span>Descreva o tema e os critérios que aproximam seus itens.</span>
         </li>
         <li>
           <strong>Defina a situação</strong>

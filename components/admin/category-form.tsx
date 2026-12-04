@@ -263,7 +263,7 @@ export default function CategoryForm({
             }}
             maxLength={1000}
             rows={6}
-            placeholder="Descreva os critérios e os tipos de peças desta categoria…"
+            placeholder="Descreva os critérios e os tipos de itens desta categoria…"
             disabled={saving || uncertain}
             aria-invalid={!!errors.description}
             aria-describedby={

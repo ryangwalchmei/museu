@@ -79,7 +79,7 @@ export default function MaterialsPage(props: AdminPageProps) {
             Materiais
           </h1>
           <p>
-            Organize os materiais que compõem as peças e padronize sua
+            Organize os materiais que compõem os itens e padronize sua
             identificação.
           </p>
         </div>

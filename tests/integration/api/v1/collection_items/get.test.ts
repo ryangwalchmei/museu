@@ -122,7 +122,6 @@ describe("GET /api/v1/collection_items", () => {
         {
           id: existing.id,
           record_code: existing.record_code,
-          accession_number: existing.accession_number,
           collection_id: existing.collection_id,
           category_id: existing.category_id,
           title: existing.title,
@@ -152,7 +151,7 @@ describe("GET /api/v1/collection_items", () => {
       expect(response.status).toBe(400);
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "Pesquisa de peças inválida.",
+        message: "Pesquisa de itens inválida.",
         action: "Informe um texto de até 255 caracteres.",
         status_code: 400,
       });
@@ -169,7 +168,7 @@ describe("GET /api/v1/collection_items", () => {
       expect(response.status).toBe(400);
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "Filtro de peças inativas inválido.",
+        message: "Filtro de itens inativos inválido.",
         action: "Informe true ou false para include_inactive.",
         status_code: 400,
       });

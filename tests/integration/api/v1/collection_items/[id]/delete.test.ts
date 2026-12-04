@@ -58,7 +58,6 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
           publication_status: "published",
           is_featured: true,
           accession_status: "accessioned",
-          accession_number: "INC-DELETE",
         },
         user.id,
       );
@@ -147,8 +146,8 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
       expect(response.status).toBe(404);
       expect(responseBody).toEqual({
         name: "NotFoundError",
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
         status_code: 404,
       });
     });
@@ -172,9 +171,9 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
       expect(response.status).toBe(400);
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "A peça possui componentes vinculados.",
+        message: "O item possui componentes vinculados.",
         action:
-          "Remova ou altere os vínculos dos componentes antes de excluir a peça.",
+          "Remova ou altere os vínculos dos componentes antes de excluir o item.",
         status_code: 400,
       });
     });

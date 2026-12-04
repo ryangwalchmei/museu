@@ -329,9 +329,9 @@ describe("PATCH /api/v1/collection_items/[id]", () => {
       expect(response.status).toBe(400);
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "A hierarquia da peça contém um ciclo.",
+        message: "A hierarquia do item contém um ciclo.",
         action:
-          "Selecione uma peça superior que não seja a própria peça nem uma descendente.",
+          "Selecione um item superior que não seja o próprio item nem um descendente.",
         status_code: 400,
       });
     });
@@ -361,9 +361,9 @@ describe("PATCH /api/v1/collection_items/[id]", () => {
       expect(response.status).toBe(400);
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "A hierarquia da peça contém um ciclo.",
+        message: "A hierarquia do item contém um ciclo.",
         action:
-          "Selecione uma peça superior que não seja a própria peça nem uma descendente.",
+          "Selecione um item superior que não seja o próprio item nem um descendente.",
         status_code: 400,
       });
     });
@@ -388,8 +388,8 @@ describe("PATCH /api/v1/collection_items/[id]", () => {
       expect(response.status).toBe(404);
       expect(responseBody).toEqual({
         name: "NotFoundError",
-        message: "Peça do acervo não encontrada.",
-        action: "Verifique se o identificador da peça está correto.",
+        message: "Item do acervo não encontrado.",
+        action: "Verifique se o identificador do item está correto.",
         status_code: 404,
       });
     });
@@ -433,23 +433,20 @@ describe("PATCH /api/v1/collection_items/[id]", () => {
       });
       expect(rejected).toEqual({
         name: "ValidationError",
-        message: "A hierarquia da peça contém um ciclo.",
+        message: "A hierarquia do item contém um ciclo.",
         action:
-          "Selecione uma peça superior que não seja a própria peça nem uma descendente.",
+          "Selecione um item superior que não seja o próprio item nem um descendente.",
         status_code: 400,
       });
       expect(
         (await collectionItem.findOneById(parent.id)).parent_item_id,
       ).toBeNull();
     });
-    test("Reject clearing the accession number of an accessioned item", async () => {
+    test("Mark an item as accessioned without an accession number", async () => {
       const { session } = await orchestrator.createAuthenticatedUser({
         features: ["update:collection_items"],
       });
-      const existing = await orchestrator.createCollectionItem({
-        accession_status: "accessioned",
-        accession_number: "INC-KEEP",
-      });
+      const existing = await orchestrator.createCollectionItem();
       const response = await fetch(
         `${webserver.origin}/api/v1/collection_items/${existing.id}`,
         {
@@ -458,18 +455,19 @@ describe("PATCH /api/v1/collection_items/[id]", () => {
             Cookie: `session_id=${session.token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ accession_number: null }),
+          body: JSON.stringify({ accession_status: "accessioned" }),
         },
       );
       const responseBody = await response.json();
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(200);
       expect(responseBody).toEqual({
-        name: "ValidationError",
-        message: "Número de incorporação obrigatório.",
-        action: "Informe accession_number para uma peça incorporada.",
-        status_code: 400,
+        ...JSON.parse(JSON.stringify(existing)),
+        accession_status: "accessioned",
+        updated_at: expect.any(String),
       });
-      expect(await collectionItem.findOneById(existing.id)).toEqual(existing);
+      expect(
+        (await collectionItem.findOneById(existing.id)).accession_status,
+      ).toBe("accessioned");
     });
     test("Reject returning a featured item to draft without removing its highlight", async () => {
       const { session, user } = await orchestrator.createAuthenticatedUser({
@@ -495,7 +493,7 @@ describe("PATCH /api/v1/collection_items/[id]", () => {
       expect(responseBody).toEqual({
         name: "ValidationError",
         message: "Destaque exige publicação.",
-        action: "Publique a peça ou remova o destaque.",
+        action: "Publique o item ou remova o destaque.",
         status_code: 400,
       });
       expect(await collectionItem.findOneById(existing.id)).toEqual(existing);
@@ -523,6 +521,63 @@ describe("PATCH /api/v1/collection_items/[id]", () => {
         action: "Informe um UUID válido.",
         status_code: 400,
       });
+    });
+    test("Keep the record code unchanged when updating other fields", async () => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features: ["update:collection_items"],
+      });
+      const existing = await orchestrator.createCollectionItem();
+      const response = await fetch(
+        `${webserver.origin}/api/v1/collection_items/${existing.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            title: "Título atualizado",
+            record_code: "MF-999999",
+          }),
+        },
+      );
+      const responseBody = await response.json();
+      expect(response.status).toBe(200);
+      expect(responseBody).toEqual({
+        ...JSON.parse(JSON.stringify(existing)),
+        title: "Título atualizado",
+        updated_at: expect.any(String),
+      });
+      expect((await collectionItem.findOneById(existing.id)).record_code).toBe(
+        existing.record_code,
+      );
+    });
+
+    test("Reject an update containing only the permanent record code", async () => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features: ["update:collection_items"],
+      });
+      const existing = await orchestrator.createCollectionItem();
+      const response = await fetch(
+        `${webserver.origin}/api/v1/collection_items/${existing.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ record_code: "ALTERADO" }),
+        },
+      );
+      const responseBody = await response.json();
+      expect(response.status).toBe(400);
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Nenhum dado foi enviado para atualização.",
+        action: "Preencha os campos requeridos e tente novamente.",
+        status_code: 400,
+      });
+      expect(await collectionItem.findOneById(existing.id)).toEqual(existing);
     });
   });
 });

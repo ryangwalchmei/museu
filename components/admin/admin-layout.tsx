@@ -7,6 +7,7 @@ import ThemeToggle from "components/theme-toggle";
 import {
   canAccessAdmin,
   canViewCollections,
+  canViewCollectionItems,
   canViewCategories,
   canViewLocations,
   canViewAgents,
@@ -25,6 +26,7 @@ type Props = AdminPageProps & {
   section:
     | "overview"
     | "collections"
+    | "collection_items"
     | "categories"
     | "locations"
     | "agents"
@@ -142,8 +144,19 @@ export default function AdminLayout({
             <span className={styles.navText}>Visão geral</span>
           </Link>
         )}
-        {canViewCollections(viewer.features) && (
+        {(canViewCollections(viewer.features) ||
+          canViewCollectionItems(viewer.features)) && (
           <p className={styles.navLabel}>ACERVO</p>
+        )}
+        {canViewCollectionItems(viewer.features) && (
+          <Link
+            href="/admin/pecas"
+            onClick={closeMenu}
+            aria-current={section === "collection_items" ? "page" : undefined}
+          >
+            <AdminIcon name="collections" />
+            <span className={styles.navText}>Itens do acervo</span>
+          </Link>
         )}
         {canViewCollections(viewer.features) && (
           <Link
