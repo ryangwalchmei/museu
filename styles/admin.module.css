@@ -2551,3 +2551,17 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+.overviewFilters {
+  flex-wrap: wrap;
+  padding: 12px 24px;
+  gap: 8px;
+}
+.overviewFilters button {
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .overviewFilters {
+    padding-inline: 16px;
+  }
+}

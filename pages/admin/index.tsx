@@ -35,6 +35,7 @@ export default function AdminOverview(props: AdminPageProps) {
     | { kind: "document"; item: DocumentRecord }
     | null
   >(null);
+  const [recentFilter, setRecentFilter] = useState("all");
   const features = props.viewer.features;
   const showCollections = props.allowed && canViewCollections(features);
   const showMedia = props.allowed && canViewMedia(features);
@@ -164,6 +165,12 @@ export default function AdminOverview(props: AdminPageProps) {
       href: "/admin/usuarios",
     },
   ].filter((item) => props.allowed && item.visible);
+  const activeFilter = modules.some((item) => item.icon === recentFilter)
+    ? recentFilter
+    : "all";
+  const recentModules = modules.filter(
+    (item) => activeFilter === "all" || item.icon === activeFilter,
+  );
   const recent = [
     ...(showCollections && !collections.error
       ? collections.collections.map((item) => ({
@@ -196,10 +203,11 @@ export default function AdminOverview(props: AdminPageProps) {
         }))
       : []),
   ]
+    .filter((item) => activeFilter === "all" || item.icon === activeFilter)
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
     .slice(0, 6);
-  const loading = modules.some((item) => item.loading);
-  const failed = modules.some((item) => item.error);
+  const loading = recentModules.some((item) => item.loading);
+  const failed = recentModules.some((item) => item.error);
   return (
     <AdminLayout {...props} title="Visão geral" section="overview">
       {selected?.kind === "collection" && showCollections && (
@@ -306,53 +314,79 @@ export default function AdminOverview(props: AdminPageProps) {
               <p>Os últimos registros dos módulos que você pode consultar.</p>
             </div>
           </div>
-          {loading ? (
-            <p className={styles.overviewMessage} role="status">
-              Carregando cadastros recentes…
-            </p>
-          ) : (
-            <>
-              {failed && (
-                <p className={styles.overviewMessage} role="status">
-                  O resumo está incompleto. Tente carregar novamente os módulos
-                  indicados acima.
-                </p>
-              )}
-              {recent.length ? (
-                <ul className={styles.overviewRecent}>
-                  {recent.map((item) => (
-                    <li key={`${item.type}-${item.id}`}>
-                      <span className={styles.overviewRecordIcon}>
-                        <AdminIcon name={item.icon} />
-                      </span>
-                      <div>
-                        <strong>{item.name}</strong>
-                        <span>
-                          {item.type} · {formatCollectionDate(item.date)}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={item.open}
-                        className={styles.overviewOpenButton}
-                        aria-label={`Consultar ${item.type.toLowerCase()} ${item.name}`}
-                        aria-haspopup="dialog"
-                      >
-                        Consultar
-                        <AdminIcon name="arrow" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                !failed && (
-                  <p className={styles.overviewMessage}>
-                    Ainda não há registros nesses módulos.
+          <div
+            className={`${styles.filters} ${styles.overviewFilters}`}
+            role="group"
+            aria-label="Filtrar cadastros recentes"
+          >
+            {[{ icon: "all", label: "Todos" }, ...modules].map((item) => (
+              <button
+                key={item.icon}
+                type="button"
+                aria-pressed={activeFilter === item.icon}
+                aria-controls="overview-recent-results"
+                onClick={() => setRecentFilter(item.icon)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div
+            id="overview-recent-results"
+            aria-live="polite"
+            aria-busy={loading}
+          >
+            {loading ? (
+              <p className={styles.overviewMessage} role="status">
+                Carregando cadastros recentes…
+              </p>
+            ) : (
+              <>
+                {failed && (
+                  <p className={styles.overviewMessage} role="status">
+                    {activeFilter === "all"
+                      ? "O resumo está incompleto. Tente carregar novamente os módulos indicados acima."
+                      : "Não foi possível carregar os registros deste módulo. Use Tentar novamente no cartão acima."}
                   </p>
-                )
-              )}
-            </>
-          )}
+                )}
+                {recent.length ? (
+                  <ul className={styles.overviewRecent}>
+                    {recent.map((item) => (
+                      <li key={`${item.type}-${item.id}`}>
+                        <span className={styles.overviewRecordIcon}>
+                          <AdminIcon name={item.icon} />
+                        </span>
+                        <div>
+                          <strong>{item.name}</strong>
+                          <span>
+                            {item.type} · {formatCollectionDate(item.date)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={item.open}
+                          className={styles.overviewOpenButton}
+                          aria-label={`Consultar ${item.type.toLowerCase()} ${item.name}`}
+                          aria-haspopup="dialog"
+                        >
+                          Consultar
+                          <AdminIcon name="arrow" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  !failed && (
+                    <p className={styles.overviewMessage}>
+                      {activeFilter === "all"
+                        ? "Ainda não há registros nesses módulos."
+                        : "Ainda não há registros neste módulo."}
+                    </p>
+                  )
+                )}
+              </>
+            )}
+          </div>
         </section>
       )}
       {!!otherModules.length && (
