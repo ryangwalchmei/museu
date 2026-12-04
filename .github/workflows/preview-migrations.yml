@@ -1,0 +1,90 @@
+name: Migrations de preview
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.success]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-event:
+    if: >-
+      github.event.sender.login == 'vercel[bot]' &&
+      github.event.client_payload.project.id == 'prj_mTs0f1uq7qL1jU19vX9QARP9C2mX' &&
+      github.event.client_payload.environment == 'preview' &&
+      github.event.client_payload.state.type == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirmar o evento sem acesso ao banco
+        env:
+          DEPLOY_REF: ${{ github.event.client_payload.git.ref }}
+          DEPLOY_SHA: ${{ github.event.client_payload.git.sha }}
+        shell: bash
+        run: printf 'Preview READY; branch=%q sha=%q\n' "$DEPLOY_REF" "$DEPLOY_SHA"
+
+  migrate:
+    needs: inspect-event
+    if: vars.PREVIEW_MIGRATIONS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: preview-migrations
+    timeout-minutes: 15
+    concurrency:
+      group: museu-preview-migrations
+      queue: max
+    steps:
+      - name: Validar a branch e o commit do preview
+        env:
+          DEPLOY_REF: ${{ github.event.client_payload.git.ref }}
+          DEPLOY_SHA: ${{ github.event.client_payload.git.sha }}
+        shell: bash
+        run: |
+          [[ -n "$DEPLOY_REF" ]]
+          git check-ref-format "refs/heads/$DEPLOY_REF"
+          [[ "$DEPLOY_SHA" =~ ^[a-f0-9]{40}$ ]]
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: refs/heads/${{ github.event.client_payload.git.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Usar apenas o commit publicado da branch deste repositório
+        env:
+          DEPLOY_SHA: ${{ github.event.client_payload.git.sha }}
+        shell: bash
+        run: |
+          git merge-base --is-ancestor "$DEPLOY_SHA" HEAD
+          git checkout --detach "$DEPLOY_SHA"
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Aplicar migrations somente no banco autorizado de preview
+        env:
+          DATABASE_URL: ${{ secrets.PREVIEW_MIGRATIONS_DATABASE_URL }}
+          EXPECTED_HOST: ${{ vars.PREVIEW_DATABASE_HOST }}
+          EXPECTED_DB: ${{ vars.PREVIEW_DATABASE_NAME }}
+        shell: bash
+        run: |
+          cd /
+          node --input-type=module <<'JS'
+          const { DATABASE_URL, EXPECTED_HOST, EXPECTED_DB } = process.env;
+          try {
+            if (!DATABASE_URL || !EXPECTED_HOST || !EXPECTED_DB) throw new Error();
+            const url = new URL(DATABASE_URL);
+            if (!['postgres:', 'postgresql:'].includes(url.protocol) ||
+                url.hostname !== EXPECTED_HOST.toLowerCase() ||
+                decodeURIComponent(url.pathname.slice(1)) !== EXPECTED_DB ||
+                !url.username || !url.password ||
+                !['require', 'verify-full'].includes(url.searchParams.get('sslmode')) ||
+                [...url.searchParams.keys()].some(key => !['sslmode', 'channel_binding'].includes(key))) {
+              throw new Error();
+            }
+          } catch {
+            console.error('::error::O destino não corresponde ao banco autorizado de preview, ou falta configuração.');
+            process.exit(1);
+          }
+          JS
+          cd "$GITHUB_WORKSPACE"
+          ./node_modules/.bin/node-pg-migrate -m infra/migrations --migrations-table pgmigrations up
