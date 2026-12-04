@@ -208,6 +208,16 @@ export default function AdminOverview(props: AdminPageProps) {
     .slice(0, 6);
   const loading = recentModules.some((item) => item.loading);
   const failed = recentModules.some((item) => item.error);
+  const refreshing = modules.some((item) => item.loading);
+  const refreshFailed = modules.some((item) => item.error);
+  const lastUpdated =
+    modules.length && modules.every((item) => item.lastUpdated !== null)
+      ? Math.min(...modules.map((item) => item.lastUpdated!))
+      : null;
+  function refreshOverview() {
+    if (refreshing) return;
+    modules.forEach((item) => item.reload());
+  }
   return (
     <AdminLayout {...props} title="Visão geral" section="overview">
       {selected?.kind === "collection" && showCollections && (
@@ -240,6 +250,37 @@ export default function AdminOverview(props: AdminPageProps) {
         </div>
       </div>
       {!!modules.length && (
+        <div className={styles.overviewRefresh}>
+          <p role="status">
+            {refreshing ? (
+              "Atualizando dados…"
+            ) : refreshFailed ? (
+              "Atualização incompleta. Confira os módulos abaixo."
+            ) : lastUpdated !== null ? (
+              <>
+                Última atualização:{" "}
+                <time dateTime={new Date(lastUpdated).toISOString()}>
+                  {new Intl.DateTimeFormat("pt-BR", {
+                    dateStyle: "short",
+                    timeStyle: "medium",
+                  }).format(lastUpdated)}
+                </time>
+              </>
+            ) : (
+              "Aguardando atualização."
+            )}
+          </p>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={refreshOverview}
+            disabled={refreshing}
+          >
+            {refreshing ? "Atualizando…" : "Atualizar"}
+          </button>
+        </div>
+      )}
+      {!!modules.length && (
         <section className={styles.overviewStats} aria-label="Resumo do acervo">
           {modules.map((item) => (
             <article
@@ -251,7 +292,11 @@ export default function AdminOverview(props: AdminPageProps) {
                 <span>{item.label}</span>
                 <AdminIcon name={item.icon} />
               </div>
-              <strong>{item.loading || item.error ? "—" : item.count}</strong>
+              <strong>
+                {(item.loading && item.lastUpdated === null) || item.error
+                  ? "—"
+                  : item.count}
+              </strong>
               {item.error ? (
                 <div className={styles.overviewCardError} role="alert">
                   <span>{item.error}</span>
@@ -265,10 +310,14 @@ export default function AdminOverview(props: AdminPageProps) {
                 </div>
               ) : (
                 <small>
-                  {item.loading ? "Carregando…" : "Registros cadastrados"}
+                  {item.loading
+                    ? item.lastUpdated === null
+                      ? "Carregando…"
+                      : "Atualizando…"
+                    : "Registros cadastrados"}
                 </small>
               )}
-              {!item.loading && !item.error && (
+              {item.lastUpdated !== null && !item.error && (
                 <dl
                   className={styles.overviewBreakdown}
                   aria-label={`Distribuição de ${item.label.toLowerCase()}`}
@@ -336,7 +385,7 @@ export default function AdminOverview(props: AdminPageProps) {
             aria-live="polite"
             aria-busy={loading}
           >
-            {loading ? (
+            {loading && recent.length === 0 ? (
               <p className={styles.overviewMessage} role="status">
                 Carregando cadastros recentes…
               </p>

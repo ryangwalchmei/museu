@@ -29,6 +29,7 @@ export default function useDocuments(enabled: boolean) {
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   const load = useCallback(() => {
@@ -44,6 +45,7 @@ export default function useDocuments(enabled: boolean) {
       .then((data) => {
         if (controller.signal.aborted) return;
         setDocuments(data);
+        setLastUpdated(Date.now());
         setError("");
       })
       .catch(async (failure: unknown) => {
@@ -70,9 +72,10 @@ export default function useDocuments(enabled: boolean) {
   }, [load]);
 
   function reload() {
+    if (!enabled || loading) return;
     setLoading(true);
     setError("");
     load();
   }
-  return { documents, loading, error, reload };
+  return { documents, loading, error, reload, lastUpdated };
 }

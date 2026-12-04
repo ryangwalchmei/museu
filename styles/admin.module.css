@@ -2565,3 +2565,19 @@
     padding-inline: 16px;
   }
 }
+
+.overviewRefresh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.overviewRefresh p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.overviewRefresh button {
+  min-height: 44px;
+}

@@ -9,6 +9,7 @@ export default function useMedia(enabled: boolean) {
   const [media, setMedia] = useState<MediaRecord[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   const load = useCallback(() => {
@@ -38,6 +39,7 @@ export default function useMedia(enabled: boolean) {
         throw new Error("Resposta inválida.");
       if (!controller.signal.aborted) {
         setMedia(data);
+        setLastUpdated(Date.now());
         setError("");
       }
     }
@@ -65,9 +67,10 @@ export default function useMedia(enabled: boolean) {
     return () => controllerRef.current?.abort();
   }, [load]);
   function reload() {
+    if (!enabled || loading) return;
     setLoading(true);
     setError("");
     load();
   }
-  return { media, loading, error, reload };
+  return { media, loading, error, reload, lastUpdated };
 }
