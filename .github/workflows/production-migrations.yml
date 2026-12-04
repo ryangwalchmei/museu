@@ -24,9 +24,7 @@ jobs:
         run: printf 'Remetente=%q branch=%q estado=%q\n' "$SENDER" "$DEPLOY_REF" "$DEPLOY_STATE"
 
   migrate:
-    # Primeiro deploy: apenas diagnóstico. Remova o false no passo de ativação.
     if: >-
-      false &&
       vars.PRODUCTION_MIGRATIONS_ENABLED == 'true' &&
       github.event.sender.login == 'vercel[bot]' &&
       github.event.client_payload.project.id == 'prj_mTs0f1uq7qL1jU19vX9QARP9C2mX' &&
