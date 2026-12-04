@@ -11,6 +11,7 @@ import type {
   LocationTree,
 } from "models/core/location";
 import { Material } from "models/core/material";
+import type { Document } from "models/core/document";
 import type { Media } from "models/core/media";
 import { Migration } from "models/migrator/types";
 import {
@@ -189,6 +190,24 @@ function filterInput(
       description: input.description,
       reference_uri: input.reference_uri,
       is_active: input.is_active,
+    };
+  }
+
+  if (
+    (feature === "create:documents" || feature === "update:documents") &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      title: input.title,
+      document_type: input.document_type,
+      reference_number: input.reference_number,
+      document_date: input.document_date,
+      date_description: input.date_description,
+      author_agent_id: input.author_agent_id,
+      external_url: input.external_url,
+      physical_location_id: input.physical_location_id,
+      description: input.description,
+      access_level: input.access_level,
     };
   }
 
@@ -609,6 +628,46 @@ function filterOutput(
     }
 
     return serializeMaterial(resource);
+  }
+
+  if (
+    [
+      "create:documents",
+      "read:documents",
+      "update:documents",
+      "read:documents:public",
+    ].includes(feature)
+  ) {
+    function serializeDocument(resource: Document) {
+      const publicValues = {
+        id: resource.id,
+        title: resource.title,
+        document_type: resource.document_type,
+        reference_number: resource.reference_number,
+        document_date: resource.document_date,
+        date_description: resource.date_description,
+        author_agent_id: resource.author_agent_id,
+        external_url: resource.external_url,
+        mime_type: resource.mime_type,
+        size_bytes: resource.size_bytes,
+        description: resource.description,
+      };
+      if (feature === "read:documents:public") return publicValues;
+      return {
+        ...publicValues,
+        storage_key: resource.storage_key,
+        checksum_sha256: resource.checksum_sha256,
+        physical_location_id: resource.physical_location_id,
+        access_level: resource.access_level,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+        deleted_by: resource.deleted_by,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeDocument)
+      : serializeDocument(resource);
   }
 
   if (

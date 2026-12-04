@@ -11,12 +11,13 @@ import {
 import useCollections from "hooks/use-collections";
 import requireAdmin from "lib/require-admin";
 import {
-  canManageCollections,
-  canManageCategories,
-  canManageLocations,
-  canManageAgents,
-  canManageMaterials,
-  canManageMedia,
+  canViewCollections,
+  canViewCategories,
+  canViewLocations,
+  canViewAgents,
+  canViewMaterials,
+  canViewMedia,
+  canViewDocuments,
   type AdminPageProps,
 } from "lib/admin/types";
 import styles from "styles/admin.module.css";
@@ -27,20 +28,22 @@ export const getServerSideProps: import("next").GetServerSideProps<
   const access = await requireAdmin()(context);
   if (!("props" in access)) return access;
   const props = await access.props;
-  if (props.allowed && !canManageCollections(props.viewer.features)) {
+  if (props.allowed && !canViewCollections(props.viewer.features)) {
     return {
       redirect: {
-        destination: canManageCategories(props.viewer.features)
+        destination: canViewCategories(props.viewer.features)
           ? "/admin/categorias"
-          : canManageLocations(props.viewer.features)
+          : canViewLocations(props.viewer.features)
             ? "/admin/localizacoes"
-            : canManageAgents(props.viewer.features)
+            : canViewAgents(props.viewer.features)
               ? "/admin/agentes"
-              : canManageMaterials(props.viewer.features)
+              : canViewMaterials(props.viewer.features)
                 ? "/admin/materiais"
-                : canManageMedia(props.viewer.features)
+                : canViewMedia(props.viewer.features)
                   ? "/admin/midias"
-                  : "/admin/usuarios",
+                  : canViewDocuments(props.viewer.features)
+                    ? "/admin/documentos"
+                    : "/admin/usuarios",
         permanent: false,
       },
     };

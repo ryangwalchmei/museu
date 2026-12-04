@@ -4,13 +4,10 @@ import { isMaterialRecord } from "lib/admin/client";
 import { isMaterialReferenceUri } from "lib/admin/materials";
 
 describe("Material administration", () => {
-  test("requires private read and a management permission", () => {
-    for (const features of [
-      ["read:materials:public"],
-      ["read:materials"],
-      ["create:materials"],
-    ])
+  test("allows private read and isolates management permissions", () => {
+    for (const features of [["read:materials:public"], ["create:materials"]])
       expect(canAccessAdmin(features)).toBe(false);
+    expect(canAccessAdmin(["read:materials"])).toBe(true);
     const features = ["read:materials", "create:materials"];
     expect(canAccessAdmin(features)).toBe(true);
     expect(canAccessAdminFeature(features, "create:materials")).toBe(true);

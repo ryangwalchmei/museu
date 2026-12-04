@@ -23,9 +23,9 @@ const item = (
 });
 
 describe("Category administration", () => {
-  test("requires administrative read plus a management permission, without granting access to other areas", () => {
+  test("allows administrative read without granting access to other areas", () => {
     expect(canAccessAdmin(["read:categories:public"])).toBe(false);
-    expect(canAccessAdmin(["read:categories"])).toBe(false);
+    expect(canAccessAdmin(["read:categories"])).toBe(true);
     expect(canAccessAdmin(["create:categories"])).toBe(false);
     const features = ["read:categories", "create:categories"];
     expect(canAccessAdmin(features)).toBe(true);

@@ -5,17 +5,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTheme } from "components/theme-provider";
 import ThemeToggle from "components/theme-toggle";
 import {
-  canManageCollections,
-  canManageCategories,
-  canManageLocations,
-  canManageAgents,
-  canManageMaterials,
-  canManageMedia,
-  canManageUsers,
+  canViewCollections,
+  canViewCategories,
+  canViewLocations,
+  canViewAgents,
+  canViewMaterials,
+  canViewMedia,
+  canViewDocuments,
+  canViewUsers,
   type AdminPageProps,
 } from "lib/admin/types";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
+import useDialogBackdrop from "hooks/use-dialog-backdrop";
 
 type Props = AdminPageProps & {
   title: string;
@@ -27,6 +29,7 @@ type Props = AdminPageProps & {
     | "agents"
     | "materials"
     | "media"
+    | "documents"
     | "users";
   children: ReactNode;
 };
@@ -42,6 +45,27 @@ export default function AdminLayout({
   const dialog = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      // Read the browser preference after hydration to match the server markup.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCollapsed(
+        localStorage.getItem("museu-admin-menu-collapsed") === "true",
+      );
+    } catch {
+      // The menu remains usable when browser storage is unavailable.
+    }
+  }, []);
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem("museu-admin-menu-collapsed", String(next));
+    } catch {
+      // Saving the preference is optional.
+    }
+  }
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const logoutLock = useRef(false);
@@ -50,6 +74,7 @@ export default function AdminLayout({
     dialog.current?.close();
     setMenuOpen(false);
   }
+  const backdrop = useDialogBackdrop(closeMenu);
   useEffect(() => {
     if (!menuOpen) return;
     const previous = document.body.style.overflow;
@@ -92,100 +117,114 @@ export default function AdminLayout({
 
   const sidebar = (
     <>
-      <Link href="/admin" className={styles.brand} onClick={closeMenu}>
+      <Link
+        href="/admin"
+        className={styles.brand}
+        onClick={closeMenu}
+        aria-label="Museu Flora — Administração"
+      >
         <span className={styles.brandMark}>
           <AdminIcon name="museum" />
         </span>
-        <span>
-          Museu Flora<small>GESTÃO DO ACERVO</small>
+        <span className={styles.brandName}>
+          Museu Flora<small>Administração</small>
         </span>
       </Link>
-      <div className={styles.workspace}>
-        <span className={styles.workspaceDot} />
-        <span>
-          Espaço da equipe<small>Preservar. Organizar. Compartilhar.</small>
-        </span>
-      </div>
       <nav aria-label="Navegação administrativa" className={styles.navigation}>
-        {canManageCollections(viewer.features) && (
+        {canViewCollections(viewer.features) && (
           <Link
             href="/admin"
             onClick={closeMenu}
             aria-current={section === "overview" ? "page" : undefined}
           >
             <AdminIcon name="overview" />
-            Visão geral
+            <span className={styles.navText}>Visão geral</span>
           </Link>
         )}
-        {(canManageCollections(viewer.features) ||
-          canManageCategories(viewer.features) ||
-          canManageLocations(viewer.features) ||
-          canManageAgents(viewer.features) ||
-          canManageMaterials(viewer.features) ||
-          canManageMedia(viewer.features)) && (
+        {canViewCollections(viewer.features) && (
           <p className={styles.navLabel}>ACERVO</p>
         )}
-        {canManageCollections(viewer.features) && (
+        {canViewCollections(viewer.features) && (
           <Link
             href="/admin/colecoes"
             onClick={closeMenu}
             aria-current={section === "collections" ? "page" : undefined}
           >
             <AdminIcon name="collections" />
-            Coleções
+            <span className={styles.navText}>Coleções</span>
           </Link>
         )}
-        {canManageCategories(viewer.features) && (
-          <Link
-            href="/admin/categorias"
-            onClick={closeMenu}
-            aria-current={section === "categories" ? "page" : undefined}
-          >
-            <AdminIcon name="categories" />
-            Categorias
-          </Link>
+        {(canViewMedia(viewer.features) ||
+          canViewDocuments(viewer.features)) && (
+          <p className={styles.navLabel}>ARQUIVOS</p>
         )}
-        {canManageLocations(viewer.features) && (
-          <Link
-            href="/admin/localizacoes"
-            onClick={closeMenu}
-            aria-current={section === "locations" ? "page" : undefined}
-          >
-            <AdminIcon name="locations" />
-            Localizações
-          </Link>
-        )}
-        {canManageAgents(viewer.features) && (
-          <Link
-            href="/admin/agentes"
-            onClick={closeMenu}
-            aria-current={section === "agents" ? "page" : undefined}
-          >
-            <AdminIcon name="agents" />
-            Agentes
-          </Link>
-        )}
-        {canManageMaterials(viewer.features) && (
-          <Link
-            href="/admin/materiais"
-            onClick={closeMenu}
-            aria-current={section === "materials" ? "page" : undefined}
-          >
-            <AdminIcon name="materials" />
-            Materiais
-          </Link>
-        )}
-        {canManageMedia(viewer.features) && (
+        {canViewMedia(viewer.features) && (
           <Link
             href="/admin/midias"
             onClick={closeMenu}
             aria-current={section === "media" ? "page" : undefined}
           >
             <AdminIcon name="media" />
-            Mídias
+            <span className={styles.navText}>Mídias</span>
           </Link>
         )}
-        {canManageUsers(viewer.features) && (
+        {canViewDocuments(viewer.features) && (
+          <Link
+            href="/admin/documentos"
+            onClick={closeMenu}
+            aria-current={section === "documents" ? "page" : undefined}
+          >
+            <AdminIcon name="documents" />
+            <span className={styles.navText}>Documentos</span>
+          </Link>
+        )}
+        {(canViewCategories(viewer.features) ||
+          canViewLocations(viewer.features) ||
+          canViewAgents(viewer.features) ||
+          canViewMaterials(viewer.features)) && (
+          <p className={styles.navLabel}>CADASTROS</p>
+        )}
+        {canViewCategories(viewer.features) && (
+          <Link
+            href="/admin/categorias"
+            onClick={closeMenu}
+            aria-current={section === "categories" ? "page" : undefined}
+          >
+            <AdminIcon name="categories" />
+            <span className={styles.navText}>Categorias</span>
+          </Link>
+        )}
+        {canViewLocations(viewer.features) && (
+          <Link
+            href="/admin/localizacoes"
+            onClick={closeMenu}
+            aria-current={section === "locations" ? "page" : undefined}
+          >
+            <AdminIcon name="locations" />
+            <span className={styles.navText}>Localizações</span>
+          </Link>
+        )}
+        {canViewAgents(viewer.features) && (
+          <Link
+            href="/admin/agentes"
+            onClick={closeMenu}
+            aria-current={section === "agents" ? "page" : undefined}
+          >
+            <AdminIcon name="agents" />
+            <span className={styles.navText}>Agentes</span>
+          </Link>
+        )}
+        {canViewMaterials(viewer.features) && (
+          <Link
+            href="/admin/materiais"
+            onClick={closeMenu}
+            aria-current={section === "materials" ? "page" : undefined}
+          >
+            <AdminIcon name="materials" />
+            <span className={styles.navText}>Materiais</span>
+          </Link>
+        )}
+        {canViewUsers(viewer.features) && (
           <>
             <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
             <Link
@@ -194,7 +233,7 @@ export default function AdminLayout({
               aria-current={section === "users" ? "page" : undefined}
             >
               <AdminIcon name="users" />
-              Usuários
+              <span className={styles.navText}>Usuários</span>
             </Link>
           </>
         )}
@@ -202,7 +241,7 @@ export default function AdminLayout({
       <div className={styles.sidebarBottom}>
         <Link className={styles.visitLink} href="/" onClick={closeMenu}>
           <AdminIcon name="external" />
-          Visitar o museu
+          <span className={styles.navText}>Visitar o museu</span>
         </Link>
         <div className={styles.account}>
           <span className={styles.avatar}>
@@ -237,21 +276,24 @@ export default function AdminLayout({
         <title>{`${title} | Administração · Museu Flora`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      <div className={styles.shell} data-theme={light ? "light" : "dark"}>
+      <div
+        className={`${styles.shell} ${collapsed ? styles.sidebarCollapsed : ""}`}
+        data-theme={light ? "light" : "dark"}
+      >
         <a href="#admin-content" className={styles.skipLink}>
           Ir para o conteúdo
         </a>
-        <aside className={styles.sidebar}>{sidebar}</aside>
+        <aside id="admin-sidebar" className={styles.sidebar}>
+          {sidebar}
+        </aside>
         <dialog
+          {...backdrop}
           ref={dialog}
           className={styles.mobileMenu}
           aria-label="Menu de navegação"
           onClose={() => {
             setMenuOpen(false);
             menuButton.current?.focus();
-          }}
-          onClick={(event) => {
-            if (event.target === event.currentTarget) closeMenu();
           }}
         >
           <div className={styles.mobileMenuInner}>
@@ -268,6 +310,17 @@ export default function AdminLayout({
         <div className={styles.mainShell}>
           <header className={styles.topbar}>
             <div className={styles.breadcrumb}>
+              <button
+                type="button"
+                className={`${styles.iconButton} ${styles.sidebarToggle}`}
+                onClick={toggleSidebar}
+                aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+                title={collapsed ? "Expandir menu" : "Recolher menu"}
+                aria-expanded={!collapsed}
+                aria-controls="admin-sidebar"
+              >
+                <AdminIcon name={collapsed ? "chevron" : "back"} />
+              </button>
               <button
                 ref={menuButton}
                 className={`${styles.iconButton} ${styles.menuTrigger}`}

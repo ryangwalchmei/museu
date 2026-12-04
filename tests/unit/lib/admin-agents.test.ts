@@ -12,7 +12,7 @@ import {
 describe("Agent administration", () => {
   test("isolates management permissions and rejects public-only access", () => {
     expect(canAccessAdmin(["read:agents:public"])).toBe(false);
-    expect(canAccessAdmin(["read:agents"])).toBe(false);
+    expect(canAccessAdmin(["read:agents"])).toBe(true);
     expect(canAccessAdmin(["create:agents"])).toBe(false);
     const features = ["read:agents", "create:agents"];
     expect(canAccessAdmin(features)).toBe(true);

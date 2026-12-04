@@ -57,7 +57,7 @@ describe("Administrative pages", () => {
   });
   test.each([
     { features: [] },
-    { features: ["read:collections"] },
+    { features: ["read:collections:public"] },
     { features: ["create:collections"] },
   ])("denies insufficient features: $features", async ({ features }) => {
     authenticated(features);
@@ -68,8 +68,8 @@ describe("Administrative pages", () => {
     );
     expect(ctx.res.statusCode).toBe(403);
   });
-  test("separates management access from permission to create", async () => {
-    authenticated(["read:collections", "update:collections"]);
+  test("allows read-only access while denying creation and editing routes", async () => {
+    authenticated(["read:collections"]);
     await expect(requireAdmin()(context("valid"))).resolves.toHaveProperty(
       "props.allowed",
       true,
@@ -79,6 +79,16 @@ describe("Administrative pages", () => {
       requireAdmin("create:collections")(ctx),
     ).resolves.toHaveProperty("props.allowed", false);
     expect(ctx.res.statusCode).toBe(403);
+    const readContext = context("valid");
+    await expect(
+      requireAdmin("read:collections")(readContext),
+    ).resolves.toHaveProperty("props.allowed", true);
+    expect(readContext.res.statusCode).toBe(200);
+    const editContext = context("valid");
+    await expect(
+      requireAdmin("update:collections")(editContext),
+    ).resolves.toHaveProperty("props.allowed", false);
+    expect(editContext.res.statusCode).toBe(403);
   });
   test("allows creation and serializes only the viewer fields", async () => {
     const features = ["read:collections", "create:collections"];

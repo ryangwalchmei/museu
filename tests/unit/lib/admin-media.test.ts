@@ -2,7 +2,7 @@ import { describe, expect, test } from "@jest/globals";
 import {
   canAccessAdmin,
   canAccessAdminFeature,
-  canManageMedia,
+  canViewMedia,
 } from "lib/admin/types";
 import {
   createUploadBody,
@@ -13,10 +13,10 @@ import {
 } from "lib/admin/media";
 
 describe("Media administration", () => {
-  test("requires internal read and a management permission", () => {
-    expect(canManageMedia(["read:media:public", "create:media"])).toBe(false);
-    expect(canManageMedia(["read:media"])).toBe(false);
-    expect(canManageMedia(["create:media"])).toBe(false);
+  test("allows internal read while checking each management permission", () => {
+    expect(canViewMedia(["read:media:public", "create:media"])).toBe(false);
+    expect(canViewMedia(["read:media"])).toBe(true);
+    expect(canViewMedia(["create:media"])).toBe(false);
     expect(canAccessAdmin(["read:media", "create:media"])).toBe(true);
     expect(
       canAccessAdminFeature(["read:media", "create:media"], "read:media"),

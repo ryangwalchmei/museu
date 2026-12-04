@@ -30,8 +30,8 @@ const item = (
 });
 
 describe("Location administration", () => {
-  test("uses the API's delete permission and requires read plus management access", () => {
-    expect(canAccessAdmin(["read:locations"])).toBe(false);
+  test("allows read access and uses the API's delete permission", () => {
+    expect(canAccessAdmin(["read:locations"])).toBe(true);
     expect(canAccessAdmin(["delete:locations"])).toBe(false);
     const features = ["read:locations", "delete:locations"];
     expect(canAccessAdmin(features)).toBe(true);

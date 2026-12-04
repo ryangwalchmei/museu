@@ -1,5 +1,11 @@
 import type { SVGProps } from "react";
 const paths = {
+  documents: (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Z" />
+      <path d="M14 2v6h6M8 13h8M8 17h6" />
+    </>
+  ),
   media: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="2" />

@@ -1,0 +1,96 @@
+import type { GetServerSideProps } from "next";
+import Link from "next/link";
+import AdminLayout from "components/admin/admin-layout";
+import AdminIcon from "components/admin/icons";
+import DocumentForm from "components/admin/document-form";
+import DocumentGuidance from "components/admin/document-guidance";
+import { NotFoundError } from "infra/errors";
+import type { AdminPageProps, DocumentRecord } from "lib/admin/types";
+import requireAdmin from "lib/require-admin";
+import document from "models/core/document";
+import styles from "styles/admin.module.css";
+
+type EditDocumentProps = AdminPageProps & { document: DocumentRecord | null };
+export const getServerSideProps: GetServerSideProps<EditDocumentProps> = async (
+  context,
+) => {
+  const access = await requireAdmin("update:documents")(context);
+  if (!("props" in access)) return access;
+  const props = await access.props;
+  if (!props.allowed) return { props: { ...props, document: null } };
+  const id = String(context.params?.document_id);
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  ) {
+    context.res.statusCode = 404;
+    return { props: { ...props, document: null } };
+  }
+  try {
+    const item = await document.findOneById(id);
+    return {
+      props: {
+        ...props,
+        document: {
+          ...item,
+          document_date: item.document_date?.toISOString() ?? null,
+          created_at: item.created_at.toISOString(),
+          updated_at: item.updated_at.toISOString(),
+          deleted_at: item.deleted_at?.toISOString() ?? null,
+        },
+      },
+    };
+  } catch (error) {
+    if (!(error instanceof NotFoundError)) throw error;
+    context.res.statusCode = 404;
+    return { props: { ...props, document: null } };
+  }
+};
+
+export default function EditDocumentPage(props: EditDocumentProps) {
+  return (
+    <AdminLayout {...props} title="Editar documento" section="documents">
+      <Link href="/admin/documentos" className={styles.backLink}>
+        <AdminIcon name="back" />
+        Voltar para documentos
+      </Link>
+      {props.document ? (
+        <>
+          <div className={styles.pageHeading}>
+            <div>
+              <p className={styles.eyebrow}>MEMÓRIA DOCUMENTAL</p>
+              <h1>Editar documento</h1>
+              <p>
+                Atualize a identificação, a autoria e as condições de acesso.
+              </p>
+            </div>
+          </div>
+          <div className={styles.formGrid}>
+            <DocumentForm
+              key={props.document.id}
+              item={props.document}
+              canReadAgents={props.viewer.features.includes("read:agents")}
+              canReadLocations={props.viewer.features.includes(
+                "read:locations",
+              )}
+            />
+            <DocumentGuidance />
+          </div>
+        </>
+      ) : (
+        <section className={`${styles.panel} ${styles.empty}`}>
+          <span className={styles.emptyIcon}>
+            <AdminIcon name="documents" />
+          </span>
+          <h1>Documento não encontrado</h1>
+          <p>
+            Este documento não existe ou foi removido. Consulte a biblioteca
+            para encontrar outro arquivo.
+          </p>
+          <Link href="/admin/documentos" className={styles.primaryButton}>
+            Consultar documentos
+          </Link>
+        </section>
+      )}
+    </AdminLayout>
+  );
+}
