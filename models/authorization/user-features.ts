@@ -65,6 +65,11 @@ const availableFeatures = new Set([
   "read:collection_items:public",
   "update:collection_items",
   "delete:collection_items",
+
+  "create:item_identifiers",
+  "read:item_identifiers",
+  "update:item_identifiers",
+  "delete:item_identifiers",
 ]);
 
 export default Object.freeze(availableFeatures);

@@ -11,6 +11,7 @@ import type {
   LocationTree,
 } from "models/core/location";
 import { Material } from "models/core/material";
+import type { ItemIdentifier } from "models/core/item-identifier";
 import type { CollectionItem } from "models/core/collection-item";
 import type { Document } from "models/core/document";
 import type { Media } from "models/core/media";
@@ -191,6 +192,20 @@ function filterInput(
       description: input.description,
       reference_uri: input.reference_uri,
       is_active: input.is_active,
+    };
+  }
+
+  if (
+    (feature === "create:item_identifiers" ||
+      feature === "update:item_identifiers") &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      item_id: input.item_id,
+      identifier_type: input.identifier_type,
+      value: input.value,
+      issuer_agent_id: input.issuer_agent_id,
+      notes: input.notes,
     };
   }
 
@@ -657,6 +672,33 @@ function filterOutput(
     }
 
     return serializeMaterial(resource);
+  }
+
+  if (
+    [
+      "create:item_identifiers",
+      "read:item_identifiers",
+      "update:item_identifiers",
+    ].includes(feature)
+  ) {
+    function serializeItemIdentifier(resource: ItemIdentifier) {
+      return {
+        id: resource.id,
+        item_id: resource.item_id,
+        identifier_type: resource.identifier_type,
+        value: resource.value,
+        issuer_agent_id: resource.issuer_agent_id,
+        notes: resource.notes,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+        deleted_by: resource.deleted_by,
+      };
+    }
+
+    return Array.isArray(resource)
+      ? resource.map(serializeItemIdentifier)
+      : serializeItemIdentifier(resource);
   }
 
   if (
