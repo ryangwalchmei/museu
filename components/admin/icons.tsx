@@ -1,5 +1,11 @@
 import type { SVGProps } from "react";
 const paths = {
+  history: (
+    <>
+      <path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
   documents: (
     <>
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Z" />

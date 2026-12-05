@@ -24,6 +24,7 @@ import useDialogBackdrop from "hooks/use-dialog-backdrop";
 type Props = AdminPageProps & {
   title: string;
   section:
+    | "audit_events"
     | "overview"
     | "collections"
     | "collection_items"
@@ -238,18 +239,30 @@ export default function AdminLayout({
             <span className={styles.navText}>Materiais</span>
           </Link>
         )}
+        {(canViewUsers(viewer.features) ||
+          viewer.features.includes("read:audit_events")) && (
+          <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
+        )}
         {canViewUsers(viewer.features) && (
-          <>
-            <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
-            <Link
-              href="/admin/usuarios"
-              onClick={closeMenu}
-              aria-current={section === "users" ? "page" : undefined}
-            >
-              <AdminIcon name="users" />
-              <span className={styles.navText}>Usuários</span>
-            </Link>
-          </>
+          <Link
+            href="/admin/usuarios"
+            onClick={closeMenu}
+            aria-current={section === "users" ? "page" : undefined}
+          >
+            <AdminIcon name="users" />
+            <span className={styles.navText}>Usuários</span>
+          </Link>
+        )}
+        {viewer.features.includes("read:audit_events") && (
+          <Link
+            href="/admin/auditoria"
+            aria-current={section === "audit_events" ? "page" : undefined}
+            onClick={closeMenu}
+            title="Auditoria"
+          >
+            <AdminIcon name="history" />
+            <span className={styles.navText}>Auditoria</span>
+          </Link>
         )}
       </nav>
       <div className={styles.sidebarBottom}>

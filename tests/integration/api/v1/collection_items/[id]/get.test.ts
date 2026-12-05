@@ -146,7 +146,11 @@ describe("GET /api/v1/collection_items/[id]", () => {
         { publication_status: "published" },
         user.id,
       );
-      await collectionItem.softDelete(existing.id, user.id);
+      await collectionItem.softDelete(
+        existing.id,
+        user.id,
+        "Exclusão de teste",
+      );
       const response = await fetch(
         `${webserver.origin}/api/v1/collection_items/${existing.id}`,
         { method: "GET", headers: { Cookie: `session_id=${session.token}` } },

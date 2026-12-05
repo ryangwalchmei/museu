@@ -1,0 +1,281 @@
+import type { Client } from "pg";
+import database from "infra/database";
+import { NotFoundError, ValidationError } from "infra/errors";
+
+export const auditActions = [
+  "create",
+  "update",
+  "soft_delete",
+  "restore",
+  "publish",
+  "unpublish",
+  "approve",
+  "cancel",
+  "void",
+  "supersede",
+  "move",
+  "close",
+] as const;
+
+export interface AuditContext {
+  actor_type: "user" | "system" | "migration";
+  actor_user_id?: string;
+  request_id?: string;
+  reason?: string;
+}
+
+export interface AuditEvent {
+  id: string;
+  occurred_at: Date;
+  actor_user_id: string | null;
+  actor_username?: string | null;
+  actor_type: AuditContext["actor_type"];
+  action: (typeof auditActions)[number];
+  entity_type: string;
+  entity_id: string;
+  before_data: Record<string, unknown> | null;
+  after_data: Record<string, unknown> | null;
+  reason: string | null;
+  request_id: string | null;
+}
+
+// Explicit snapshots: new model fields are not automatically copied to the log.
+// Free-text notes, credentials and user/session data are deliberately excluded.
+const snapshotFields = {
+  collection_items: [
+    "id",
+    "record_code",
+    "title",
+    "collection_id",
+    "category_id",
+    "parent_item_id",
+    "object_name",
+    "production_start_year",
+    "production_end_year",
+    "cataloguing_status",
+    "accession_status",
+    "publication_status",
+    "published_at",
+    "published_by",
+    "is_featured",
+    "is_active",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+  ],
+  item_identifiers: [
+    "id",
+    "item_id",
+    "identifier_type",
+    "value",
+    "issuer_agent_id",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+  ],
+} as const;
+
+type EntityType = keyof typeof snapshotFields;
+
+export interface RecordAuditEventInput {
+  entity_type: EntityType;
+  entity_id: string;
+  action: AuditEvent["action"];
+  before_data?: object | null;
+  after_data?: object | null;
+}
+
+function snapshot(entity: EntityType, data?: object | null) {
+  if (!data) return null;
+  const source = data as Record<string, unknown>;
+  const values: Record<string, unknown> = {};
+  for (const field of snapshotFields[entity]) {
+    const value = source[field];
+    if (
+      value === null ||
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean" ||
+      value instanceof Date
+    ) {
+      values[field] = value;
+    }
+  }
+  return values;
+}
+
+// The caller supplies the transaction used to change the audited entity.
+async function record(
+  client: Client,
+  input: RecordAuditEventInput,
+  context: AuditContext,
+) {
+  validateId(input.entity_id, "entity_id");
+  if (!Object.hasOwn(snapshotFields, input.entity_type)) {
+    throw new ValidationError({
+      message: "Entidade de auditoria inválida.",
+      action: "Utilize uma entidade com snapshot definido.",
+    });
+  }
+  if (!auditActions.includes(input.action)) {
+    throw new ValidationError({
+      message: "Ação de auditoria inválida.",
+      action: "Informe uma ação de auditoria válida.",
+    });
+  }
+  if (!["user", "system", "migration"].includes(context.actor_type)) {
+    throw new ValidationError({
+      message: "Tipo de autor inválido.",
+      action: "Informe user, system ou migration.",
+    });
+  }
+  if (context.actor_type === "user" || context.actor_user_id !== undefined) {
+    validateId(context.actor_user_id, "actor_user_id");
+  }
+  if (context.request_id !== undefined)
+    validateId(context.request_id, "request_id");
+  if (context.reason !== undefined && typeof context.reason !== "string") {
+    throw new ValidationError({
+      message: "Justificativa inválida.",
+      action: "Informe um texto para a justificativa.",
+    });
+  }
+  if (["soft_delete", "restore", "cancel", "void"].includes(input.action)) {
+    validateReason(context.reason);
+  }
+
+  const result = await client.query<AuditEvent>(
+    `INSERT INTO audit_events
+      (actor_user_id, actor_type, action, entity_type, entity_id, before_data, after_data, reason, request_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+    [
+      context.actor_user_id ?? null,
+      context.actor_type,
+      input.action,
+      input.entity_type,
+      input.entity_id,
+      snapshot(input.entity_type, input.before_data),
+      snapshot(input.entity_type, input.after_data),
+      context.reason?.trim() || null,
+      context.request_id ?? null,
+    ],
+  );
+  return result.rows[0];
+}
+
+function validateReason(reason: unknown): void {
+  if (typeof reason !== "string" || !reason.trim()) {
+    throw new ValidationError({
+      message: "Justificativa obrigatória.",
+      action: "Informe o motivo da operação.",
+    });
+  }
+}
+
+function validateId(value: unknown, field: string) {
+  if (
+    typeof value !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      value,
+    )
+  ) {
+    throw new ValidationError({
+      message: `O campo ${field} é inválido.`,
+      action: `Informe um UUID válido para ${field}.`,
+    });
+  }
+}
+
+interface ListOptions {
+  entity_type?: string;
+  entity_id?: string;
+  actor_user_id?: string;
+  action?: string;
+  request_id?: string;
+  limit?: string;
+  offset?: string;
+}
+
+async function listAll(options: ListOptions = {}) {
+  for (const field of ["entity_id", "actor_user_id", "request_id"] as const) {
+    if (options[field] !== undefined) validateId(options[field], field);
+  }
+  for (const field of ["entity_type", "action"] as const) {
+    if (
+      options[field] !== undefined &&
+      (typeof options[field] !== "string" || !options[field].trim())
+    ) {
+      throw new ValidationError({
+        message: `O filtro ${field} é inválido.`,
+        action: "Informe um texto não vazio para o filtro.",
+      });
+    }
+  }
+  const limit = parsePage(options.limit, 50, 1, 100, "limit");
+  const offset = parsePage(options.offset, 0, 0, 2147483647, "offset");
+  const result = await database.query<AuditEvent>({
+    text: `SELECT audit_events.*, users.username AS actor_username FROM audit_events
+      LEFT JOIN users ON users.id = audit_events.actor_user_id
+      WHERE ($1::text IS NULL OR entity_type = $1)
+        AND ($2::uuid IS NULL OR entity_id = $2)
+        AND ($3::uuid IS NULL OR actor_user_id = $3)
+        AND ($4::text IS NULL OR action = $4)
+        AND ($5::uuid IS NULL OR request_id = $5)
+      ORDER BY occurred_at DESC, audit_events.id DESC LIMIT $6 OFFSET $7`,
+    values: [
+      options.entity_type?.trim() ?? null,
+      options.entity_id ?? null,
+      options.actor_user_id ?? null,
+      options.action?.trim() ?? null,
+      options.request_id ?? null,
+      limit,
+      offset,
+    ],
+  });
+  return result.rows;
+}
+
+function parsePage(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+  field: string,
+) {
+  if (value === undefined) return fallback;
+  if (
+    typeof value !== "string" ||
+    !/^\d+$/.test(value) ||
+    !Number.isSafeInteger(Number(value)) ||
+    Number(value) < min ||
+    Number(value) > max
+  ) {
+    throw new ValidationError({
+      message: `O filtro ${field} é inválido.`,
+      action: `Informe um inteiro entre ${min} e ${max}.`,
+    });
+  }
+  return Number(value);
+}
+
+async function findOneById(id: string) {
+  validateId(id, "id");
+  const result = await database.query<AuditEvent>({
+    text: `SELECT audit_events.*, users.username AS actor_username FROM audit_events
+      LEFT JOIN users ON users.id = audit_events.actor_user_id
+      WHERE audit_events.id = $1`,
+    values: [id],
+  });
+  if (!result.rows[0])
+    throw new NotFoundError({
+      message: "Evento de auditoria não encontrado.",
+      action: "Verifique se o identificador do evento está correto.",
+    });
+  return result.rows[0];
+}
+
+const auditEvent = { record, listAll, findOneById, validateReason };
+
+export default auditEvent;

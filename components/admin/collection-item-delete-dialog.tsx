@@ -22,11 +22,17 @@ export default function CollectionItemDeleteDialog({
   const errorRef = useRef<HTMLParagraphElement>(null);
   const lock = useRef(false);
   const [deleting, setDeleting] = useState(false);
+  const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [needsRefresh, setNeedsRefresh] = useState(false);
 
   async function remove() {
     if (lock.current || needsRefresh) return;
+    if (!reason.trim()) {
+      setError("Informe a justificativa da exclusão.");
+      requestAnimationFrame(() => errorRef.current?.focus());
+      return;
+    }
     lock.current = true;
     setDeleting(true);
     setError("");
@@ -41,6 +47,8 @@ export default function CollectionItemDeleteDialog({
         `/api/v1/collection_items/${encodeURIComponent(item.id)}`,
         {
           method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reason.trim() }),
           credentials: "same-origin",
           signal: AbortSignal.timeout(20000),
         },
@@ -129,6 +137,19 @@ export default function CollectionItemDeleteDialog({
         <p id="delete-collection-item-restore" className={styles.deleteRestore}>
           Não há opção de restaurar itens pelo painel atualmente.
         </p>
+        <div className={styles.field}>
+          <label htmlFor="item-delete-reason">
+            Justificativa da exclusão *
+          </label>
+          <textarea
+            id="item-delete-reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            disabled={deleting}
+            rows={3}
+            required
+          />
+        </div>
         {error && (
           <p
             ref={errorRef}

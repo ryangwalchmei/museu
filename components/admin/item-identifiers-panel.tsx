@@ -35,6 +35,7 @@ export default function ItemIdentifiersPanel({
   const [loadError, setLoadError] = useState("");
   const [version, setVersion] = useState(0);
   const [editing, setEditing] = useState<IdentifierRecord | "new" | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
@@ -166,6 +167,11 @@ export default function ItemIdentifiersPanel({
     input?: Record<string, unknown>,
   ) {
     if (lock.current || uncertain) return;
+    if (method === "DELETE" && !deleteReason.trim()) {
+      setError("Informe a justificativa da exclusão.");
+      requestAnimationFrame(() => errorRef.current?.focus());
+      return;
+    }
     lock.current = true;
     setBusy(true);
 
@@ -188,7 +194,12 @@ export default function ItemIdentifiersPanel({
           method,
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
-          body: input ? JSON.stringify(input) : undefined,
+          body:
+            method === "DELETE"
+              ? JSON.stringify({ reason: deleteReason.trim() })
+              : input
+                ? JSON.stringify(input)
+                : undefined,
           signal: AbortSignal.timeout(20000),
         },
       );
@@ -463,6 +474,19 @@ export default function ItemIdentifiersPanel({
                     sairá da lista. O histórico será preservado, e este código
                     poderá ser cadastrado novamente.
                   </p>
+                  <div className={styles.field}>
+                    <label htmlFor="identifier-delete-reason">
+                      Justificativa da exclusão *
+                    </label>
+                    <textarea
+                      id="identifier-delete-reason"
+                      value={deleteReason}
+                      onChange={(event) => setDeleteReason(event.target.value)}
+                      disabled={busy}
+                      rows={3}
+                      required
+                    />
+                  </div>
                   <div className={styles.identifierActions}>
                     <button
                       type="button"
@@ -506,6 +530,7 @@ export default function ItemIdentifiersPanel({
                       disabled={busy || uncertain || editing !== null}
                       aria-label={`Excluir identificador ${record.value}`}
                       onClick={() => {
+                        setDeleteReason("");
                         setDeleting(record.id);
                         setError("");
                       }}

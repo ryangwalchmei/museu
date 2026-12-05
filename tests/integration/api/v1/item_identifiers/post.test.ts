@@ -378,7 +378,7 @@ describe("POST /api/v1/item_identifiers", () => {
         features: ["create:item_identifiers"],
       });
       const item = await orchestrator.createCollectionItem();
-      await collectionItem.softDelete(item.id, user.id);
+      await collectionItem.softDelete(item.id, user.id, "Exclusão de teste");
       const response = await fetch(
         `${webserver.origin}/api/v1/item_identifiers`,
         {
@@ -509,7 +509,11 @@ describe("POST /api/v1/item_identifiers", () => {
         features: ["create:item_identifiers"],
       });
       const existing = await orchestrator.createItemIdentifier();
-      await itemIdentifier.softDelete(existing.id, user.id);
+      await itemIdentifier.softDelete(
+        existing.id,
+        user.id,
+        "Exclusão de teste",
+      );
       const item = { id: existing.item_id };
       const response = await fetch(
         `${webserver.origin}/api/v1/item_identifiers`,

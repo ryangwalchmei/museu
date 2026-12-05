@@ -2741,3 +2741,114 @@
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
+
+.auditFilters,
+.auditFilterIds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.auditFilters {
+  padding: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.auditAdvanced {
+  grid-column: 1 / -1;
+}
+
+.auditFilterIds,
+.auditChanges {
+  margin-top: 20px;
+}
+
+.auditChanges {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+
+.auditTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.auditTable th,
+.auditTable td {
+  text-align: left;
+  vertical-align: top;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.auditEventList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.auditEventList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.auditEventList li > div {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.auditPagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px;
+}
+
+@media (max-width: 600px) {
+  .auditFilters,
+  .auditFilterIds {
+    grid-template-columns: 1fr;
+  }
+
+  .auditEventList li {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+.auditActor {
+  display: grid;
+  gap: 6px;
+}
+
+.auditActorUsername {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.auditActorUsername:hover {
+  text-decoration-style: solid;
+}
+
+.auditActor > [role="status"]:empty {
+  display: none;
+}

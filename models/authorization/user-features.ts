@@ -66,6 +66,8 @@ const availableFeatures = new Set([
   "update:collection_items",
   "delete:collection_items",
 
+  "read:audit_events",
+
   "create:item_identifiers",
   "read:item_identifiers",
   "update:item_identifiers",
