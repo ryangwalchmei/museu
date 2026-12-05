@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import { ForbiddenError, ValidationError } from "infra/errors";
@@ -80,7 +81,11 @@ async function postHandler(
     request.body,
   );
 
-  const item = await collectionItem.create(input, user.id);
+  const item = await collectionItem.create(
+    input,
+    user.id,
+    auditContext(request, response),
+  );
 
   return response
     .status(201)

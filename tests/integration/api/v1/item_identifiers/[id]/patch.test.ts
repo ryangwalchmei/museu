@@ -315,7 +315,11 @@ describe("PATCH /api/v1/item_identifiers/[id]", () => {
         features: ["update:item_identifiers"],
       });
       const existing = await orchestrator.createItemIdentifier();
-      await itemIdentifier.softDelete(existing.id, user.id);
+      await itemIdentifier.softDelete(
+        existing.id,
+        user.id,
+        "Exclusão de teste",
+      );
       const response = await fetch(
         `${webserver.origin}/api/v1/item_identifiers/${existing.id}`,
         {

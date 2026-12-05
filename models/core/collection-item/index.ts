@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
 import type { Client } from "pg";
@@ -78,7 +79,11 @@ const inputFields = [
   "is_active",
 ] as (keyof CreateCollectionItemInput)[];
 
-async function create(input: CreateCollectionItemInput, userId?: string) {
+async function create(
+  input: CreateCollectionItemInput,
+  userId?: string,
+  context?: AuditContext,
+) {
   validateInput(input);
 
   const values: Required<CreateCollectionItemInput> = {
@@ -157,6 +162,32 @@ async function create(input: CreateCollectionItemInput, userId?: string) {
     const item = result.rows[0];
 
     if (published) await recordPublication(client, item, "draft", userId!);
+
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "collection_items",
+        entity_id: item.id,
+        action: "create",
+        after_data: item,
+      },
+      context ??
+        (userId
+          ? { actor_type: "user", actor_user_id: userId }
+          : { actor_type: "system" }),
+    );
+
+    if (published)
+      await auditEvent.record(
+        client,
+        {
+          entity_type: "collection_items",
+          entity_id: item.id,
+          action: "publish",
+          after_data: item,
+        },
+        context ?? { actor_type: "user", actor_user_id: userId },
+      );
 
     return item;
   });
@@ -241,6 +272,7 @@ async function update(
   id: string,
   input: UpdateCollectionItemInput,
   userId?: string,
+  context?: AuditContext,
 ) {
   validateId(id);
 
@@ -421,19 +453,55 @@ async function update(
         userId!,
       );
 
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "collection_items",
+        entity_id: item.id,
+        action: "update",
+        before_data: current,
+        after_data: item,
+      },
+      context ??
+        (userId
+          ? { actor_type: "user", actor_user_id: userId }
+          : { actor_type: "system" }),
+    );
+
+    if (publicationChanged)
+      await auditEvent.record(
+        client,
+        {
+          entity_type: "collection_items",
+          entity_id: item.id,
+          action:
+            item.publication_status === "published" ? "publish" : "unpublish",
+          before_data: current,
+          after_data: item,
+        },
+        context ?? { actor_type: "user", actor_user_id: userId },
+      );
+
     return item;
   });
 }
 
-async function softDelete(id: string, userId: string) {
+async function softDelete(
+  id: string,
+  userId: string,
+  reason: string,
+  context?: AuditContext,
+) {
   validateId(id);
 
   validateId(userId, "deleted_by");
 
+  auditEvent.validateReason(reason);
+
   return runItemTransaction(async (client) => {
     const current = (
       await client.query(
-        "SELECT id FROM collection_items WHERE id = $1 AND deleted_at IS NULL",
+        "SELECT * FROM collection_items WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
         [id],
       )
     ).rows[0];
@@ -468,6 +536,18 @@ async function softDelete(id: string, userId: string) {
         message: "Item do acervo não encontrado.",
         action: "Verifique se o identificador do item está correto.",
       });
+
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "collection_items",
+        entity_id: item.id,
+        action: "soft_delete",
+        before_data: current,
+        after_data: item,
+      },
+      { ...context, actor_type: "user", actor_user_id: userId, reason },
+    );
 
     return item;
   });

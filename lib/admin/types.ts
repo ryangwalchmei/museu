@@ -58,11 +58,13 @@ export function canAccessAdmin(features: string[]) {
     canViewMedia(features) ||
     canViewDocuments(features) ||
     canViewCollectionItems(features) ||
-    canViewUsers(features)
+    canViewUsers(features) ||
+    features.includes("read:audit_events")
   );
 }
 
 export type AdminFeature =
+  | "read:audit_events"
   | "read:item_identifiers"
   | "create:item_identifiers"
   | "update:item_identifiers"
@@ -107,6 +109,7 @@ export function canAccessAdminFeature(
   feature?: AdminFeature,
 ) {
   if (!feature) return canAccessAdmin(features);
+  if (feature === "read:audit_events") return features.includes(feature);
   if (feature === "read:user:others") return canViewUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
   if (feature.endsWith(":item_identifiers"))

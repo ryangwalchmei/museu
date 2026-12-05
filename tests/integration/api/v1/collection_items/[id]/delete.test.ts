@@ -14,7 +14,11 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
     test("Should not be able to access collection items", async () => {
       const response = await fetch(
         `${webserver.origin}/api/v1/collection_items/00000000-0000-0000-0000-000000000000`,
-        { method: "DELETE", headers: {} },
+        {
+          method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {},
+        },
       );
       const responseBody = await response.json();
       expect(response.status).toBe(403);
@@ -34,7 +38,11 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
         `${webserver.origin}/api/v1/collection_items/00000000-0000-0000-0000-000000000000`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
         },
       );
       const responseBody = await response.json();
@@ -49,6 +57,33 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
     });
   });
   describe("Privileged user", () => {
+    test("Reject deletion without a reason and preserve the record", async () => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features: ["delete:collection_items"],
+      });
+      const existing = await orchestrator.createCollectionItem();
+      const response = await fetch(
+        `${webserver.origin}/api/v1/collection_items/${existing.id}`,
+        {
+          method: "DELETE",
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ reason: " " }),
+        },
+      );
+      const responseBody = await response.json();
+      expect(response.status).toBe(400);
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Justificativa obrigatória.",
+        action: "Informe o motivo da operação.",
+        status_code: 400,
+      });
+      expect(await collectionItem.findOneById(existing.id)).toEqual(existing);
+    });
+
     test("Soft delete and record the responsible user without deaccessioning", async () => {
       const { session, user } = await orchestrator.createAuthenticatedUser({
         features: ["delete:collection_items"],
@@ -65,7 +100,11 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
         `${webserver.origin}/api/v1/collection_items/${existing.id}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
         },
       );
       const responseBody = await response.text();
@@ -107,7 +146,11 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
         `${webserver.origin}/api/v1/collection_items/${existing.id}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
         },
       );
       const responseBody = await response.json();
@@ -129,7 +172,11 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
         `${webserver.origin}/api/v1/collection_items/${existing.id}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
         },
       );
       const firstBody = await first.text();
@@ -139,7 +186,11 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
         `${webserver.origin}/api/v1/collection_items/${existing.id}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
         },
       );
       const responseBody = await response.json();
@@ -164,7 +215,11 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
         `${webserver.origin}/api/v1/collection_items/${existing.id}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
         },
       );
       const responseBody = await response.json();
@@ -185,12 +240,16 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
       const child = await orchestrator.createCollectionItem({
         parent_item_id: existing.id,
       });
-      await collectionItem.softDelete(child.id, user.id);
+      await collectionItem.softDelete(child.id, user.id, "Exclusão de teste");
       const response = await fetch(
         `${webserver.origin}/api/v1/collection_items/${existing.id}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
         },
       );
       const responseBody = await response.text();
@@ -205,7 +264,11 @@ describe("DELETE /api/v1/collection_items/[id]", () => {
         `${webserver.origin}/api/v1/collection_items/invalid`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
         },
       );
       const responseBody = await response.json();

@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import { ForbiddenError, NotFoundError } from "infra/errors";
@@ -68,6 +69,7 @@ async function patchHandler(
     request.query.id as string,
     input,
     user.id,
+    auditContext(request, response),
   );
 
   return response
@@ -81,7 +83,12 @@ async function deleteHandler(
 ) {
   const user = request.context.user as User;
 
-  await collectionItem.softDelete(request.query.id as string, user.id);
+  await collectionItem.softDelete(
+    request.query.id as string,
+    user.id,
+    request.body?.reason,
+    auditContext(request, response),
+  );
 
   return response.status(204).end();
 }

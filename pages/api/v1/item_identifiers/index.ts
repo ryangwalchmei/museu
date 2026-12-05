@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import type { RequestWithContext } from "infra/controller/types";
 import authorization from "models/authorization";
@@ -44,7 +45,10 @@ async function postHandler(
     "create:item_identifiers",
     request.body,
   );
-  const created = await itemIdentifier.create(input);
+  const created = await itemIdentifier.create(
+    input,
+    auditContext(request, response),
+  );
   const secureOutputValues = authorization.filterOutput(
     user,
     "create:item_identifiers",

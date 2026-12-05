@@ -372,7 +372,11 @@ describe("PATCH /api/v1/collection_items/[id]", () => {
         features: ["update:collection_items"],
       });
       const existing = await orchestrator.createCollectionItem();
-      await collectionItem.softDelete(existing.id, user.id);
+      await collectionItem.softDelete(
+        existing.id,
+        user.id,
+        "Exclusão de teste",
+      );
       const response = await fetch(
         `${webserver.origin}/api/v1/collection_items/${existing.id}`,
         {

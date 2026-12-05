@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
 import type { Client } from "pg";
@@ -26,7 +27,10 @@ export interface FindAllItemIdentifiersOptions {
   search?: string;
 }
 
-async function create(input: CreateItemIdentifierInput) {
+async function create(
+  input: CreateItemIdentifierInput,
+  context: AuditContext = { actor_type: "system" },
+) {
   validateInput(input);
 
   return runTransaction(async (client) => {
@@ -44,6 +48,17 @@ async function create(input: CreateItemIdentifierInput) {
         input.issuer_agent_id ?? null,
         input.notes?.trim() ?? null,
       ],
+    );
+
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "item_identifiers",
+        entity_id: result.rows[0].id,
+        action: "create",
+        after_data: result.rows[0],
+      },
+      context,
     );
 
     return result.rows[0];
@@ -97,7 +112,11 @@ async function listAll(options: FindAllItemIdentifiersOptions = {}) {
   return result.rows;
 }
 
-async function update(id: string, input: UpdateItemIdentifierInput) {
+async function update(
+  id: string,
+  input: UpdateItemIdentifierInput,
+  context: AuditContext = { actor_type: "system" },
+) {
   validateId(id);
   validateInput(input, true);
 
@@ -147,28 +166,67 @@ async function update(id: string, input: UpdateItemIdentifierInput) {
       ],
     );
 
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "item_identifiers",
+        entity_id: id,
+        action: "update",
+        before_data: current,
+        after_data: result.rows[0],
+      },
+      context,
+    );
+
     return result.rows[0];
   });
 }
 
-async function softDelete(id: string, userId: string) {
+async function softDelete(
+  id: string,
+  userId: string,
+  reason: string,
+  context?: AuditContext,
+) {
   validateId(id);
+  validateId(userId, "deleted_by");
+  auditEvent.validateReason(reason);
 
-  const result = await database.query<ItemIdentifier>({
-    text: `UPDATE item_identifiers
-           SET deleted_at = now(), deleted_by = $2, updated_at = now()
-           WHERE id = $1 AND deleted_at IS NULL
-           RETURNING *`,
-    values: [id, userId],
+  return runTransaction(async (client) => {
+    const current = (
+      await client.query<ItemIdentifier>(
+        "SELECT * FROM item_identifiers WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+        [id],
+      )
+    ).rows[0];
+
+    if (!current)
+      throw new NotFoundError({
+        message: "Identificador do item não encontrado.",
+        action: "Verifique se o identificador está correto.",
+      });
+
+    const result = await client.query<ItemIdentifier>(
+      `UPDATE item_identifiers
+       SET deleted_at = now(), deleted_by = $2, updated_at = now()
+       WHERE id = $1 AND deleted_at IS NULL RETURNING *`,
+      [id, userId],
+    );
+
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "item_identifiers",
+        entity_id: id,
+        action: "soft_delete",
+        before_data: current,
+        after_data: result.rows[0],
+      },
+      { ...context, actor_type: "user", actor_user_id: userId, reason },
+    );
+
+    return result.rows[0];
   });
-
-  if (!result.rows[0])
-    throw new NotFoundError({
-      message: "Identificador do item não encontrado.",
-      action: "Verifique se o identificador está correto.",
-    });
-
-  return result.rows[0];
 }
 
 function validateInput(input: UpdateItemIdentifierInput, isUpdate = false) {

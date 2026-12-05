@@ -1,3 +1,4 @@
+import type { AuditEvent } from "models/audit-event";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { AnonymousUser } from "infra/controller/types";
 import { InternalServerError, ValidationError } from "infra/errors";
@@ -672,6 +673,28 @@ function filterOutput(
     }
 
     return serializeMaterial(resource);
+  }
+
+  if (feature === "read:audit_events") {
+    function serializeAuditEvent(event: AuditEvent) {
+      return {
+        id: event.id,
+        occurred_at: event.occurred_at,
+        actor_user_id: event.actor_user_id,
+        actor_type: event.actor_type,
+        action: event.action,
+        entity_type: event.entity_type,
+        entity_id: event.entity_id,
+        before_data: event.before_data,
+        after_data: event.after_data,
+        reason: event.reason,
+        request_id: event.request_id,
+      };
+    }
+
+    return Array.isArray(resource)
+      ? resource.map(serializeAuditEvent)
+      : serializeAuditEvent(resource);
   }
 
   if (

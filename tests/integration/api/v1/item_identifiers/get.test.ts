@@ -119,7 +119,11 @@ describe("GET /api/v1/item_identifiers", () => {
         features: ["read:item_identifiers"],
       });
       const existing = await orchestrator.createItemIdentifier();
-      await itemIdentifier.softDelete(existing.id, user.id);
+      await itemIdentifier.softDelete(
+        existing.id,
+        user.id,
+        "Exclusão de teste",
+      );
       const response = await fetch(
         `${webserver.origin}/api/v1/item_identifiers?item_id=${existing.item_id}`,
         {
