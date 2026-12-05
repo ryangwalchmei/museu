@@ -2826,3 +2826,29 @@
     flex-direction: column;
   }
 }
+
+.auditActor {
+  display: grid;
+  gap: 6px;
+}
+
+.auditActorUsername {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.auditActorUsername:hover {
+  text-decoration-style: solid;
+}
+
+.auditActor > [role="status"]:empty {
+  display: none;
+}

@@ -1,3 +1,4 @@
+import AuditEventActor from "components/admin/audit-event-actor";
 import { useRef, useState } from "react";
 import AdminDialog from "./admin-dialog";
 import {
@@ -53,11 +54,7 @@ export default function AuditEventDetailsDialog({
           <div>
             <dt>Responsável</dt>
             <dd>
-              {event.actor_type === "user"
-                ? `Usuário · ${event.actor_user_id}`
-                : event.actor_type === "migration"
-                  ? "Migration"
-                  : "Sistema"}
+              <AuditEventActor event={event} />
             </dd>
           </div>
           <div>

@@ -28,6 +28,7 @@ export interface AuditEvent {
   id: string;
   occurred_at: Date;
   actor_user_id: string | null;
+  actor_username?: string | null;
   actor_type: AuditContext["actor_type"];
   action: (typeof auditActions)[number];
   entity_type: string;
@@ -215,13 +216,14 @@ async function listAll(options: ListOptions = {}) {
   const limit = parsePage(options.limit, 50, 1, 100, "limit");
   const offset = parsePage(options.offset, 0, 0, 2147483647, "offset");
   const result = await database.query<AuditEvent>({
-    text: `SELECT * FROM audit_events
+    text: `SELECT audit_events.*, users.username AS actor_username FROM audit_events
+      LEFT JOIN users ON users.id = audit_events.actor_user_id
       WHERE ($1::text IS NULL OR entity_type = $1)
         AND ($2::uuid IS NULL OR entity_id = $2)
         AND ($3::uuid IS NULL OR actor_user_id = $3)
         AND ($4::text IS NULL OR action = $4)
         AND ($5::uuid IS NULL OR request_id = $5)
-      ORDER BY occurred_at DESC, id DESC LIMIT $6 OFFSET $7`,
+      ORDER BY occurred_at DESC, audit_events.id DESC LIMIT $6 OFFSET $7`,
     values: [
       options.entity_type?.trim() ?? null,
       options.entity_id ?? null,
@@ -261,7 +263,9 @@ function parsePage(
 async function findOneById(id: string) {
   validateId(id, "id");
   const result = await database.query<AuditEvent>({
-    text: "SELECT * FROM audit_events WHERE id = $1",
+    text: `SELECT audit_events.*, users.username AS actor_username FROM audit_events
+      LEFT JOIN users ON users.id = audit_events.actor_user_id
+      WHERE audit_events.id = $1`,
     values: [id],
   });
   if (!result.rows[0])

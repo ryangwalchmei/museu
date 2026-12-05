@@ -681,6 +681,7 @@ function filterOutput(
         id: event.id,
         occurred_at: event.occurred_at,
         actor_user_id: event.actor_user_id,
+        actor_username: event.actor_username ?? null,
         actor_type: event.actor_type,
         action: event.action,
         entity_type: event.entity_type,

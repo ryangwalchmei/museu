@@ -50,7 +50,11 @@ describe("GET /api/v1/audit_events/[id]", () => {
       const { session } = await orchestrator.createAuthenticatedUser({
         features: ["read:audit_events"],
       });
-      const event = await orchestrator.createAuditEvent();
+      const { user } = await orchestrator.createAuthenticatedUser();
+      const event = await orchestrator.createAuditEvent(
+        {},
+        { actor_type: "user", actor_user_id: user.id },
+      );
       const response = await fetch(
         `${webserver.origin}/api/v1/audit_events/${event.id}`,
         { method: "GET", headers: { Cookie: `session_id=${session.token}` } },
@@ -60,8 +64,9 @@ describe("GET /api/v1/audit_events/[id]", () => {
       expect(responseBody).toEqual({
         id: event.id,
         occurred_at: event.occurred_at.toISOString(),
-        actor_user_id: null,
-        actor_type: "system",
+        actor_user_id: user.id,
+        actor_username: user.username,
+        actor_type: "user",
         action: "create",
         entity_type: "collection_items",
         entity_id: event.entity_id,

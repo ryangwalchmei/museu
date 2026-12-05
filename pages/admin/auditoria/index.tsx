@@ -1,3 +1,4 @@
+import AuditEventActor from "components/admin/audit-event-actor";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import AdminLayout from "components/admin/admin-layout";
@@ -277,11 +278,7 @@ export default function AuditPage(props: AdminPageProps) {
                     · {formatAuditDate(event.occurred_at)}
                   </p>
                   <p>
-                    {event.actor_type === "user"
-                      ? `Usuário · ${event.actor_user_id}`
-                      : event.actor_type === "migration"
-                        ? "Migration"
-                        : "Sistema"}
+                    <AuditEventActor event={event} />
                   </p>
                   {event.reason && <p>Justificativa: {event.reason}</p>}
                 </div>

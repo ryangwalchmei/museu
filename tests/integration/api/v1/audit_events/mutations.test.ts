@@ -61,6 +61,7 @@ describe("Audit of authenticated mutations", () => {
           id: expect.any(String),
           occurred_at: expect.any(Date),
           actor_user_id: user.id,
+          actor_username: user.username,
           actor_type: "user",
           action: "create",
           entity_type: "item_identifiers",
