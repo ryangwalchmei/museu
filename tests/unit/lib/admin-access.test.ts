@@ -68,6 +68,26 @@ describe("Administrative read-only access", () => {
     },
   );
 
+  test("item identifiers have independent permissions within the item panel", () => {
+    const features = ["read:collection_items", "read:item_identifiers"];
+    expect(canAccessAdminFeature(features, "read:item_identifiers")).toBe(true);
+    for (const feature of [
+      "create:item_identifiers",
+      "update:item_identifiers",
+      "delete:item_identifiers",
+    ] as const) {
+      expect(canAccessAdminFeature(features, feature)).toBe(false);
+      expect(canAccessAdminFeature([...features, feature], feature)).toBe(true);
+      expect(canAccessAdminFeature([feature], feature)).toBe(false);
+    }
+    expect(canAccessAdminFeature(features, "update:collection_items")).toBe(
+      false,
+    );
+    expect(
+      canAccessAdminFeature(["read:collection_items"], "read:item_identifiers"),
+    ).toBe(false);
+  });
+
   test("user listing requires reading other users and does not allow feature editing", () => {
     const features = ["read:user", "read:user:others"];
     expect(canViewUsers(features)).toBe(true);

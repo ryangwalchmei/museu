@@ -67,11 +67,33 @@ export default function EditCollectionItemPage(props: EditCollectionItemProps) {
             </div>
           </div>
           <div className={styles.formGrid}>
-            <CollectionItemForm
-              key={props.collectionItem.id}
-              item={props.collectionItem}
-              features={props.viewer.features}
-            />
+            <div className={styles.itemEditorSections}>
+              <CollectionItemForm
+                key={props.collectionItem.id}
+                item={props.collectionItem}
+                features={props.viewer.features}
+              />
+              {props.viewer.features.some((feature) =>
+                ["read:item_identifiers", "create:item_identifiers"].includes(
+                  feature,
+                ),
+              ) && (
+                <aside className={styles.identifierPanel}>
+                  <h2>Outros identificadores</h2>
+                  <p>
+                    Códigos antigos e referências externas são gerenciados em
+                    uma área própria do item.
+                  </p>
+                  <p>Salve as alterações deste formulário antes de sair.</p>
+                  <Link
+                    href={`/admin/pecas/${props.collectionItem.id}/identificadores`}
+                    className={styles.secondaryButton}
+                  >
+                    Acessar identificadores
+                  </Link>
+                </aside>
+              )}
+            </div>
             <CollectionItemGuidance />
           </div>
         </>

@@ -2662,3 +2662,82 @@
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
+
+.itemEditorSections {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.identifierPanel {
+  display: grid;
+  gap: 20px;
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--border, #dce2dc);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.identifierPanel .panelHeading {
+  padding: 0;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.identifierForm,
+.identifierFields {
+  display: grid;
+  gap: 16px;
+}
+
+.identifierFields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.identifierActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.identifierList {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.identifierList li {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border, #dce2dc);
+  overflow-wrap: anywhere;
+}
+
+.identifierNotes {
+  white-space: pre-wrap;
+}
+
+.identifierContent {
+  display: grid;
+  gap: 8px;
+}
+
+.identifierHighlighted {
+  border-radius: 8px;
+  background: var(--green-tint);
+  padding: 16px;
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.identifierList li:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
