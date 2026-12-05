@@ -63,6 +63,10 @@ export function canAccessAdmin(features: string[]) {
 }
 
 export type AdminFeature =
+  | "read:item_identifiers"
+  | "create:item_identifiers"
+  | "update:item_identifiers"
+  | "delete:item_identifiers"
   | "read:collection_items"
   | "create:collection_items"
   | "update:collection_items"
@@ -105,6 +109,9 @@ export function canAccessAdminFeature(
   if (!feature) return canAccessAdmin(features);
   if (feature === "read:user:others") return canViewUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
+  if (feature.endsWith(":item_identifiers"))
+    return canViewCollectionItems(features) && features.includes(feature);
+
   if (feature.endsWith(":collection_items"))
     return canViewCollectionItems(features) && features.includes(feature);
 

@@ -1,3 +1,4 @@
+import ItemIdentifiersPanel from "./item-identifiers-panel";
 import Link from "next/link";
 import { useRef } from "react";
 import type { CollectionItemRecord } from "lib/admin/types";
@@ -91,6 +92,12 @@ export default function CollectionItemDetailsDialog({
             </div>
           ))}
         </dl>
+        <ItemIdentifiersPanel
+          key={item.id}
+          itemId={item.id}
+          features={features}
+          summary
+        />
       </div>
       <div className={styles.deleteDialogFooter}>
         {features.includes("update:collection_items") && (
