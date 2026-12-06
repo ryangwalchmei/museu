@@ -30,6 +30,8 @@ describe("DELETE /api/v1/media/[id]", () => {
         `${webserver.origin}/api/v1/media/${randomUUID()}`,
         {
           method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
         },
       );
 
@@ -54,7 +56,11 @@ describe("DELETE /api/v1/media/[id]", () => {
         `${webserver.origin}/api/v1/media/${randomUUID()}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
         },
       );
 
@@ -84,7 +90,11 @@ describe("DELETE /api/v1/media/[id]", () => {
         `${webserver.origin}/api/v1/media/${created.id}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
         },
       );
       // Successful DELETE returns 204 without a JSON body.
@@ -126,7 +136,11 @@ describe("DELETE /api/v1/media/[id]", () => {
         `${webserver.origin}/api/v1/media/${created.id}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
         },
       );
       // Successful DELETE returns 204 without a JSON body.
@@ -165,7 +179,11 @@ describe("DELETE /api/v1/media/[id]", () => {
         `${webserver.origin}/api/v1/media/invalid-id`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
         },
       );
 
@@ -190,7 +208,11 @@ describe("DELETE /api/v1/media/[id]", () => {
         `${webserver.origin}/api/v1/media/${randomUUID()}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
         },
       );
 
@@ -211,13 +233,20 @@ describe("DELETE /api/v1/media/[id]", () => {
         features: ["delete:media"],
       });
       const created = await orchestrator.createMedia({});
-      await media.softDelete(created.id);
+      await media.softDelete(created.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
 
       const response = await fetch(
         `${webserver.origin}/api/v1/media/${created.id}`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${session.token}` },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
         },
       );
 

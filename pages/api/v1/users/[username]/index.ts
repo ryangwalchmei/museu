@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import { ForbiddenError } from "infra/errors";
@@ -78,7 +79,11 @@ async function patchHandler(
     targetUser,
   );
 
-  const updatedUser = await user.update(String(username), valuesFiltered);
+  const updatedUser = await user.update(
+    String(username),
+    valuesFiltered,
+    auditContext(request, response),
+  );
 
   const secureOutputValues = authorization.filterOutput(
     userTryingToPatch,

@@ -235,6 +235,7 @@ export default function LocationsPage(props: AdminPageProps) {
           </div>
         ) : (
           <LocationTable
+            canReadAudit={props.viewer.features.includes("read:audit_events")}
             locations={locations}
             onDelete={
               props.viewer.features.includes("delete:locations")

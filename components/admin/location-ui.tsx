@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { locationTypeLabels } from "lib/admin/locations";
 import { formatCollectionDate } from "lib/admin/client";
@@ -68,11 +69,13 @@ export function LocationTable({
   items,
   locations,
   canEdit = false,
+  canReadAudit = false,
   onDelete,
 }: {
   items: LocationRecord[];
   locations: LocationRecord[];
   canEdit?: boolean;
+  canReadAudit?: boolean;
   onDelete?: (location: LocationRecord) => void;
 }) {
   const byId = new Map(locations.map((location) => [location.id, location]));
@@ -107,6 +110,11 @@ export function LocationTable({
                         : "Localização principal"}
                     </span>
                     <div className={styles.collectionActions}>
+                      <AuditHistoryLink
+                        entity="locations"
+                        id={item.id}
+                        allowed={canReadAudit}
+                      />
                       {canEdit && (
                         <Link
                           href={`/admin/localizacoes/${item.id}/editar`}

@@ -216,6 +216,7 @@ export default function CollectionsPage(props: AdminPageProps) {
           </div>
         ) : (
           <CollectionTable
+            canReadAudit={props.viewer.features.includes("read:audit_events")}
             onDelete={
               props.viewer.features.includes("remove:collections")
                 ? setDeletingCollection

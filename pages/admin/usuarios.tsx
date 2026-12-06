@@ -227,6 +227,7 @@ export default function UsersPage(props: AdminPageProps) {
           </div>
         ) : (
           <UsersTable
+            canReadAudit={props.viewer.features.includes("read:audit_events")}
             users={items}
             onEditFeatures={
               canEditUserFeatures(props.viewer.features)

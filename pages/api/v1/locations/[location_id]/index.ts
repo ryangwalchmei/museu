@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import { NotFoundError } from "infra/errors";
@@ -54,7 +55,11 @@ async function patchHandler(
     request.body,
   );
 
-  const locationUpdated = await location.update(locationId, secureInputValues);
+  const locationUpdated = await location.update(
+    locationId,
+    secureInputValues,
+    auditContext(request, response),
+  );
 
   const secureOutputValues = authorization.filterOutput(
     user,
@@ -72,7 +77,11 @@ async function deleteHandler(
   const user = request.context.user as User;
   const locationId = request.query.location_id as string;
 
-  await location.softDelete(locationId, user.id);
+  await location.softDelete(
+    locationId,
+    user.id,
+    auditContext(request, response),
+  );
 
   return response.status(204).end();
 }

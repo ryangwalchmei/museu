@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import authorization from "models/authorization";
@@ -19,7 +20,10 @@ async function postHandler(req: RequestWithContext, res: NextApiResponse) {
     "create:collections",
     insecureInput,
   );
-  const collectionCreated = await collection.create(secureInput);
+  const collectionCreated = await collection.create(
+    secureInput,
+    auditContext(req, res),
+  );
 
   const secureOutput = authorization.filterOutput(
     userTryingToCreate,

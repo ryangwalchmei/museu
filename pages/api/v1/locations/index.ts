@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import authorization from "models/authorization";
@@ -23,7 +24,10 @@ async function postHandler(
     request.body,
   );
 
-  const locationCreated = await locationModel.create(secureInputValues);
+  const locationCreated = await locationModel.create(
+    secureInputValues,
+    auditContext(request, response),
+  );
 
   const secureOutputValues = authorization.filterOutput(
     user,

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import database from "infra/database";
+import auditEvent from "models/audit-event";
 import authorization from "models/authorization";
 import type { User } from "models/user/types";
 import { ValidationError } from "infra/errors";
@@ -51,17 +52,20 @@ describe("User feature editing", () => {
   ])(
     "persists explicitly supplied features: $features",
     async ({ features, expected }) => {
-      const query = jest
+      jest
         .spyOn(database, "query")
-        .mockResolvedValueOnce({ rows: [record], rowCount: 1 } as never)
-        .mockResolvedValueOnce({
-          rows: [{ ...record, features: expected }],
-          rowCount: 1,
-        } as never);
+        .mockResolvedValue({ rows: [record], rowCount: 1 } as never);
+      const query = jest.spyOn(auditEvent, "runMutation").mockResolvedValue({
+        rows: [{ ...record, features: expected }],
+        rowCount: 1,
+      } as never);
       await expect(
         user.update("equipe", { features } as CreateUserInput),
       ).resolves.toHaveProperty("features", expected);
       expect(query).toHaveBeenLastCalledWith(
+        "users",
+        "update",
+        expect.any(Object),
         expect.objectContaining({
           values: [
             record.id,
@@ -75,15 +79,22 @@ describe("User feature editing", () => {
             expected,
           ],
         }),
+        record.id,
       );
     },
   );
   test("keeps existing permissions when updating profile fields", async () => {
-    const query = jest
+    jest
       .spyOn(database, "query")
+      .mockResolvedValue({ rows: [record], rowCount: 1 } as never);
+    const query = jest
+      .spyOn(auditEvent, "runMutation")
       .mockResolvedValue({ rows: [record], rowCount: 1 } as never);
     await user.update("equipe", { notes: "Updated note" } as CreateUserInput);
     expect(query).toHaveBeenLastCalledWith(
+      "users",
+      "update",
+      expect.any(Object),
       expect.objectContaining({
         values: [
           record.id,
@@ -97,6 +108,7 @@ describe("User feature editing", () => {
           null,
         ],
       }),
+      record.id,
     );
   });
   test("requires dev in addition to user management permissions", () => {

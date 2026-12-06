@@ -1,3 +1,4 @@
+import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -65,6 +66,11 @@ export default function EditCollectionItemPage(props: EditCollectionItemProps) {
                 Atualize a identificação, a catalogação e a publicação do item.
               </p>
             </div>
+            <AuditHistoryLink
+              entity="collection_items"
+              id={props.collectionItem.id}
+              allowed={props.viewer.features.includes("read:audit_events")}
+            />
           </div>
           <div className={styles.formGrid}>
             <div className={styles.itemEditorSections}>

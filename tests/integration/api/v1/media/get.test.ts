@@ -82,7 +82,10 @@ describe("GET /api/v1/media", () => {
         original_filename: `${marker}-deleted.png`,
         publication_allowed: true,
       });
-      await media.softDelete(deleted.id);
+      await media.softDelete(deleted.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
 
       const response = await fetch(
         `${webserver.origin}/api/v1/media?search=${marker}`,
@@ -180,7 +183,10 @@ describe("GET /api/v1/media", () => {
         original_filename: `${marker}-deleted.png`,
         publication_allowed: true,
       });
-      await media.softDelete(deleted.id);
+      await media.softDelete(deleted.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
 
       const response = await fetch(
         `${webserver.origin}/api/v1/media?search=${marker}`,

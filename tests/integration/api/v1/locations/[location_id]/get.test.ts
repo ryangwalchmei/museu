@@ -124,7 +124,10 @@ describe("GET /api/v1/locations/:location_id", () => {
         features: ["read:locations"],
       });
       const item = await orchestrator.createALocation();
-      await location.softDelete(item.id, user.id);
+      await location.softDelete(item.id, user.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
       const response = await fetch(
         `${webserver.origin}/api/v1/locations/${item.id}`,
         {

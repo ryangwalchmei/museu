@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { ConflictError, NotFoundError, ValidationError } from "infra/errors";
 
@@ -36,11 +37,18 @@ export interface CategoryTree extends Category {
 
 export type UpdateCategoryInput = Partial<CreateCategoryInput>;
 
-async function create(categoryInputValues: CreateCategoryInput) {
+async function create(
+  categoryInputValues: CreateCategoryInput,
+  context: AuditContext = { actor_type: "system" },
+) {
   await validateCategory(categoryInputValues);
 
-  const category = await database.query<Category>({
-    text: `
+  const category = await auditEvent.runMutation<Category>(
+    "categories",
+    "create",
+    context,
+    {
+      text: `
       INSERT INTO
         categories (
           parent_id,
@@ -55,14 +63,15 @@ async function create(categoryInputValues: CreateCategoryInput) {
         *
       ;
     `,
-    values: [
-      categoryInputValues.parent_id ?? null,
-      categoryInputValues.code.trim().toUpperCase(),
-      categoryInputValues.name.trim(),
-      categoryInputValues.description?.trim() ?? null,
-      categoryInputValues.is_active ?? true,
-    ],
-  });
+      values: [
+        categoryInputValues.parent_id ?? null,
+        categoryInputValues.code.trim().toUpperCase(),
+        categoryInputValues.name.trim(),
+        categoryInputValues.description?.trim() ?? null,
+        categoryInputValues.is_active ?? true,
+      ],
+    },
+  );
 
   return category.rows[0];
 
@@ -354,6 +363,7 @@ async function findTree(
 async function update(
   categoryId: string,
   categoryInputValues: UpdateCategoryInput,
+  context: AuditContext = { actor_type: "system" },
 ): Promise<Category> {
   if (typeof categoryId !== "string" || !isValidUUID(categoryId)) {
     throw new ValidationError({
@@ -403,8 +413,12 @@ async function update(
 
   fields.push("updated_at = now()");
 
-  const categoryUpdated = await database.query<Category>({
-    text: `
+  const categoryUpdated = await auditEvent.runMutation<Category>(
+    "categories",
+    "update",
+    context,
+    {
+      text: `
       UPDATE
         categories
       SET
@@ -416,8 +430,10 @@ async function update(
         *
       ;
     `,
-    values,
-  });
+      values,
+    },
+    categoryId,
+  );
 
   if (!categoryUpdated.rows[0]) {
     throw new NotFoundError({
@@ -654,6 +670,7 @@ async function hasCircularHierarchy(
 async function softDelete(
   categoryId: string,
   userId: string,
+  context: AuditContext = { actor_type: "system" },
 ): Promise<Category> {
   if (typeof categoryId !== "string" || !isValidUUID(categoryId)) {
     throw new ValidationError({
@@ -673,8 +690,12 @@ async function softDelete(
 
   await validateCategoryDependencies(categoryId);
 
-  const categoryDeleted = await database.query<Category>({
-    text: `
+  const categoryDeleted = await auditEvent.runMutation<Category>(
+    "categories",
+    "soft_delete",
+    context,
+    {
+      text: `
       UPDATE
         categories
       SET
@@ -689,8 +710,10 @@ async function softDelete(
         *
       ;
     `,
-    values: [categoryId, userId],
-  });
+      values: [categoryId, userId],
+    },
+    categoryId,
+  );
 
   if (!categoryDeleted.rows[0]) {
     throw new NotFoundError({

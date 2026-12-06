@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import database from "infra/database";
+import auditEvent from "models/audit-event";
 import { NotFoundError } from "infra/errors";
 import collection from "models/core/collection";
 import type { User } from "models/user/types";
@@ -20,7 +21,7 @@ describe("Collection removal", () => {
   });
   test("returns not found when missing or already removed", async () => {
     jest
-      .spyOn(database, "query")
+      .spyOn(auditEvent, "runMutation")
       .mockResolvedValue({ rows: [], rowCount: 0 } as never);
     await expect(collection.softDelete(id, actor)).rejects.toBeInstanceOf(
       NotFoundError,
@@ -35,11 +36,15 @@ describe("Collection removal", () => {
       deleted_at: new Date(),
     };
     const query = jest
-      .spyOn(database, "query")
+      .spyOn(auditEvent, "runMutation")
       .mockResolvedValue({ rows: [removed], rowCount: 1 } as never);
     await expect(collection.softDelete(id, actor)).resolves.toEqual(removed);
     expect(query).toHaveBeenCalledWith(
+      "collections",
+      "soft_delete",
+      expect.any(Object),
       expect.objectContaining({ values: [id, actor.id] }),
+      id,
     );
   });
 });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import database from "infra/database";
+import auditEvent from "models/audit-event";
 import { NotFoundError, ValidationError } from "infra/errors";
 import collection, { type CreateCollectionInput } from "models/core/collection";
 
@@ -35,33 +36,44 @@ describe("Collection updates", () => {
   test("trims supplied text, preserves omitted fields and accepts false", async () => {
     const record = { id, name: "Memórias", is_active: false };
     const query = jest
-      .spyOn(database, "query")
+      .spyOn(auditEvent, "runMutation")
       .mockResolvedValue({ rows: [record], rowCount: 1 } as never);
     await expect(
       collection.update(id, { name: "  Memórias  ", is_active: false }),
     ).resolves.toEqual(record);
     expect(query).toHaveBeenCalledWith(
+      "collections",
+      "update",
+      expect.any(Object),
       expect.objectContaining({ values: [id, "Memórias", undefined, false] }),
+      id,
     );
     await collection.update(id, { description: "  História local  " });
     expect(query).toHaveBeenLastCalledWith(
+      "collections",
+      "update",
+      expect.any(Object),
       expect.objectContaining({
         values: [id, undefined, "História local", undefined],
       }),
+      id,
     );
   });
 
   test("returns not found for missing or removed collections", async () => {
     const query = jest
-      .spyOn(database, "query")
+      .spyOn(auditEvent, "runMutation")
       .mockResolvedValue({ rows: [], rowCount: 0 } as never);
     await expect(
       collection.update(id, { name: "Memórias" }),
     ).rejects.toBeInstanceOf(NotFoundError);
+    jest
+      .spyOn(database, "query")
+      .mockResolvedValue({ rows: [], rowCount: 0 } as never);
     await expect(collection.findOneById(id)).rejects.toBeInstanceOf(
       NotFoundError,
     );
-    for (const [config] of query.mock.calls) {
+    for (const [, , , config] of query.mock.calls) {
       expect(typeof config === "string" ? config : config.text).toContain(
         "deleted_at IS NULL",
       );

@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import type { RequestWithContext } from "infra/controller/types";
 import { ForbiddenError, NotFoundError } from "infra/errors";
@@ -57,7 +58,11 @@ async function patchHandler(
     request.body,
   );
 
-  const updatedMedia = await media.update(mediaId, secureInputValues);
+  const updatedMedia = await media.update(
+    mediaId,
+    secureInputValues,
+    auditContext(request, response),
+  );
 
   const secureOutputValues = authorization.filterOutput(
     user,
@@ -73,7 +78,7 @@ async function deleteHandler(
   response: NextApiResponse,
 ) {
   const mediaId = request.query.id as string;
-  await media.softDelete(mediaId);
+  await media.softDelete(mediaId, auditContext(request, response));
 
   return response.status(204).end();
 }

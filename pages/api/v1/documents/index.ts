@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import type { RequestWithContext } from "infra/controller/types";
 import { ForbiddenError, ValidationError } from "infra/errors";
@@ -76,7 +77,10 @@ async function postHandler(
       "create:documents",
       input,
     );
-    const created = await document.create(secureInputValues);
+    const created = await document.create(
+      secureInputValues,
+      auditContext(request, response),
+    );
     return response
       .status(201)
       .json(authorization.filterOutput(user, "create:documents", created));
@@ -106,8 +110,15 @@ async function postHandler(
     );
 
     const newDocument = file
-      ? await documentService.create(file, secureInputValues)
-      : await document.create(secureInputValues);
+      ? await documentService.create(
+          file,
+          secureInputValues,
+          auditContext(request, response),
+        )
+      : await document.create(
+          secureInputValues,
+          auditContext(request, response),
+        );
 
     const secureOutputValues = authorization.filterOutput(
       user,

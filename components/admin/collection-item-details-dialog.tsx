@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import ItemIdentifiersPanel from "./item-identifiers-panel";
 import Link from "next/link";
 import { useRef } from "react";
@@ -84,6 +85,11 @@ export default function CollectionItemDetailsDialog({
       <div className={styles.deleteDialogBody}>
         <h2 id="item-details-title">{item.title}</h2>
         <CollectionItemStatus item={item} />
+        <AuditHistoryLink
+          entity="collection_items"
+          id={item.id}
+          allowed={features.includes("read:audit_events")}
+        />
         <dl className={styles.itemDetails}>
           {fields.map(([label, value]) => (
             <div key={label}>

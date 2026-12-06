@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import type { RequestWithContext } from "infra/controller/types";
 import { ForbiddenError } from "infra/errors";
@@ -76,7 +77,11 @@ async function postHandler(
       inputValues,
     );
 
-    const newMedia = await mediaService.create(file, secureInputValues);
+    const newMedia = await mediaService.create(
+      file,
+      secureInputValues,
+      auditContext(request, response),
+    );
 
     const secureOutputValues = authorization.filterOutput(
       user,

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import database from "infra/database";
+import auditEvent from "models/audit-event";
 import { NotFoundError } from "infra/errors";
 import document from "models/core/document";
 
@@ -17,7 +18,7 @@ afterEach(async () => jest.restoreAllMocks());
 
 describe("Document not found", () => {
   test("Reject deletion when no active document was updated", async () => {
-    jest.spyOn(database, "query").mockResolvedValue(emptyResult);
+    jest.spyOn(auditEvent, "runMutation").mockResolvedValue(emptyResult);
 
     await expect(document.softDelete(id, userId)).rejects.toEqual(
       new NotFoundError({
@@ -28,15 +29,13 @@ describe("Document not found", () => {
   });
 
   test("Reject update when the document was deleted after lookup", async () => {
-    jest
-      .spyOn(database, "query")
-      .mockResolvedValueOnce({
-        ...emptyResult,
-        command: "SELECT",
-        rowCount: 1,
-        rows: [{ id, storage_key: null }],
-      })
-      .mockResolvedValueOnce(emptyResult);
+    jest.spyOn(database, "query").mockResolvedValueOnce({
+      ...emptyResult,
+      command: "SELECT",
+      rowCount: 1,
+      rows: [{ id, storage_key: null }],
+    });
+    jest.spyOn(auditEvent, "runMutation").mockResolvedValue(emptyResult);
 
     await expect(document.update(id, { title: "Novo título" })).rejects.toEqual(
       new NotFoundError({

@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import authorization from "models/authorization";
@@ -31,6 +32,7 @@ async function patchHandler(
   const collectionUpdated = await collection.update(
     targetCollectionId,
     secureInput,
+    auditContext(request, response),
   );
 
   const secureOutputValues = authorization.filterOutput(
@@ -69,6 +71,7 @@ async function deleteHandler(
   const removedCollection = await collection.softDelete(
     targetCollectionId,
     userTryingToDelete,
+    auditContext(request, response),
   );
 
   const secureOutputValues = authorization.filterOutput(

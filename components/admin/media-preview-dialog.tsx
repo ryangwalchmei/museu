@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 /* eslint-disable @next/next/no-img-element -- Keep signed media URLs out of the image optimizer. */
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
@@ -16,8 +17,10 @@ import styles from "styles/admin.module.css";
 export default function MediaPreviewDialog({
   item,
   onClose,
+  canReadAudit = false,
 }: {
   item: MediaRecord;
+  canReadAudit?: boolean;
   onClose: () => void;
 }) {
   const { replace } = useRouter();
@@ -194,6 +197,7 @@ export default function MediaPreviewDialog({
         )}
       </div>
       <div className={styles.featuresDialogFooter}>
+        <AuditHistoryLink entity="media" id={item.id} allowed={canReadAudit} />
         {url && (
           <a
             href={url}

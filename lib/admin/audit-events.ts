@@ -21,11 +21,49 @@ export const auditActionLabels: Record<string, string> = {
 
 export const auditEntityLabels: Record<string, string> = {
   collection_items: "Itens do acervo",
+  collections: "Coleções",
+  categories: "Categorias",
+  materials: "Materiais",
+  agents: "Agentes",
+  locations: "Localizações",
+  documents: "Documentos",
+  media: "Mídias",
+  users: "Permissões de usuários",
   item_identifiers: "Identificadores",
 };
 
 export const auditFieldLabels: Record<string, string> = {
   id: "Identificador",
+  name: "Nome",
+  username: "Username",
+  features: "Permissões",
+  code: "Código",
+  parent_id: "Registro superior",
+  description: "Descrição",
+  reference_uri: "Referência",
+  agent_type: "Tipo de agente",
+  alternative_names: "Nomes alternativos",
+  start_year: "Ano inicial",
+  end_year: "Ano final",
+  location_type: "Tipo de localização",
+  document_type: "Tipo de documento",
+  reference_number: "Número de referência",
+  document_date: "Data do documento",
+  author_agent_id: "Autor",
+  physical_location_id: "Localização física",
+  access_level: "Acesso",
+  original_filename: "Nome do arquivo",
+  media_type: "Tipo de mídia",
+  mime_type: "Formato",
+  size_bytes: "Tamanho em bytes",
+  width_px: "Largura",
+  height_px: "Altura",
+  duration_seconds: "Duração",
+  creator_agent_id: "Criador",
+  captured_at: "Capturado em",
+  credit_line: "Créditos",
+  rights_statement: "Direitos",
+  publication_allowed: "Publicação permitida",
   record_code: "Código de registro",
   title: "Título",
   collection_id: "Coleção",
@@ -80,12 +118,19 @@ export function formatAuditValue(field: string, value: unknown): string {
   };
   if (field.endsWith("_status") && typeof value === "string")
     return statuses[value] ?? value;
+  if (Array.isArray(value)) return value.length ? value.join(", ") : "Nenhuma";
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
 export function auditSubject(event: AuditEventRecord) {
   const data = event.after_data ?? event.before_data;
   return String(
-    data?.title ?? data?.value ?? data?.record_code ?? event.entity_id,
+    data?.title ??
+      data?.name ??
+      data?.username ??
+      data?.original_filename ??
+      data?.value ??
+      data?.record_code ??
+      event.entity_id,
   );
 }

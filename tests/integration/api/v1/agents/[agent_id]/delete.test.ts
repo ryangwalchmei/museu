@@ -19,6 +19,7 @@ describe("DELETE /api/v1/agents/:agent_id", () => {
         `${webserver.origin}/api/v1/agents/${agentCreated.id}`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
             "Content-Type": "application/json",
           },
@@ -43,6 +44,7 @@ describe("DELETE /api/v1/agents/:agent_id", () => {
         `${webserver.origin}/api/v1/agents/${agentCreated.id}`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
@@ -72,6 +74,7 @@ describe("DELETE /api/v1/agents/:agent_id", () => {
         `${webserver.origin}/api/v1/agents/${agentCreated.id}`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
@@ -116,6 +119,7 @@ describe("DELETE /api/v1/agents/:agent_id", () => {
         `${webserver.origin}/api/v1/agents/${agentCreated.id}`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
@@ -157,6 +161,7 @@ describe("DELETE /api/v1/agents/:agent_id", () => {
         `${webserver.origin}/api/v1/agents/${randomUUID()}`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
@@ -181,6 +186,7 @@ describe("DELETE /api/v1/agents/:agent_id", () => {
         `${webserver.origin}/api/v1/agents/INVALID-ID`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
@@ -206,6 +212,7 @@ describe("DELETE /api/v1/agents/:agent_id", () => {
         `${webserver.origin}/api/v1/agents/${agentCreated.id}`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
@@ -229,6 +236,7 @@ describe("DELETE /api/v1/agents/:agent_id", () => {
         `${webserver.origin}/api/v1/agents/${agentCreated.id}`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,

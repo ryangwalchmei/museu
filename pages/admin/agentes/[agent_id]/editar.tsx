@@ -1,3 +1,4 @@
+import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -71,6 +72,11 @@ export default function EditAgentPage(props: EditAgentProps) {
                 Atualize as informações que descrevem este agente no acervo.
               </p>
             </div>
+            <AuditHistoryLink
+              entity="agents"
+              id={props.agent.id}
+              allowed={props.viewer.features.includes("read:audit_events")}
+            />
           </div>
           <div className={styles.formGrid}>
             <AgentForm key={props.agent.id} agent={props.agent} />

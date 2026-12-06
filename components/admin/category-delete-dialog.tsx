@@ -22,11 +22,17 @@ export default function CategoryDeleteDialog({
   const errorRef = useRef<HTMLParagraphElement>(null);
   const lock = useRef(false);
   const [deleting, setDeleting] = useState(false);
+  const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [needsRefresh, setNeedsRefresh] = useState(false);
 
   async function remove() {
     if (lock.current || needsRefresh) return;
+    if (!reason.trim()) {
+      setError("Informe a justificativa da exclusão.");
+      requestAnimationFrame(() => errorRef.current?.focus());
+      return;
+    }
     lock.current = true;
     setDeleting(true);
     setError("");
@@ -38,6 +44,8 @@ export default function CategoryDeleteDialog({
         `/api/v1/categories/${encodeURIComponent(category.id)}`,
         {
           method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reason.trim() }),
           credentials: "same-origin",
           signal: AbortSignal.timeout(20000),
         },
@@ -132,6 +140,19 @@ export default function CategoryDeleteDialog({
         <p id="delete-category-restore" className={styles.deleteRestore}>
           Não há opção de restaurar categorias pelo painel atualmente.
         </p>
+        <div className={styles.field}>
+          <label htmlFor="category-delete-reason">
+            Justificativa da exclusão *
+          </label>
+          <textarea
+            id="category-delete-reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            disabled={deleting}
+            rows={3}
+            required
+          />
+        </div>
         {error && (
           <p
             ref={errorRef}

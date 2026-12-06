@@ -255,6 +255,7 @@ export default function AdminOverview(props: AdminPageProps) {
     <AdminLayout {...props} title="Visão geral" section="overview">
       {selected?.kind === "collection" && showCollections && (
         <CollectionDetailsDialog
+          canReadAudit={props.viewer.features.includes("read:audit_events")}
           item={selected.item}
           onClose={() => setSelected(null)}
         />

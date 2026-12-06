@@ -52,12 +52,15 @@ describe("Location integrity", () => {
     const parent = await orchestrator.createALocation();
     await orchestrator.createALocation({ parent_id: parent.id });
 
-    await expect(location.softDelete(parent.id, user.id)).rejects.toMatchObject(
-      {
-        name: "ConflictError",
-        message: "A localização possui sublocais ativos.",
-      },
-    );
+    await expect(
+      location.softDelete(parent.id, user.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      }),
+    ).rejects.toMatchObject({
+      name: "ConflictError",
+      message: "A localização possui sublocais ativos.",
+    });
     expect((await location.findOneById(parent.id))?.deleted_at).toBeNull();
   });
 
@@ -68,11 +71,14 @@ describe("Location integrity", () => {
     await orchestrator.createALocation({ parent_id: child.id });
     await location.update(child.id, { is_active: false });
 
-    await expect(location.softDelete(parent.id, user.id)).rejects.toMatchObject(
-      {
-        name: "ConflictError",
-      },
-    );
+    await expect(
+      location.softDelete(parent.id, user.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      }),
+    ).rejects.toMatchObject({
+      name: "ConflictError",
+    });
   });
 
   test("Allow deletion with inactive children and preserve records and references", async () => {
@@ -83,7 +89,10 @@ describe("Location integrity", () => {
       is_active: false,
     });
 
-    await location.softDelete(parent.id, user.id);
+    await location.softDelete(parent.id, user.id, {
+      actor_type: "system",
+      reason: "Exclusão de teste",
+    });
 
     const result = await database.query({
       text: "SELECT * FROM locations WHERE id = $1",
@@ -103,9 +112,15 @@ describe("Location integrity", () => {
     const { user } = await orchestrator.createAuthenticatedUser();
     const parent = await orchestrator.createALocation();
     const child = await orchestrator.createALocation({ parent_id: parent.id });
-    await location.softDelete(child.id, user.id);
+    await location.softDelete(child.id, user.id, {
+      actor_type: "system",
+      reason: "Exclusão de teste",
+    });
     await expect(
-      location.softDelete(parent.id, user.id),
+      location.softDelete(parent.id, user.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      }),
     ).resolves.toMatchObject({
       id: parent.id,
       deleted_by: user.id,

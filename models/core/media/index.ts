@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
 
@@ -234,7 +235,10 @@ async function validateStorageKey(storageKey: string) {
   }
 }
 
-async function create(mediaInput: CreateMediaInput) {
+async function create(
+  mediaInput: CreateMediaInput,
+  context: AuditContext = { actor_type: "system" },
+) {
   if (
     !mediaInput ||
     typeof mediaInput !== "object" ||
@@ -327,8 +331,12 @@ async function create(mediaInput: CreateMediaInput) {
   await validateCreatorAgent(mediaInput.creator_agent_id);
 
   try {
-    const result = await database.query<Media>({
-      text: `
+    const result = await auditEvent.runMutation<Media>(
+      "media",
+      "create",
+      context,
+      {
+        text: `
         INSERT INTO media (
           storage_key,
           original_filename,
@@ -353,24 +361,25 @@ async function create(mediaInput: CreateMediaInput) {
         )
         RETURNING *;
       `,
-      values: [
-        mediaInput.storage_key,
-        mediaInput.original_filename.trim(),
-        mediaInput.media_type,
-        mediaInput.mime_type,
-        mediaInput.size_bytes,
-        mediaInput.checksum_sha256.toLowerCase(),
-        mediaInput.width_px ?? null,
-        mediaInput.height_px ?? null,
-        mediaInput.duration_seconds ?? null,
-        mediaInput.creator_agent_id ?? null,
-        mediaInput.captured_at ?? null,
-        creditLine ?? null,
-        rightsStatement ?? null,
-        licenseUri ?? null,
-        publicationAllowed ?? false,
-      ],
-    });
+        values: [
+          mediaInput.storage_key,
+          mediaInput.original_filename.trim(),
+          mediaInput.media_type,
+          mediaInput.mime_type,
+          mediaInput.size_bytes,
+          mediaInput.checksum_sha256.toLowerCase(),
+          mediaInput.width_px ?? null,
+          mediaInput.height_px ?? null,
+          mediaInput.duration_seconds ?? null,
+          mediaInput.creator_agent_id ?? null,
+          mediaInput.captured_at ?? null,
+          creditLine ?? null,
+          rightsStatement ?? null,
+          licenseUri ?? null,
+          publicationAllowed ?? false,
+        ],
+      },
+    );
 
     return result.rows[0];
   } catch (error) {
@@ -507,7 +516,11 @@ async function listAll(options: FindAllMediaOptions = {}) {
   return result.rows;
 }
 
-async function update(mediaId: string, mediaInput: UpdateMediaInput) {
+async function update(
+  mediaId: string,
+  mediaInput: UpdateMediaInput,
+  context: AuditContext = { actor_type: "system" },
+) {
   if (
     !mediaInput ||
     typeof mediaInput !== "object" ||
@@ -549,8 +562,12 @@ async function update(mediaId: string, mediaInput: UpdateMediaInput) {
     await validateCreatorAgent(mediaInput.creator_agent_id);
   }
 
-  const result = await database.query<Media>({
-    text: `
+  const result = await auditEvent.runMutation<Media>(
+    "media",
+    "update",
+    context,
+    {
+      text: `
       UPDATE media
       SET
         original_filename = $2,
@@ -565,32 +582,34 @@ async function update(mediaId: string, mediaInput: UpdateMediaInput) {
         AND deleted_at IS NULL
       RETURNING *;
     `,
-    values: [
-      mediaId,
+      values: [
+        mediaId,
 
-      mediaInput.original_filename !== undefined
-        ? mediaInput.original_filename.trim()
-        : currentMedia.original_filename,
+        mediaInput.original_filename !== undefined
+          ? mediaInput.original_filename.trim()
+          : currentMedia.original_filename,
 
-      mediaInput.creator_agent_id !== undefined
-        ? mediaInput.creator_agent_id
-        : currentMedia.creator_agent_id,
+        mediaInput.creator_agent_id !== undefined
+          ? mediaInput.creator_agent_id
+          : currentMedia.creator_agent_id,
 
-      mediaInput.captured_at !== undefined
-        ? mediaInput.captured_at
-        : currentMedia.captured_at,
+        mediaInput.captured_at !== undefined
+          ? mediaInput.captured_at
+          : currentMedia.captured_at,
 
-      creditLine !== undefined ? creditLine : currentMedia.credit_line,
+        creditLine !== undefined ? creditLine : currentMedia.credit_line,
 
-      rightsStatement !== undefined
-        ? rightsStatement
-        : currentMedia.rights_statement,
+        rightsStatement !== undefined
+          ? rightsStatement
+          : currentMedia.rights_statement,
 
-      licenseUri !== undefined ? licenseUri : currentMedia.license_uri,
+        licenseUri !== undefined ? licenseUri : currentMedia.license_uri,
 
-      publicationAllowed ?? currentMedia.publication_allowed,
-    ],
-  });
+        publicationAllowed ?? currentMedia.publication_allowed,
+      ],
+    },
+    mediaId,
+  );
 
   if (!result.rows.length) {
     throw mediaNotFound();
@@ -599,11 +618,18 @@ async function update(mediaId: string, mediaInput: UpdateMediaInput) {
   return result.rows[0];
 }
 
-async function softDelete(mediaId: string) {
+async function softDelete(
+  mediaId: string,
+  context: AuditContext = { actor_type: "system" },
+) {
   validateUuid(mediaId, "ID da mídia inválido.");
 
-  const result = await database.query<Media>({
-    text: `
+  const result = await auditEvent.runMutation<Media>(
+    "media",
+    "soft_delete",
+    context,
+    {
+      text: `
       UPDATE media
       SET
         publication_allowed = false,
@@ -613,8 +639,10 @@ async function softDelete(mediaId: string) {
         AND deleted_at IS NULL
       RETURNING *;
     `,
-    values: [mediaId],
-  });
+      values: [mediaId],
+    },
+    mediaId,
+  );
 
   if (!result.rows.length) {
     throw mediaNotFound();

@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
@@ -467,6 +468,11 @@ export default function ItemIdentifiersPanel({
                   <p className={styles.identifierNotes}>{record.notes}</p>
                 )}
               </div>
+              <AuditHistoryLink
+                entity="item_identifiers"
+                id={record.id}
+                allowed={features.includes("read:audit_events")}
+              />
               {deleting === record.id ? (
                 <div>
                   <p>

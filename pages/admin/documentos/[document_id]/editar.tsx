@@ -1,3 +1,4 @@
+import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -63,6 +64,11 @@ export default function EditDocumentPage(props: EditDocumentProps) {
                 Atualize a identificação, a autoria e as condições de acesso.
               </p>
             </div>
+            <AuditHistoryLink
+              entity="documents"
+              id={props.document.id}
+              allowed={props.viewer.features.includes("read:audit_events")}
+            />
           </div>
           <div className={styles.formGrid}>
             <DocumentForm

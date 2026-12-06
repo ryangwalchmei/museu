@@ -17,7 +17,11 @@ async function deleteLocationRequest(
 ) {
   return fetch(`${webserver.origin}/api/v1/locations/${locationId}`, {
     method: "DELETE",
-    headers: { ...(sessionToken && { Cookie: `session_id=${sessionToken}` }) },
+    body: JSON.stringify({ reason: "Exclusão de teste" }),
+    headers: {
+      "Content-Type": "application/json",
+      ...(sessionToken && { Cookie: `session_id=${sessionToken}` }),
+    },
   });
 }
 

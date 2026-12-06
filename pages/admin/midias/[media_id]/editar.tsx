@@ -1,3 +1,4 @@
+import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -64,6 +65,11 @@ export default function EditMediaPage(props: EditMediaProps) {
                 publicação.
               </p>
             </div>
+            <AuditHistoryLink
+              entity="media"
+              id={props.media.id}
+              allowed={props.viewer.features.includes("read:audit_events")}
+            />
           </div>
           <div className={styles.formGrid}>
             <MediaForm

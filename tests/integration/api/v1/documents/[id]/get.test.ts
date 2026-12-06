@@ -267,7 +267,10 @@ describe("GET /api/v1/documents/[id]", () => {
       const { user } = await orchestrator.createAuthenticatedUser({
         features: ["delete:documents"],
       });
-      await document.softDelete(existing.id, user.id);
+      await document.softDelete(existing.id, user.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
       const response = await fetch(
         `${webserver.origin}/api/v1/documents/${existing.id}`,
         { method: "GET", headers: { Cookie: `session_id=${session.token}` } },

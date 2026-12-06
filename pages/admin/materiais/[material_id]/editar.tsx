@@ -1,3 +1,4 @@
+import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -69,6 +70,11 @@ export default function EditMaterialPage(props: EditMaterialProps) {
                 Atualize as informações que descrevem este material no acervo.
               </p>
             </div>
+            <AuditHistoryLink
+              entity="materials"
+              id={props.material.id}
+              allowed={props.viewer.features.includes("read:audit_events")}
+            />
           </div>
           <div className={styles.formGrid}>
             <MaterialForm key={props.material.id} material={props.material} />
