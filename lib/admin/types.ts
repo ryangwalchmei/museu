@@ -48,8 +48,13 @@ export function canViewCategories(features: string[]) {
   return features.includes("read:categories");
 }
 
+export function canViewEntryRecords(features: string[]) {
+  return features.includes("read:entry_records");
+}
+
 export function canAccessAdmin(features: string[]) {
   return (
+    canViewEntryRecords(features) ||
     canViewCollections(features) ||
     canViewCategories(features) ||
     canViewLocations(features) ||
@@ -64,6 +69,11 @@ export function canAccessAdmin(features: string[]) {
 }
 
 export type AdminFeature =
+  | "read:entry_records"
+  | "create:entry_records"
+  | "update:entry_records"
+  | "receive:entry_records"
+  | "cancel:entry_records"
   | "read:audit_events"
   | "read:item_identifiers"
   | "create:item_identifiers"
@@ -117,6 +127,9 @@ export function canAccessAdminFeature(
 
   if (feature.endsWith(":collection_items"))
     return canViewCollectionItems(features) && features.includes(feature);
+
+  if (feature.endsWith(":entry_records"))
+    return canViewEntryRecords(features) && features.includes(feature);
 
   if (feature.endsWith(":documents"))
     return canViewDocuments(features) && features.includes(feature);

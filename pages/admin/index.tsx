@@ -147,6 +147,15 @@ export default function AdminOverview(props: AdminPageProps) {
   ].filter((item) => item.visible);
   const actions = [
     {
+      visible:
+        props.allowed &&
+        features.includes("read:entry_records") &&
+        features.includes("create:entry_records"),
+      label: "Registrar entrada",
+      href: "/admin/entradas/nova",
+      icon: "documents" as const,
+    },
+    {
       visible: showItems && features.includes("create:collection_items"),
       label: "Cadastrar item",
       href: "/admin/pecas/novo",
@@ -172,6 +181,11 @@ export default function AdminOverview(props: AdminPageProps) {
     },
   ].filter((item) => item.visible);
   const otherModules = [
+    {
+      visible: features.includes("read:entry_records"),
+      label: "Entradas",
+      href: "/admin/entradas",
+    },
     {
       visible: canViewCategories(features),
       label: "Categorias",

@@ -11,11 +11,13 @@ import {
   canViewMaterials,
   canViewMedia,
   canViewDocuments,
+  canViewEntryRecords,
   canViewUsers,
   type AdminFeature,
 } from "lib/admin/types";
 
 const modules = [
+  { resource: "entry_records", remove: "cancel", canView: canViewEntryRecords },
   {
     resource: "collection_items",
     remove: "delete",
@@ -99,4 +101,25 @@ describe("Administrative read-only access", () => {
     expect(canAccessAdmin(["read:user:others"])).toBe(false);
     expect(canAccessAdmin([])).toBe(false);
   });
+});
+
+test("Entry receipt requires its own permission and panel read access", () => {
+  expect(
+    canAccessAdminFeature(["read:entry_records"], "receive:entry_records"),
+  ).toBe(false);
+  expect(
+    canAccessAdminFeature(
+      ["read:entry_records", "update:entry_records"],
+      "receive:entry_records",
+    ),
+  ).toBe(false);
+  expect(
+    canAccessAdminFeature(["receive:entry_records"], "receive:entry_records"),
+  ).toBe(false);
+  expect(
+    canAccessAdminFeature(
+      ["read:entry_records", "receive:entry_records"],
+      "receive:entry_records",
+    ),
+  ).toBe(true);
 });
