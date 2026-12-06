@@ -68,6 +68,12 @@ const availableFeatures = new Set([
 
   "read:audit_events",
 
+  "create:entry_records",
+  "read:entry_records",
+  "update:entry_records",
+  "receive:entry_records",
+  "cancel:entry_records",
+
   "create:item_identifiers",
   "read:item_identifiers",
   "update:item_identifiers",
