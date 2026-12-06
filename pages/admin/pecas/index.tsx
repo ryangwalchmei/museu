@@ -282,6 +282,7 @@ export default function CollectionItemsPage(props: AdminPageProps) {
           </div>
         ) : (
           <CollectionItemList
+            canReadAudit={props.viewer.features.includes("read:audit_events")}
             view={view}
             onView={setSelected}
             onDelete={

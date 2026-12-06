@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import { useRef } from "react";
 import type { CollectionRecord } from "lib/admin/types";
 import { formatCollectionDate } from "lib/admin/client";
@@ -8,8 +9,10 @@ import styles from "styles/admin.module.css";
 export default function CollectionDetailsDialog({
   item,
   onClose,
+  canReadAudit = false,
 }: {
   item: CollectionRecord;
+  canReadAudit?: boolean;
   onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -36,6 +39,11 @@ export default function CollectionDetailsDialog({
         </button>
       </div>
       <div className={styles.documentDetails}>
+        <AuditHistoryLink
+          entity="collections"
+          id={item.id}
+          allowed={canReadAudit}
+        />
         <dl>
           <dt>Situação</dt>
           <dd>{item.is_active ? "Ativa" : "Inativa"}</dd>

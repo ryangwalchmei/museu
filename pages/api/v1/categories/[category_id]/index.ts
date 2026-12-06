@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import { ForbiddenError } from "infra/errors";
@@ -34,7 +35,11 @@ async function patchHandler(
     insecureInputValues,
   );
 
-  const categoryUpdated = await category.update(categoryId, secureInputValues);
+  const categoryUpdated = await category.update(
+    categoryId,
+    secureInputValues,
+    auditContext(request, response),
+  );
 
   const secureOutputValues = authorization.filterOutput(
     user,
@@ -52,7 +57,11 @@ async function deleteHandler(
   const user = request.context.user as User;
   const categoryId = request.query.category_id as string;
 
-  const deletedCategory = await category.softDelete(categoryId, user.id!);
+  const deletedCategory = await category.softDelete(
+    categoryId,
+    user.id!,
+    auditContext(request, response),
+  );
 
   return response.status(204).json(deletedCategory);
 }

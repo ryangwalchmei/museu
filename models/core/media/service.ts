@@ -1,3 +1,4 @@
+import type { AuditContext } from "models/audit-event";
 import type { File } from "formidable";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -23,7 +24,11 @@ type CreateMediaMetadata = Pick<
   | "publication_allowed"
 >;
 
-async function create(file: File, metadata: CreateMediaMetadata = {}) {
+async function create(
+  file: File,
+  metadata: CreateMediaMetadata = {},
+  context?: AuditContext,
+) {
   if (!file) {
     throw new ValidationError({
       message: "Arquivo não informado.",
@@ -86,7 +91,7 @@ async function create(file: File, metadata: CreateMediaMetadata = {}) {
   });
 
   try {
-    return await media.create(mediaInput);
+    return await media.create(mediaInput, context);
   } catch (error) {
     try {
       await storage.delete(mediaInput.storage_key);

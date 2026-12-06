@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import { NotFoundError } from "infra/errors";
@@ -55,7 +56,11 @@ async function patchHandler(
     request.body,
   );
 
-  const agentUpdated = await agent.update(agentId, secureInputValues);
+  const agentUpdated = await agent.update(
+    agentId,
+    secureInputValues,
+    auditContext(request, response),
+  );
 
   const secureOutputValues = authorization.filterOutput(
     user,
@@ -73,7 +78,7 @@ async function deleteHandler(
   const user = request.context.user as User;
   const agentId = request.query.agent_id as string;
 
-  await agent.softDelete(agentId, user.id);
+  await agent.softDelete(agentId, user.id, auditContext(request, response));
 
   return response.status(204).end();
 }

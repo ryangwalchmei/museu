@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import type { AdminUserRecord } from "lib/admin/types";
 import { formatCollectionDate } from "lib/admin/client";
 import { getUserStatus, userStatusLabels } from "lib/admin/users";
@@ -6,8 +7,10 @@ import styles from "styles/admin.module.css";
 export default function UsersTable({
   users,
   onEditFeatures,
+  canReadAudit = false,
 }: {
   users: AdminUserRecord[];
+  canReadAudit?: boolean;
   onEditFeatures?: (user: AdminUserRecord) => void;
 }) {
   return (
@@ -77,6 +80,11 @@ export default function UsersTable({
                       ) : (
                         <strong>{name}</strong>
                       )}
+                      <AuditHistoryLink
+                        entity="users"
+                        id={user.id}
+                        allowed={canReadAudit}
+                      />
                       <span className={styles.mobileUserContact}>
                         {user.email}
                         <br />

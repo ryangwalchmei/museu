@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 /* eslint-disable @next/next/no-img-element -- Signed URLs are temporary and must not go through the image optimizer. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -106,12 +107,14 @@ export function MediaCollection({
   view,
   items,
   canEdit,
+  canReadAudit = false,
   onDelete,
   onPreview,
 }: {
   view: "grid" | "list";
   items: MediaRecord[];
   canEdit: boolean;
+  canReadAudit?: boolean;
   onDelete?: (item: MediaRecord) => void;
   onPreview: (item: MediaRecord) => void;
 }) {
@@ -159,6 +162,11 @@ export function MediaCollection({
                 <AdminIcon name="download" />
                 Abrir / baixar
               </button>
+              <AuditHistoryLink
+                entity="media"
+                id={item.id}
+                allowed={canReadAudit}
+              />
               {canEdit && (
                 <Link
                   href={`/admin/midias/${item.id}/editar`}

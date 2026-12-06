@@ -61,7 +61,10 @@ describe("GET /api/v1/locations/tree", () => {
       const deleted = await orchestrator.createALocation({
         parent_id: child.id,
       });
-      await location.softDelete(deleted.id, user.id);
+      await location.softDelete(deleted.id, user.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
 
       const response = await fetch(
         `${webserver.origin}/api/v1/locations/tree`,

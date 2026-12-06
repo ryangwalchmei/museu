@@ -1327,7 +1327,10 @@ describe("PATCH /api/v1/media/[id]", () => {
         features: ["update:media"],
       });
       const created = await orchestrator.createMedia({});
-      await media.softDelete(created.id);
+      await media.softDelete(created.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
 
       const response = await fetch(
         `${webserver.origin}/api/v1/media/${created.id}`,

@@ -1,3 +1,4 @@
+import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -66,6 +67,11 @@ export default function EditLocationPage(props: EditLocationProps) {
                 Atualize as informações que identificam este local no acervo.
               </p>
             </div>
+            <AuditHistoryLink
+              entity="locations"
+              id={props.location.id}
+              allowed={props.viewer.features.includes("read:audit_events")}
+            />
           </div>
           <div className={styles.formGrid}>
             <LocationForm key={props.location.id} location={props.location} />

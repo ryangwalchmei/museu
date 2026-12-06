@@ -17,10 +17,36 @@ import styles from "styles/admin.module.css";
 
 export const getServerSideProps = requireAdmin("read:audit_events");
 const PAGE_SIZE = 20;
+const FILTER_FIELDS = [
+  "entity_type",
+  "action",
+  "entity_id",
+  "actor_user_id",
+  "request_id",
+  "actor_username",
+  "start_date",
+  "end_date",
+];
+
+function queryFromRoute(query: Record<string, string | string[] | undefined>) {
+  const params = new URLSearchParams();
+  for (const field of FILTER_FIELDS) {
+    const value = query[field];
+    if (typeof value === "string" && value) params.set(field, value);
+  }
+  return params.toString();
+}
 
 export default function AuditPage(props: AdminPageProps) {
+  const router = useRouter();
+  const query = queryFromRoute(router.query);
+  return <AuditHistory key={query} {...props} query={query} />;
+}
+
+function AuditHistory(props: AdminPageProps & { query: string }) {
   const { replace } = useRouter();
-  const [query, setQuery] = useState("");
+  const query = props.query;
+  const filters = new URLSearchParams(query);
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
   const [events, setEvents] = useState<AuditEventRecord[]>([]);
@@ -102,13 +128,7 @@ export default function AuditPage(props: AdminPageProps) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const params = new URLSearchParams();
-    for (const field of [
-      "entity_type",
-      "action",
-      "entity_id",
-      "actor_user_id",
-      "request_id",
-    ]) {
+    for (const field of FILTER_FIELDS) {
       const value = String(data.get(field) || "").trim();
       if (!value) continue;
       if (
@@ -126,7 +146,11 @@ export default function AuditPage(props: AdminPageProps) {
       params.set(field, value);
     }
     setFilterError("");
-    setQuery(params.toString());
+    void replace(
+      { pathname: "/admin/auditoria", query: Object.fromEntries(params) },
+      undefined,
+      { shallow: true },
+    );
     reload(0);
   }
 
@@ -136,10 +160,7 @@ export default function AuditPage(props: AdminPageProps) {
         <div>
           <p className={styles.eyebrow}>HISTÓRICO DE ALTERAÇÕES</p>
           <h1>Auditoria</h1>
-          <p>
-            Consulte quem alterou os registros e o que mudou. Atualmente: itens
-            do acervo e identificadores.
-          </p>
+          <p>Consulte quem alterou os registros, quando e o que mudou.</p>
         </div>
         <button
           type="button"
@@ -152,13 +173,18 @@ export default function AuditPage(props: AdminPageProps) {
       </div>
       <section className={styles.panel} aria-label="Histórico de auditoria">
         <form
+          key={query}
           ref={formRef}
           className={styles.auditFilters}
           onSubmit={applyFilters}
         >
           <div className={styles.field}>
             <label htmlFor="audit-entity">Cadastro</label>
-            <select id="audit-entity" name="entity_type">
+            <select
+              id="audit-entity"
+              name="entity_type"
+              defaultValue={filters.get("entity_type") ?? ""}
+            >
               <option value="">Todos</option>
               {Object.entries(auditEntityLabels).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -169,7 +195,11 @@ export default function AuditPage(props: AdminPageProps) {
           </div>
           <div className={styles.field}>
             <label htmlFor="audit-action">Operação</label>
-            <select id="audit-action" name="action">
+            <select
+              id="audit-action"
+              name="action"
+              defaultValue={filters.get("action") ?? ""}
+            >
               <option value="">Todas</option>
               {Object.entries(auditActionLabels).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -177,6 +207,33 @@ export default function AuditPage(props: AdminPageProps) {
                 </option>
               ))}
             </select>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="audit-username">Username do responsável</label>
+            <input
+              id="audit-username"
+              name="actor_username"
+              defaultValue={filters.get("actor_username") ?? ""}
+              placeholder="Buscar pelo username atual"
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="audit-start">De (horário de Fortaleza)</label>
+            <input
+              id="audit-start"
+              name="start_date"
+              type="date"
+              defaultValue={filters.get("start_date") ?? ""}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="audit-end">Até (inclusive)</label>
+            <input
+              id="audit-end"
+              name="end_date"
+              type="date"
+              defaultValue={filters.get("end_date") ?? ""}
+            />
           </div>
           <details className={styles.auditAdvanced}>
             <summary>Filtros por registro, usuário ou requisição</summary>
@@ -186,6 +243,7 @@ export default function AuditPage(props: AdminPageProps) {
                 <input
                   id="audit-record"
                   name="entity_id"
+                  defaultValue={filters.get("entity_id") ?? ""}
                   placeholder="UUID do registro afetado"
                 />
               </div>
@@ -194,6 +252,7 @@ export default function AuditPage(props: AdminPageProps) {
                 <input
                   id="audit-actor"
                   name="actor_user_id"
+                  defaultValue={filters.get("actor_user_id") ?? ""}
                   placeholder="UUID do responsável"
                 />
               </div>
@@ -202,6 +261,7 @@ export default function AuditPage(props: AdminPageProps) {
                 <input
                   id="audit-request"
                   name="request_id"
+                  defaultValue={filters.get("request_id") ?? ""}
                   placeholder="UUID da operação"
                 />
               </div>
@@ -221,7 +281,7 @@ export default function AuditPage(props: AdminPageProps) {
               disabled={loading}
               onClick={() => {
                 formRef.current?.reset();
-                setQuery("");
+                void replace("/admin/auditoria", undefined, { shallow: true });
                 setFilterError("");
                 reload(0);
               }}

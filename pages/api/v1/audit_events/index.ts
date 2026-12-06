@@ -17,6 +17,9 @@ async function getHandler(
 ) {
   response.setHeader("Cache-Control", "private, no-store");
   const events = await auditEvent.listAll({
+    actor_username: request.query.actor_username as string | undefined,
+    start_date: request.query.start_date as string | undefined,
+    end_date: request.query.end_date as string | undefined,
     entity_type: request.query.entity_type as string | undefined,
     entity_id: request.query.entity_id as string | undefined,
     actor_user_id: request.query.actor_user_id as string | undefined,

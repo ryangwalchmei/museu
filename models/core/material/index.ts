@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
 
@@ -27,7 +28,10 @@ export interface FindAllMaterialsOptions {
   search?: string;
 }
 
-async function create(materialInputValues: CreateMaterialInput) {
+async function create(
+  materialInputValues: CreateMaterialInput,
+  context: AuditContext = { actor_type: "system" },
+) {
   validateMaterial(materialInputValues);
   await validateUniqueName(materialInputValues.name);
 
@@ -35,8 +39,12 @@ async function create(materialInputValues: CreateMaterialInput) {
   return newMaterial;
 
   async function runInsertQuery(materialInputValues: CreateMaterialInput) {
-    const results = await database.query<Material>({
-      text: `
+    const results = await auditEvent.runMutation<Material>(
+      "materials",
+      "create",
+      context,
+      {
+        text: `
         INSERT INTO
           materials (name, description, reference_uri, is_active)
         VALUES
@@ -44,13 +52,14 @@ async function create(materialInputValues: CreateMaterialInput) {
         RETURNING
           *
         ;`,
-      values: [
-        materialInputValues.name.trim(),
-        materialInputValues.description?.trim() ?? null,
-        materialInputValues.reference_uri?.trim() ?? null,
-        materialInputValues.is_active ?? true,
-      ],
-    });
+        values: [
+          materialInputValues.name.trim(),
+          materialInputValues.description?.trim() ?? null,
+          materialInputValues.reference_uri?.trim() ?? null,
+          materialInputValues.is_active ?? true,
+        ],
+      },
+    );
 
     return results.rows[0];
   }
@@ -171,6 +180,7 @@ async function listAll(options: FindAllMaterialsOptions = {}) {
 async function update(
   id: Material["id"],
   materialInputValues: UpdateMaterialInput,
+  context: AuditContext = { actor_type: "system" },
 ) {
   const currentMaterial = await findOneById(id);
   validateMaterial(materialInputValues, currentMaterial.id);
@@ -189,8 +199,12 @@ async function update(
     id: Material["id"],
     materialInputValues: UpdateMaterialInput,
   ) {
-    const results = await database.query<Material>({
-      text: `
+    const results = await auditEvent.runMutation<Material>(
+      "materials",
+      "update",
+      context,
+      {
+        text: `
         UPDATE
           materials
         SET
@@ -205,18 +219,20 @@ async function update(
         RETURNING
           *
         ;`,
-      values: [
-        id,
-        materialInputValues.name !== undefined,
-        materialInputValues.name?.trim() ?? null,
-        materialInputValues.description !== undefined,
-        materialInputValues.description?.trim() ?? null,
-        materialInputValues.reference_uri !== undefined,
-        materialInputValues.reference_uri?.trim() ?? null,
-        materialInputValues.is_active !== undefined,
-        materialInputValues.is_active ?? null,
-      ],
-    });
+        values: [
+          id,
+          materialInputValues.name !== undefined,
+          materialInputValues.name?.trim() ?? null,
+          materialInputValues.description !== undefined,
+          materialInputValues.description?.trim() ?? null,
+          materialInputValues.reference_uri !== undefined,
+          materialInputValues.reference_uri?.trim() ?? null,
+          materialInputValues.is_active !== undefined,
+          materialInputValues.is_active ?? null,
+        ],
+      },
+      id,
+    );
 
     if (!results.rows[0]) {
       throw new NotFoundError({
@@ -229,7 +245,11 @@ async function update(
   }
 }
 
-async function softDelete(id: Material["id"], userId: string) {
+async function softDelete(
+  id: Material["id"],
+  userId: string,
+  context: AuditContext = { actor_type: "system" },
+) {
   validateMaterialId(id);
 
   const deletedMaterial = await runUpdateQuery(id, userId);
@@ -237,8 +257,12 @@ async function softDelete(id: Material["id"], userId: string) {
 
   async function runUpdateQuery(id: Material["id"], userId: string) {
     // TODO: protect against existing item_materials links when implemented.
-    const results = await database.query<Material>({
-      text: `
+    const results = await auditEvent.runMutation<Material>(
+      "materials",
+      "soft_delete",
+      context,
+      {
+        text: `
         UPDATE
           materials
         SET
@@ -252,8 +276,10 @@ async function softDelete(id: Material["id"], userId: string) {
         RETURNING
           *
         ;`,
-      values: [id, userId],
-    });
+        values: [id, userId],
+      },
+      id,
+    );
 
     if (!results.rows[0]) {
       throw new NotFoundError({

@@ -232,6 +232,7 @@ export default function AgentsPage(props: AdminPageProps) {
           </div>
         ) : (
           <AgentTable
+            canReadAudit={props.viewer.features.includes("read:audit_events")}
             onDelete={
               props.viewer.features.includes("delete:agents")
                 ? setDeletingAgent

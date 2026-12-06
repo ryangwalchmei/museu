@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
 import { ForbiddenError, ValidationError } from "infra/errors";
@@ -83,7 +84,10 @@ async function postHandler(
     request.body,
   );
 
-  const materialCreated = await material.create(secureInputValues);
+  const materialCreated = await material.create(
+    secureInputValues,
+    auditContext(request, response),
+  );
 
   const secureOutputValues = authorization.filterOutput(
     user,

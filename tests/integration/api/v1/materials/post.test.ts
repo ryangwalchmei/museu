@@ -835,7 +835,10 @@ describe("POST /api/v1/materials", () => {
       const { user: deletingUser } = await orchestrator.createAuthenticatedUser(
         { features: ["delete:materials"] },
       );
-      await material.softDelete(existing.id, deletingUser.id);
+      await material.softDelete(existing.id, deletingUser.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
 
       const response = await fetch(`${webserver.origin}/api/v1/materials`, {
         method: "POST",

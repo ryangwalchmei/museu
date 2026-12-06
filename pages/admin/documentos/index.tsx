@@ -219,6 +219,7 @@ export default function DocumentsPage(props: AdminPageProps) {
           </div>
         ) : (
           <DocumentTable
+            canReadAudit={props.viewer.features.includes("read:audit_events")}
             onView={setSelected}
             onDelete={
               props.viewer.features.includes("delete:documents")

@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { ForbiddenError } from "infra/errors";
 import { RequestWithContext } from "infra/controller/types";
@@ -20,7 +21,10 @@ async function postHandler(req: RequestWithContext, res: NextApiResponse) {
     "create:categories",
     insecureInput,
   );
-  const categoryCreated = await category.create(secureInput);
+  const categoryCreated = await category.create(
+    secureInput,
+    auditContext(req, res),
+  );
 
   const secureOutput = authorization.filterOutput(
     userTryingToCreate,

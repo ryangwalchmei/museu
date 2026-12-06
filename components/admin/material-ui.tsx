@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { isMaterialReferenceUri } from "lib/admin/materials";
 import { formatCollectionDate } from "lib/admin/client";
@@ -67,10 +68,12 @@ export function MaterialStatus({ active }: { active: boolean }) {
 export function MaterialTable({
   items,
   canEdit = false,
+  canReadAudit = false,
   onDelete,
 }: {
   items: MaterialRecord[];
   canEdit?: boolean;
+  canReadAudit?: boolean;
   onDelete?: (material: MaterialRecord) => void;
 }) {
   return (
@@ -109,6 +112,11 @@ export function MaterialTable({
                             Referência
                           </a>
                         )}
+                      <AuditHistoryLink
+                        entity="materials"
+                        id={item.id}
+                        allowed={canReadAudit}
+                      />
                       {canEdit && (
                         <Link
                           href={`/admin/materiais/${item.id}/editar`}

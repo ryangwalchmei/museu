@@ -79,7 +79,10 @@ test("Reject database updates, deletions and truncation of audit events", async 
   await expect(database.query("TRUNCATE audit_events")).rejects.toMatchObject({
     cause: { message: "Audit events are immutable" },
   });
-  expect(await auditEvent.findOneById(event.id)).toEqual(event);
+  expect(await auditEvent.findOneById(event.id)).toEqual({
+    ...event,
+    actor_username: null,
+  });
 });
 
 test("Record before and after values of identifiers and retain audit after soft deletion", async () => {

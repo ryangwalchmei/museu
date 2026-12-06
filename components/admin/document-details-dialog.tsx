@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 /* eslint-disable @next/next/no-img-element -- Signed document URLs must not use the image optimizer. */
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
@@ -168,6 +169,11 @@ export default function DocumentDetailsDialog({
         </section>
       )}
       <div className={styles.documentDetails}>
+        <AuditHistoryLink
+          entity="documents"
+          id={item.id}
+          allowed={features.includes("read:audit_events")}
+        />
         <DocumentStatus access={item.access_level} />
         <dl>
           <dt>Tipo documental</dt>

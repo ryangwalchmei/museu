@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
 import { User } from "models/user/types";
@@ -39,11 +40,18 @@ async function listAll() {
   return collections.rows;
 }
 
-async function create(collectionInputValues: CreateCollectionInput) {
+async function create(
+  collectionInputValues: CreateCollectionInput,
+  context: AuditContext = { actor_type: "system" },
+) {
   await validateCollection(collectionInputValues);
 
-  const collection = await database.query({
-    text: `
+  const collection = await auditEvent.runMutation(
+    "collections",
+    "create",
+    context,
+    {
+      text: `
     INSERT INTO
       collections (
       name,
@@ -55,12 +63,13 @@ async function create(collectionInputValues: CreateCollectionInput) {
     RETURNING
       *
     ;`,
-    values: [
-      collectionInputValues.name,
-      collectionInputValues.description,
-      collectionInputValues.is_active,
-    ],
-  });
+      values: [
+        collectionInputValues.name,
+        collectionInputValues.description,
+        collectionInputValues.is_active,
+      ],
+    },
+  );
 
   return collection.rows[0] as Collection;
 
@@ -122,6 +131,7 @@ async function create(collectionInputValues: CreateCollectionInput) {
 async function update(
   collectionId: string,
   collectionInputValues: UpdateCollectionInput,
+  context: AuditContext = { actor_type: "system" },
 ) {
   validateCollectionId(collectionId);
   const fields = ["name", "description", "is_active"] as const;
@@ -155,8 +165,12 @@ async function update(
       message: "Status da coleção deve ser verdadeiro ou falso.",
     });
   }
-  const collectionUpdated = await database.query({
-    text: `
+  const collectionUpdated = await auditEvent.runMutation(
+    "collections",
+    "update",
+    context,
+    {
+      text: `
       UPDATE
         collections
       SET
@@ -171,13 +185,15 @@ async function update(
         *
       ;
     `,
-    values: [
-      collectionId,
-      collectionInputValues.name?.trim(),
-      collectionInputValues.description?.trim(),
-      collectionInputValues.is_active,
-    ],
-  });
+      values: [
+        collectionId,
+        collectionInputValues.name?.trim(),
+        collectionInputValues.description?.trim(),
+        collectionInputValues.is_active,
+      ],
+    },
+    collectionId,
+  );
 
   if (collectionUpdated.rowCount === 0) {
     throw new NotFoundError({
@@ -226,10 +242,15 @@ function validateCollectionId(id: string) {
 async function softDelete(
   collectionId: string,
   user: User,
+  context: AuditContext = { actor_type: "system" },
 ): Promise<Collection> {
   validateCollectionId(collectionId);
-  const collectionDeleted = await database.query<Collection>({
-    text: `
+  const collectionDeleted = await auditEvent.runMutation<Collection>(
+    "collections",
+    "soft_delete",
+    context,
+    {
+      text: `
       UPDATE
         collections
       SET
@@ -244,8 +265,10 @@ async function softDelete(
         *
       ;
     `,
-    values: [collectionId, user.id],
-  });
+      values: [collectionId, user.id],
+    },
+    collectionId,
+  );
 
   if (!collectionDeleted.rows[0]) {
     throw new NotFoundError({

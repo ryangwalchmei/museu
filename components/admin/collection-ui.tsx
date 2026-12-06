@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { formatCollectionDate } from "lib/admin/client";
 import type { CollectionRecord } from "lib/admin/types";
@@ -66,10 +67,12 @@ export function CollectionStatus({ active }: { active: boolean }) {
 export function CollectionTable({
   items,
   canEdit = false,
+  canReadAudit = false,
   onDelete,
 }: {
   items: CollectionRecord[];
   canEdit?: boolean;
+  canReadAudit?: boolean;
   onDelete?: (collection: CollectionRecord) => void;
 }) {
   return (
@@ -95,6 +98,11 @@ export function CollectionTable({
                   <div className={styles.collectionIdentity}>
                     <strong>{item.name}</strong>
                     <div className={styles.collectionActions}>
+                      <AuditHistoryLink
+                        entity="collections"
+                        id={item.id}
+                        allowed={canReadAudit}
+                      />
                       {canEdit && (
                         <Link
                           href={`/admin/colecoes/${item.id}/editar`}

@@ -16,6 +16,8 @@ describe("DELETE /api/v1/collections/:collection_id", () => {
         `${webserver.origin}/api/v1/collections/${collectionCreated.id}`,
         {
           method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
         },
       );
       expect(response.status).toBe(403);
@@ -39,7 +41,9 @@ describe("DELETE /api/v1/collections/:collection_id", () => {
         `${webserver.origin}/api/v1/collections/${collectionCreated.id}`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
+            "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
         },
@@ -67,7 +71,9 @@ describe("DELETE /api/v1/collections/:collection_id", () => {
         `${webserver.origin}/api/v1/collections/${collectionCreated.id}`,
         {
           method: "DELETE",
+          body: JSON.stringify({ reason: "Exclusão de teste" }),
           headers: {
+            "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
         },

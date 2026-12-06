@@ -22,11 +22,17 @@ export default function DocumentDeleteDialog({
   const errorRef = useRef<HTMLParagraphElement>(null);
   const lock = useRef(false);
   const [deleting, setDeleting] = useState(false);
+  const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [needsRefresh, setNeedsRefresh] = useState(false);
 
   async function remove() {
     if (lock.current || needsRefresh) return;
+    if (!reason.trim()) {
+      setError("Informe a justificativa da exclusão.");
+      requestAnimationFrame(() => errorRef.current?.focus());
+      return;
+    }
     lock.current = true;
     setDeleting(true);
     setError("");
@@ -38,6 +44,8 @@ export default function DocumentDeleteDialog({
         `/api/v1/documents/${encodeURIComponent(item.id)}`,
         {
           method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reason.trim() }),
           credentials: "same-origin",
           signal: AbortSignal.timeout(20000),
         },
@@ -121,6 +129,19 @@ export default function DocumentDeleteDialog({
         <p id="delete-document-restore" className={styles.deleteRestore}>
           Não há opção de restaurar documentos pelo painel atualmente.
         </p>
+        <div className={styles.field}>
+          <label htmlFor="document-delete-reason">
+            Justificativa da exclusão *
+          </label>
+          <textarea
+            id="document-delete-reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            disabled={deleting}
+            rows={3}
+            required
+          />
+        </div>
         {error && (
           <p
             ref={errorRef}

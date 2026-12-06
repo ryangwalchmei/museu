@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
 
@@ -187,7 +188,10 @@ async function validateDocument(input: UpdateDocumentInput, isUpdate = false) {
   }
 }
 
-async function create(input: CreateDocumentInput) {
+async function create(
+  input: CreateDocumentInput,
+  context: AuditContext = { actor_type: "system" },
+) {
   await validateDocument(input);
   const hasFile = input.storage_key != null;
   if (hasFile) {
@@ -222,29 +226,34 @@ async function create(input: CreateDocumentInput) {
       message: "Dados técnicos exigem um arquivo armazenado.",
     });
   }
-  const result = await database.query<Document>({
-    text: `INSERT INTO documents (
+  const result = await auditEvent.runMutation<Document>(
+    "documents",
+    "create",
+    context,
+    {
+      text: `INSERT INTO documents (
       title, document_type, reference_number, document_date, date_description,
       author_agent_id, storage_key, external_url, mime_type, size_bytes,
       checksum_sha256, physical_location_id, description, access_level
     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *;`,
-    values: [
-      input.title.trim(),
-      input.document_type.trim(),
-      input.reference_number?.trim() ?? null,
-      input.document_date ?? null,
-      input.date_description?.trim() ?? null,
-      input.author_agent_id ?? null,
-      input.storage_key ?? null,
-      input.external_url?.trim() ?? null,
-      input.mime_type ?? null,
-      input.size_bytes ?? null,
-      input.checksum_sha256?.toLowerCase() ?? null,
-      input.physical_location_id ?? null,
-      input.description?.trim() ?? null,
-      input.access_level ?? "internal",
-    ],
-  });
+      values: [
+        input.title.trim(),
+        input.document_type.trim(),
+        input.reference_number?.trim() ?? null,
+        input.document_date ?? null,
+        input.date_description?.trim() ?? null,
+        input.author_agent_id ?? null,
+        input.storage_key ?? null,
+        input.external_url?.trim() ?? null,
+        input.mime_type ?? null,
+        input.size_bytes ?? null,
+        input.checksum_sha256?.toLowerCase() ?? null,
+        input.physical_location_id ?? null,
+        input.description?.trim() ?? null,
+        input.access_level ?? "internal",
+      ],
+    },
+  );
   return result.rows[0];
 }
 
@@ -284,7 +293,11 @@ async function listAll(options: FindAllDocumentsOptions = {}) {
   return result.rows;
 }
 
-async function update(id: string, input: UpdateDocumentInput) {
+async function update(
+  id: string,
+  input: UpdateDocumentInput,
+  context: AuditContext = { actor_type: "system" },
+) {
   const current = await findOneById(id);
   await validateDocument(input, true);
   if (current.storage_key && input.external_url != null)
@@ -292,8 +305,12 @@ async function update(id: string, input: UpdateDocumentInput) {
       message:
         "Documento não pode possuir arquivo e URL externa ao mesmo tempo.",
     });
-  const result = await database.query<Document>({
-    text: `UPDATE documents SET
+  const result = await auditEvent.runMutation<Document>(
+    "documents",
+    "update",
+    context,
+    {
+      text: `UPDATE documents SET
       title = CASE WHEN $2::boolean THEN $3 ELSE title END,
       document_type = CASE WHEN $4::boolean THEN $5 ELSE document_type END,
       reference_number = CASE WHEN $6::boolean THEN $7 ELSE reference_number END,
@@ -306,30 +323,32 @@ async function update(id: string, input: UpdateDocumentInput) {
       access_level = CASE WHEN $20::boolean THEN $21 ELSE access_level END,
       updated_at = now()
       WHERE id = $1 AND deleted_at IS NULL RETURNING *;`,
-    values: [
-      id,
-      input.title !== undefined,
-      input.title?.trim() ?? null,
-      input.document_type !== undefined,
-      input.document_type?.trim() ?? null,
-      input.reference_number !== undefined,
-      input.reference_number?.trim() ?? null,
-      input.document_date !== undefined,
-      input.document_date ?? null,
-      input.date_description !== undefined,
-      input.date_description?.trim() ?? null,
-      input.author_agent_id !== undefined,
-      input.author_agent_id ?? null,
-      input.external_url !== undefined,
-      input.external_url?.trim() ?? null,
-      input.physical_location_id !== undefined,
-      input.physical_location_id ?? null,
-      input.description !== undefined,
-      input.description?.trim() ?? null,
-      input.access_level !== undefined,
-      input.access_level ?? null,
-    ],
-  });
+      values: [
+        id,
+        input.title !== undefined,
+        input.title?.trim() ?? null,
+        input.document_type !== undefined,
+        input.document_type?.trim() ?? null,
+        input.reference_number !== undefined,
+        input.reference_number?.trim() ?? null,
+        input.document_date !== undefined,
+        input.document_date ?? null,
+        input.date_description !== undefined,
+        input.date_description?.trim() ?? null,
+        input.author_agent_id !== undefined,
+        input.author_agent_id ?? null,
+        input.external_url !== undefined,
+        input.external_url?.trim() ?? null,
+        input.physical_location_id !== undefined,
+        input.physical_location_id ?? null,
+        input.description !== undefined,
+        input.description?.trim() ?? null,
+        input.access_level !== undefined,
+        input.access_level ?? null,
+      ],
+    },
+    id,
+  );
   if (!result.rows[0])
     throw new NotFoundError({
       message: "Documento não encontrado.",
@@ -338,14 +357,24 @@ async function update(id: string, input: UpdateDocumentInput) {
   return result.rows[0];
 }
 
-async function softDelete(id: string, userId: string) {
+async function softDelete(
+  id: string,
+  userId: string,
+  context: AuditContext = { actor_type: "system" },
+) {
   validateId(id);
   validateId(userId, "deleted_by");
-  const result = await database.query<Document>({
-    text: `UPDATE documents SET deleted_at = now(), deleted_by = $2, updated_at = now()
+  const result = await auditEvent.runMutation<Document>(
+    "documents",
+    "soft_delete",
+    context,
+    {
+      text: `UPDATE documents SET deleted_at = now(), deleted_by = $2, updated_at = now()
       WHERE id = $1 AND deleted_at IS NULL RETURNING *;`,
-    values: [id, userId],
-  });
+      values: [id, userId],
+    },
+    id,
+  );
   if (!result.rows[0])
     throw new NotFoundError({
       message: "Documento não encontrado.",

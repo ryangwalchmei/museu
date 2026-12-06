@@ -1,4 +1,4 @@
-import type { Client } from "pg";
+import type { Client, QueryConfig, QueryResultRow } from "pg";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
 
@@ -42,6 +42,100 @@ export interface AuditEvent {
 // Explicit snapshots: new model fields are not automatically copied to the log.
 // Free-text notes, credentials and user/session data are deliberately excluded.
 const snapshotFields = {
+  users: ["id", "username", "features"],
+  collections: [
+    "id",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+    "name",
+    "description",
+    "is_active",
+  ],
+  categories: [
+    "id",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+    "code",
+    "name",
+    "parent_id",
+    "description",
+    "is_active",
+  ],
+  materials: [
+    "id",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+    "name",
+    "description",
+    "reference_uri",
+    "is_active",
+  ],
+  agents: [
+    "id",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+    "name",
+    "agent_type",
+    "alternative_names",
+    "start_year",
+    "end_year",
+    "is_active",
+  ],
+  locations: [
+    "id",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+    "name",
+    "code",
+    "parent_id",
+    "location_type",
+    "is_active",
+  ],
+  documents: [
+    "id",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+    "title",
+    "document_type",
+    "reference_number",
+    "document_date",
+    "author_agent_id",
+    "physical_location_id",
+    "access_level",
+    "mime_type",
+    "size_bytes",
+  ],
+  media: [
+    "id",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+    "original_filename",
+    "media_type",
+    "mime_type",
+    "size_bytes",
+    "width_px",
+    "height_px",
+    "duration_seconds",
+    "creator_agent_id",
+    "captured_at",
+    "credit_line",
+    "rights_statement",
+    "publication_allowed",
+  ],
   collection_items: [
     "id",
     "record_code",
@@ -98,7 +192,8 @@ function snapshot(entity: EntityType, data?: object | null) {
       typeof value === "string" ||
       typeof value === "number" ||
       typeof value === "boolean" ||
-      value instanceof Date
+      value instanceof Date ||
+      (Array.isArray(value) && value.every((item) => typeof item === "string"))
     ) {
       values[field] = value;
     }
@@ -165,6 +260,57 @@ async function record(
   return result.rows[0];
 }
 
+// Single-row mutations and their snapshots share one transaction and row lock.
+// Table names come exclusively from the snapshot allowlist above.
+async function runMutation<T extends QueryResultRow>(
+  entity: EntityType,
+  action: "create" | "update" | "soft_delete",
+  context: AuditContext,
+  query: QueryConfig,
+  id?: string,
+) {
+  if (!Object.hasOwn(snapshotFields, entity))
+    throw new Error("Invalid audit entity");
+  const client = await database.getNewClient();
+  try {
+    await client.query("BEGIN");
+    const before = id
+      ? (
+          await client.query(
+            `SELECT * FROM "${entity}" WHERE id = $1 FOR UPDATE`,
+            [id],
+          )
+        ).rows[0]
+      : null;
+    const result = await client.query<T>(query);
+    const after = result.rows[0];
+    const permissionsChanged =
+      entity !== "users" ||
+      JSON.stringify([...(before?.features ?? [])].sort()) !==
+        JSON.stringify([...(after?.features ?? [])].sort());
+    if (after && permissionsChanged) {
+      await record(
+        client,
+        {
+          entity_type: entity,
+          entity_id: after.id,
+          action,
+          before_data: before,
+          after_data: after,
+        },
+        context,
+      );
+    }
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    await client.end();
+  }
+}
+
 function validateReason(reason: unknown): void {
   if (typeof reason !== "string" || !reason.trim()) {
     throw new ValidationError({
@@ -189,6 +335,9 @@ function validateId(value: unknown, field: string) {
 }
 
 interface ListOptions {
+  actor_username?: string;
+  start_date?: string;
+  end_date?: string;
   entity_type?: string;
   entity_id?: string;
   actor_user_id?: string;
@@ -202,7 +351,7 @@ async function listAll(options: ListOptions = {}) {
   for (const field of ["entity_id", "actor_user_id", "request_id"] as const) {
     if (options[field] !== undefined) validateId(options[field], field);
   }
-  for (const field of ["entity_type", "action"] as const) {
+  for (const field of ["entity_type", "action", "actor_username"] as const) {
     if (
       options[field] !== undefined &&
       (typeof options[field] !== "string" || !options[field].trim())
@@ -212,6 +361,32 @@ async function listAll(options: ListOptions = {}) {
         action: "Informe um texto não vazio para o filtro.",
       });
     }
+  }
+  for (const field of ["start_date", "end_date"] as const) {
+    const value = options[field];
+    if (value === undefined) continue;
+    if (
+      typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      value.startsWith("0000") ||
+      !Number.isFinite(Date.parse(value)) ||
+      new Date(value).toISOString().slice(0, 10) !== value
+    ) {
+      throw new ValidationError({
+        message: `O filtro ${field} é inválido.`,
+        action: "Informe uma data válida no formato AAAA-MM-DD.",
+      });
+    }
+  }
+  if (
+    options.start_date &&
+    options.end_date &&
+    options.start_date > options.end_date
+  ) {
+    throw new ValidationError({
+      message: "Período inválido.",
+      action: "A data inicial deve ser anterior ou igual à data final.",
+    });
   }
   const limit = parsePage(options.limit, 50, 1, 100, "limit");
   const offset = parsePage(options.offset, 0, 0, 2147483647, "offset");
@@ -223,6 +398,9 @@ async function listAll(options: ListOptions = {}) {
         AND ($3::uuid IS NULL OR actor_user_id = $3)
         AND ($4::text IS NULL OR action = $4)
         AND ($5::uuid IS NULL OR request_id = $5)
+        AND ($8::text IS NULL OR strpos(lower(users.username), lower($8::text)) > 0)
+        AND ($9::date IS NULL OR occurred_at >= ($9::date::timestamp AT TIME ZONE 'America/Fortaleza'))
+        AND ($10::date IS NULL OR occurred_at < (($10::date + 1)::timestamp AT TIME ZONE 'America/Fortaleza'))
       ORDER BY occurred_at DESC, audit_events.id DESC LIMIT $6 OFFSET $7`,
     values: [
       options.entity_type?.trim() ?? null,
@@ -232,6 +410,9 @@ async function listAll(options: ListOptions = {}) {
       options.request_id ?? null,
       limit,
       offset,
+      options.actor_username?.trim() ?? null,
+      options.start_date ?? null,
+      options.end_date ?? null,
     ],
   });
   return result.rows;
@@ -276,6 +457,12 @@ async function findOneById(id: string) {
   return result.rows[0];
 }
 
-const auditEvent = { record, listAll, findOneById, validateReason };
+const auditEvent = {
+  runMutation,
+  record,
+  listAll,
+  findOneById,
+  validateReason,
+};
 
 export default auditEvent;

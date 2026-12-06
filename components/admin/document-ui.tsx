@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import type { DocumentRecord } from "lib/admin/types";
 import { accessLevelLabels } from "lib/admin/documents";
@@ -68,11 +69,13 @@ export function DocumentStats({
 export function DocumentTable({
   items,
   canEdit,
+  canReadAudit = false,
   onView,
   onDelete,
 }: {
   items: DocumentRecord[];
   canEdit: boolean;
+  canReadAudit?: boolean;
   onView: (item: DocumentRecord) => void;
   onDelete?: (item: DocumentRecord) => void;
 }) {
@@ -112,6 +115,11 @@ export function DocumentTable({
                         <AdminIcon name="documents" />
                         Consultar
                       </button>
+                      <AuditHistoryLink
+                        entity="documents"
+                        id={item.id}
+                        allowed={canReadAudit}
+                      />
                       {canEdit && (
                         <Link
                           href={`/admin/documentos/${item.id}/editar`}

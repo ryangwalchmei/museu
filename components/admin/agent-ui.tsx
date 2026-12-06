@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { agentTypeLabels } from "lib/admin/agents";
 import { formatCollectionDate } from "lib/admin/client";
@@ -67,10 +68,12 @@ export function AgentStatus({ active }: { active: boolean }) {
 export function AgentTable({
   items,
   canEdit = false,
+  canReadAudit = false,
   onDelete,
 }: {
   items: AgentRecord[];
   canEdit?: boolean;
+  canReadAudit?: boolean;
   onDelete?: (agent: AgentRecord) => void;
 }) {
   return (
@@ -104,6 +107,11 @@ export function AgentTable({
                       </span>
                     )}
                     <div className={styles.collectionActions}>
+                      <AuditHistoryLink
+                        entity="agents"
+                        id={item.id}
+                        allowed={canReadAudit}
+                      />
                       {canEdit && (
                         <Link
                           href={`/admin/agentes/${item.id}/editar`}

@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { ConflictError, NotFoundError, ValidationError } from "infra/errors";
 
@@ -52,10 +53,17 @@ export interface LocationTree extends Location {
   children: LocationTree[];
 }
 
-async function create(input: CreateLocationInput): Promise<Location> {
+async function create(
+  input: CreateLocationInput,
+  context: AuditContext = { actor_type: "system" },
+): Promise<Location> {
   await validateLocation(input);
-  const result = await database.query<Location>({
-    text: `
+  const result = await auditEvent.runMutation<Location>(
+    "locations",
+    "create",
+    context,
+    {
+      text: `
       INSERT INTO
         locations (parent_id, code, name, location_type, description, address, access_notes, is_active)
       VALUES
@@ -64,17 +72,18 @@ async function create(input: CreateLocationInput): Promise<Location> {
         *
       ;
     `,
-    values: [
-      input.parent_id ?? null,
-      input.code.trim().toUpperCase(),
-      input.name.trim(),
-      input.location_type,
-      input.description?.trim() ?? null,
-      input.address?.trim() ?? null,
-      input.access_notes?.trim() ?? null,
-      input.is_active ?? true,
-    ],
-  });
+      values: [
+        input.parent_id ?? null,
+        input.code.trim().toUpperCase(),
+        input.name.trim(),
+        input.location_type,
+        input.description?.trim() ?? null,
+        input.address?.trim() ?? null,
+        input.access_notes?.trim() ?? null,
+        input.is_active ?? true,
+      ],
+    },
+  );
   return result.rows[0];
 }
 
@@ -178,6 +187,7 @@ async function findTree(
 async function update(
   locationId: string,
   input: UpdateLocationInput,
+  context: AuditContext = { actor_type: "system" },
 ): Promise<Location> {
   validateLocationId(locationId);
   const found = await findOneById(locationId);
@@ -202,16 +212,22 @@ async function update(
     add("access_notes", input.access_notes?.trim() ?? null);
   if (input.is_active !== undefined) add("is_active", input.is_active);
   fields.push("updated_at = now()");
-  const result = await database.query<Location>({
-    text: `
+  const result = await auditEvent.runMutation<Location>(
+    "locations",
+    "update",
+    context,
+    {
+      text: `
       UPDATE locations
       SET ${fields.join(",\n        ")}
       WHERE id = $1 AND deleted_at IS NULL
       RETURNING *
       ;
     `,
-    values,
-  });
+      values,
+    },
+    locationId,
+  );
   if (!result.rows[0]) throw locationNotFound();
   return result.rows[0];
 }
@@ -219,12 +235,17 @@ async function update(
 async function softDelete(
   locationId: string,
   userId: string,
+  context: AuditContext = { actor_type: "system" },
 ): Promise<Location> {
   validateLocationId(locationId);
   if (!(await findOneById(locationId))) throw locationNotFound();
   await validateLocationDependencies(locationId);
-  const result = await database.query<Location>({
-    text: `
+  const result = await auditEvent.runMutation<Location>(
+    "locations",
+    "soft_delete",
+    context,
+    {
+      text: `
       UPDATE locations
       SET is_active = false,
         deleted_at = now(),
@@ -234,8 +255,10 @@ async function softDelete(
       RETURNING *
       ;
     `,
-    values: [locationId, userId],
-  });
+      values: [locationId, userId],
+    },
+    locationId,
+  );
   if (!result.rows[0]) throw locationNotFound();
   return result.rows[0];
 }

@@ -22,11 +22,17 @@ export default function AgentDeleteDialog({
   const errorRef = useRef<HTMLParagraphElement>(null);
   const lock = useRef(false);
   const [deleting, setDeleting] = useState(false);
+  const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [needsRefresh, setNeedsRefresh] = useState(false);
 
   async function remove() {
     if (lock.current || needsRefresh) return;
+    if (!reason.trim()) {
+      setError("Informe a justificativa da exclusão.");
+      requestAnimationFrame(() => errorRef.current?.focus());
+      return;
+    }
     lock.current = true;
     setDeleting(true);
     setError("");
@@ -38,6 +44,8 @@ export default function AgentDeleteDialog({
         `/api/v1/agents/${encodeURIComponent(agent.id)}`,
         {
           method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reason.trim() }),
           credentials: "same-origin",
           signal: AbortSignal.timeout(20000),
         },
@@ -126,6 +134,19 @@ export default function AgentDeleteDialog({
         <p id="delete-agent-restore" className={styles.deleteRestore}>
           Não há opção de restaurar agentes pelo painel atualmente.
         </p>
+        <div className={styles.field}>
+          <label htmlFor="agent-delete-reason">
+            Justificativa da exclusão *
+          </label>
+          <textarea
+            id="agent-delete-reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            disabled={deleting}
+            rows={3}
+            required
+          />
+        </div>
         {error && (
           <p
             ref={errorRef}

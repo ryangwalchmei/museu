@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
 
@@ -72,11 +73,18 @@ const EDITABLE_FIELDS = [
   "is_active",
 ] as const;
 
-async function create(agentInputValues: CreateAgentInput): Promise<Agent> {
+async function create(
+  agentInputValues: CreateAgentInput,
+  context: AuditContext = { actor_type: "system" },
+): Promise<Agent> {
   validateAgent(agentInputValues);
 
-  const agentCreated = await database.query<Agent>({
-    text: `
+  const agentCreated = await auditEvent.runMutation<Agent>(
+    "agents",
+    "create",
+    context,
+    {
+      text: `
       INSERT INTO
         agents (
           agent_type, name, alternative_names, biography, start_year,
@@ -89,22 +97,23 @@ async function create(agentInputValues: CreateAgentInput): Promise<Agent> {
         *
       ;
     `,
-    values: [
-      agentInputValues.agent_type ?? "person",
-      agentInputValues.name.trim(),
-      normalizeAlternativeNames(agentInputValues.alternative_names ?? []),
-      agentInputValues.biography?.trim() ?? null,
-      agentInputValues.start_year ?? null,
-      agentInputValues.end_year ?? null,
-      agentInputValues.date_description?.trim() ?? null,
-      agentInputValues.email?.trim() ?? null,
-      agentInputValues.phone?.trim() ?? null,
-      agentInputValues.address?.trim() ?? null,
-      agentInputValues.website_url?.trim() ?? null,
-      agentInputValues.internal_notes?.trim() ?? null,
-      agentInputValues.is_active ?? true,
-    ],
-  });
+      values: [
+        agentInputValues.agent_type ?? "person",
+        agentInputValues.name.trim(),
+        normalizeAlternativeNames(agentInputValues.alternative_names ?? []),
+        agentInputValues.biography?.trim() ?? null,
+        agentInputValues.start_year ?? null,
+        agentInputValues.end_year ?? null,
+        agentInputValues.date_description?.trim() ?? null,
+        agentInputValues.email?.trim() ?? null,
+        agentInputValues.phone?.trim() ?? null,
+        agentInputValues.address?.trim() ?? null,
+        agentInputValues.website_url?.trim() ?? null,
+        agentInputValues.internal_notes?.trim() ?? null,
+        agentInputValues.is_active ?? true,
+      ],
+    },
+  );
 
   return agentCreated.rows[0];
 }
@@ -192,6 +201,7 @@ async function findAll(options: FindAllAgentsOptions = {}): Promise<Agent[]> {
 async function update(
   agentId: string,
   agentInputValues: UpdateAgentInput,
+  context: AuditContext = { actor_type: "system" },
 ): Promise<Agent> {
   const agentFound = await findOneById(agentId);
 
@@ -224,8 +234,12 @@ async function update(
 
   fields.push("updated_at = now()");
 
-  const agentUpdated = await database.query<Agent>({
-    text: `
+  const agentUpdated = await auditEvent.runMutation<Agent>(
+    "agents",
+    "update",
+    context,
+    {
+      text: `
       UPDATE
         agents
       SET
@@ -237,8 +251,10 @@ async function update(
         *
       ;
     `,
-    values,
-  });
+      values,
+    },
+    agentId,
+  );
 
   if (!agentUpdated.rows[0]) {
     throw agentNotFound();
@@ -247,11 +263,19 @@ async function update(
   return agentUpdated.rows[0];
 }
 
-async function softDelete(agentId: string, userId: string): Promise<Agent> {
+async function softDelete(
+  agentId: string,
+  userId: string,
+  context: AuditContext = { actor_type: "system" },
+): Promise<Agent> {
   validateAgentId(agentId);
 
-  const agentDeleted = await database.query<Agent>({
-    text: `
+  const agentDeleted = await auditEvent.runMutation<Agent>(
+    "agents",
+    "soft_delete",
+    context,
+    {
+      text: `
       UPDATE
         agents
       SET
@@ -266,8 +290,10 @@ async function softDelete(agentId: string, userId: string): Promise<Agent> {
         *
       ;
     `,
-    values: [agentId, userId],
-  });
+      values: [agentId, userId],
+    },
+    agentId,
+  );
 
   if (!agentDeleted.rows[0]) {
     throw agentNotFound();

@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import type { CollectionItemRecord } from "lib/admin/types";
 import {
@@ -60,6 +61,7 @@ export function CollectionItemStatus({ item }: { item: CollectionItemRecord }) {
 type ItemsProps = {
   items: CollectionItemRecord[];
   canEdit: boolean;
+  canReadAudit?: boolean;
   onView: (item: CollectionItemRecord) => void;
   onDelete?: (item: CollectionItemRecord) => void;
   view: "list" | "grid";
@@ -68,6 +70,7 @@ type ItemsProps = {
 export function CollectionItemList({
   items,
   canEdit,
+  canReadAudit = false,
   onView,
   onDelete,
   view,
@@ -83,6 +86,11 @@ export function CollectionItemList({
         >
           Consultar
         </button>
+        <AuditHistoryLink
+          entity="collection_items"
+          id={item.id}
+          allowed={canReadAudit}
+        />
         {canEdit && (
           <Link
             className={styles.editLink}

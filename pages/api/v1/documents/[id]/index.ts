@@ -1,3 +1,4 @@
+import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import type { RequestWithContext } from "infra/controller/types";
 import { ForbiddenError, NotFoundError } from "infra/errors";
@@ -59,7 +60,11 @@ async function patchHandler(
     request.body,
   );
 
-  const updatedDocument = await document.update(documentId, secureInputValues);
+  const updatedDocument = await document.update(
+    documentId,
+    secureInputValues,
+    auditContext(request, response),
+  );
 
   const secureOutputValues = authorization.filterOutput(
     user,
@@ -75,7 +80,11 @@ async function deleteHandler(
   response: NextApiResponse,
 ) {
   const documentId = request.query.id as string;
-  await document.softDelete(documentId, (request.context.user as User).id);
+  await document.softDelete(
+    documentId,
+    (request.context.user as User).id,
+    auditContext(request, response),
+  );
 
   return response.status(204).end();
 }

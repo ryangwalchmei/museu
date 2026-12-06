@@ -458,7 +458,10 @@ describe("GET /api/v1/media/[id]/download", () => {
       const created = await orchestrator.createMedia({
         publication_allowed: true,
       });
-      await media.softDelete(created.id);
+      await media.softDelete(created.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
 
       const response = await fetch(
         `${webserver.origin}/api/v1/media/${created.id}/download`,
@@ -537,7 +540,10 @@ describe("GET /api/v1/media/[id]/download", () => {
       const created = await orchestrator.createMedia({
         publication_allowed: true,
       });
-      await media.softDelete(created.id);
+      await media.softDelete(created.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
 
       const response = await fetch(
         `${webserver.origin}/api/v1/media/${created.id}/download`,

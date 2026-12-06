@@ -1,3 +1,4 @@
+import type { AuditContext } from "models/audit-event";
 import type { File } from "formidable";
 import { fileTypeFromBuffer } from "file-type";
 import { createHash, randomUUID } from "node:crypto";
@@ -20,7 +21,11 @@ const supportedMimeTypes = new Set([
   "application/vnd.oasis.opendocument.presentation",
 ]);
 
-async function create(file: File, metadata: DocumentMetadata) {
+async function create(
+  file: File,
+  metadata: DocumentMetadata,
+  context?: AuditContext,
+) {
   const buffer = await readFile(file.filepath);
   if (!buffer.length || buffer.length > 50 * 1024 * 1024) {
     throw new ValidationError({
@@ -43,13 +48,16 @@ async function create(file: File, metadata: DocumentMetadata) {
     ContentType: type.mime,
   });
   try {
-    return await document.create({
-      ...metadata,
-      storage_key: storageKey,
-      mime_type: type.mime,
-      size_bytes: buffer.length,
-      checksum_sha256: createHash("sha256").update(buffer).digest("hex"),
-    });
+    return await document.create(
+      {
+        ...metadata,
+        storage_key: storageKey,
+        mime_type: type.mime,
+        size_bytes: buffer.length,
+        checksum_sha256: createHash("sha256").update(buffer).digest("hex"),
+      },
+      context,
+    );
   } catch (error) {
     await storage.delete(storageKey).catch((cleanupError) => {
       console.error(

@@ -1,3 +1,4 @@
+import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { formatCollectionDate } from "lib/admin/client";
 import type { CategoryRecord } from "lib/admin/types";
@@ -67,11 +68,13 @@ export function CategoryTable({
   items,
   categories,
   canEdit = false,
+  canReadAudit = false,
   onDelete,
 }: {
   items: CategoryRecord[];
   categories: CategoryRecord[];
   canEdit?: boolean;
+  canReadAudit?: boolean;
   onDelete?: (category: CategoryRecord) => void;
 }) {
   const byId = new Map(categories.map((category) => [category.id, category]));
@@ -104,6 +107,11 @@ export function CategoryTable({
                         : "Categoria principal"}
                     </span>
                     <div className={styles.collectionActions}>
+                      <AuditHistoryLink
+                        entity="categories"
+                        id={item.id}
+                        allowed={canReadAudit}
+                      />
                       {canEdit && (
                         <Link
                           href={`/admin/categorias/${item.id}/editar`}

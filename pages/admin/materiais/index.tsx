@@ -211,6 +211,7 @@ export default function MaterialsPage(props: AdminPageProps) {
           </div>
         ) : (
           <MaterialTable
+            canReadAudit={props.viewer.features.includes("read:audit_events")}
             onDelete={
               props.viewer.features.includes("delete:materials")
                 ? setDeletingMaterial

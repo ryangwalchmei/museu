@@ -201,7 +201,11 @@ describe("PATCH /api/v1/locations/:location_id", () => {
         });
         const item = await orchestrator.createALocation();
         const other = await orchestrator.createALocation();
-        if (deleted) await location.softDelete(other.id, user.id);
+        if (deleted)
+          await location.softDelete(other.id, user.id, {
+            actor_type: "system",
+            reason: "Exclusão de teste",
+          });
         const response = await patchLocationRequest(
           `${item.id}`,
           {
@@ -260,7 +264,10 @@ describe("PATCH /api/v1/locations/:location_id", () => {
         features: ["update:locations"],
       });
       const item = await orchestrator.createALocation();
-      await location.softDelete(item.id, user.id);
+      await location.softDelete(item.id, user.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
       const response = await patchLocationRequest(
         `${item.id}`,
         { name: "New" },
@@ -481,7 +488,10 @@ describe("PATCH /api/v1/locations/:location_id", () => {
                 is_active: state !== "inactive",
               });
         if (state === "deleted" && parent)
-          await location.softDelete(parent.id, user.id);
+          await location.softDelete(parent.id, user.id, {
+            actor_type: "system",
+            reason: "Exclusão de teste",
+          });
         const response = await patchLocationRequest(
           `${item.id}`,
           {

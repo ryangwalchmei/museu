@@ -16,6 +16,7 @@ async function deleteCategoryRequest(
 ) {
   return fetch(`${webserver.origin}/api/v1/categories/${categoryId}`, {
     method: "DELETE",
+    body: JSON.stringify({ reason: "Exclusão de teste" }),
     headers: {
       "Content-Type": "application/json",
       ...(sessionToken && {

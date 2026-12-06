@@ -1,3 +1,4 @@
+import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -64,6 +65,11 @@ export default function EditCategoryPage(props: EditCategoryProps) {
                 acervo.
               </p>
             </div>
+            <AuditHistoryLink
+              entity="categories"
+              id={props.category.id}
+              allowed={props.viewer.features.includes("read:audit_events")}
+            />
           </div>
           <div className={styles.formGrid}>
             <CategoryForm key={props.category.id} category={props.category} />

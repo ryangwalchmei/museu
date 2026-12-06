@@ -1,3 +1,4 @@
+import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -63,6 +64,11 @@ export default function EditCollectionPage(props: EditCollectionProps) {
                 Atualize as informações que identificam este conjunto no acervo.
               </p>
             </div>
+            <AuditHistoryLink
+              entity="collections"
+              id={props.collection.id}
+              allowed={props.viewer.features.includes("read:audit_events")}
+            />
           </div>
           <div className={styles.formGrid}>
             <CollectionForm

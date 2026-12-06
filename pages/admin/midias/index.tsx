@@ -97,6 +97,7 @@ export default function MediaPage(props: AdminPageProps) {
       </div>
       {preview && (
         <MediaPreviewDialog
+          canReadAudit={props.viewer.features.includes("read:audit_events")}
           key={preview.id}
           item={preview}
           onClose={() => setPreview(null)}
@@ -262,6 +263,7 @@ export default function MediaPage(props: AdminPageProps) {
           </div>
         ) : (
           <MediaCollection
+            canReadAudit={props.viewer.features.includes("read:audit_events")}
             view={view}
             onPreview={setPreview}
             onDelete={

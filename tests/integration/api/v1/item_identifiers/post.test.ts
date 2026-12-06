@@ -410,7 +410,10 @@ describe("POST /api/v1/item_identifiers", () => {
       });
       const item = await orchestrator.createCollectionItem();
       const issuer = await orchestrator.createAnAgent();
-      await agent.softDelete(issuer.id, user.id);
+      await agent.softDelete(issuer.id, user.id, {
+        actor_type: "system",
+        reason: "Exclusão de teste",
+      });
       const response = await fetch(
         `${webserver.origin}/api/v1/item_identifiers`,
         {

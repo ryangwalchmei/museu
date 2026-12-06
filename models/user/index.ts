@@ -1,3 +1,4 @@
+import auditEvent, { type AuditContext } from "models/audit-event";
 import { cpfValidator } from "cpf-cnpj-validator";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
@@ -287,6 +288,7 @@ async function hashPasswordInObject(userInputValues: CreateUserInput) {
 async function update(
   username: CreateUserInput["username"],
   userInputValues: CreateUserInput,
+  context: AuditContext = { actor_type: "system" },
 ) {
   if (!userInputValues || Object.keys(userInputValues).length === 0) {
     throw new ValidationError({
@@ -344,8 +346,12 @@ async function update(
   async function runUpdateQuery(
     userWithNewValues: CreateUserInput & { id?: string },
   ) {
-    const results = await database.query({
-      text: `
+    const results = await auditEvent.runMutation(
+      "users",
+      "update",
+      context,
+      {
+        text: `
         UPDATE
           users
         SET
@@ -368,30 +374,40 @@ async function update(
         RETURNING
           *
       `,
-      values: [
-        userWithNewValues.id,
-        userWithNewValues.username,
-        userWithNewValues.email,
-        userWithNewValues.password,
-        userWithNewValues.cpf,
-        userWithNewValues.phone,
-        userWithNewValues.address,
-        userWithNewValues.notes,
-        features,
-      ],
-    });
+        values: [
+          userWithNewValues.id,
+          userWithNewValues.username,
+          userWithNewValues.email,
+          userWithNewValues.password,
+          userWithNewValues.cpf,
+          userWithNewValues.phone,
+          userWithNewValues.address,
+          userWithNewValues.notes,
+          features,
+        ],
+      },
+      currentUser.id,
+    );
 
     return results.rows[0];
   }
 }
 
-async function setFeatures(userId: string, features: string[]) {
+async function setFeatures(
+  userId: string,
+  features: string[],
+  context: AuditContext = { actor_type: "system" },
+) {
   const updatedUser = await runUpdateQuery(userId, features);
   return updatedUser;
 
   async function runUpdateQuery(userId: string, features: string[]) {
-    const results = await database.query({
-      text: `
+    const results = await auditEvent.runMutation(
+      "users",
+      "update",
+      context,
+      {
+        text: `
         UPDATE
           users
         SET
@@ -402,21 +418,31 @@ async function setFeatures(userId: string, features: string[]) {
         RETURNING
           *
       ;`,
-      values: [userId, features],
-    });
+        values: [userId, features],
+      },
+      userId,
+    );
 
     return results.rows[0] as User;
   }
 }
 
-async function addFeatures(userId: string, features: string[]) {
+async function addFeatures(
+  userId: string,
+  features: string[],
+  context: AuditContext = { actor_type: "system" },
+) {
   const currentUser = await findOneById(userId);
   const updatedUser = await runUpdateQuery(currentUser.id, features);
   return updatedUser;
 
   async function runUpdateQuery(userId: string, features: string[]) {
-    const results = await database.query({
-      text: `
+    const results = await auditEvent.runMutation(
+      "users",
+      "update",
+      context,
+      {
+        text: `
         UPDATE
           users
         SET
@@ -427,8 +453,10 @@ async function addFeatures(userId: string, features: string[]) {
         RETURNING
           *
       ;`,
-      values: [userId, features],
-    });
+        values: [userId, features],
+      },
+      userId,
+    );
 
     return results.rows[0] as User;
   }

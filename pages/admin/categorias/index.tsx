@@ -215,6 +215,7 @@ export default function CategoriesPage(props: AdminPageProps) {
           </div>
         ) : (
           <CategoryTable
+            canReadAudit={props.viewer.features.includes("read:audit_events")}
             categories={categories}
             onDelete={
               props.viewer.features.includes("remove:categories")
