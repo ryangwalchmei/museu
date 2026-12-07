@@ -1,3 +1,4 @@
+import type { Acquisition } from "models/core/acquisition";
 import type { EntryItem } from "models/core/entry-item";
 import type { EntryRecord } from "models/core/entry-record";
 import type { AuditEvent } from "models/audit-event";
@@ -220,6 +221,23 @@ function filterInput(
       outcome: input.outcome,
       resolved_at: input.resolved_at,
       resolution_document_id: input.resolution_document_id,
+    };
+  }
+
+  if (
+    ["create:acquisitions", "update:acquisitions"].includes(feature) &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      method: input.method,
+      source_agent_id: input.source_agent_id,
+      acquisition_date: input.acquisition_date,
+      date_description: input.date_description,
+      title_document_id: input.title_document_id,
+      total_amount: input.total_amount,
+      currency: input.currency,
+      restrictions: input.restrictions,
+      notes: input.notes,
     };
   }
 
@@ -753,6 +771,48 @@ function filterOutput(
     return Array.isArray(resource)
       ? resource.map(serializeEntryItem)
       : serializeEntryItem(resource);
+  }
+
+  if (
+    [
+      "create:acquisitions",
+      "read:acquisitions",
+      "update:acquisitions",
+      "cancel:acquisitions",
+    ].includes(feature)
+  ) {
+    function serializeAcquisition(item: Acquisition) {
+      return {
+        id: item.id,
+        acquisition_number: item.acquisition_number,
+        method: item.method,
+        source_agent_id: item.source_agent_id,
+        acquisition_date: item.acquisition_date,
+        date_description: item.date_description,
+        status: item.status,
+        title_document_id: item.title_document_id,
+        approved_by: item.approved_by,
+        approved_at: item.approved_at,
+        total_amount: item.total_amount,
+        currency: item.currency,
+        restrictions: item.restrictions,
+        notes: item.notes,
+        created_by: item.created_by,
+        updated_by: item.updated_by,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        voided_at: item.voided_at,
+        voided_by: item.voided_by,
+        void_reason: item.void_reason,
+        supersedes_id: item.supersedes_id,
+        cancelled_at: item.cancelled_at,
+        cancelled_by: item.cancelled_by,
+        cancellation_reason: item.cancellation_reason,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeAcquisition)
+      : serializeAcquisition(resource);
   }
 
   if (

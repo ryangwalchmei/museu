@@ -20,6 +20,7 @@ export const auditActionLabels: Record<string, string> = {
 };
 
 export const auditEntityLabels: Record<string, string> = {
+  acquisitions: "Aquisições",
   entry_records: "Entradas",
   entry_items: "Itens das entradas",
   collection_items: "Itens do acervo",
@@ -35,6 +36,13 @@ export const auditEntityLabels: Record<string, string> = {
 };
 
 export const auditFieldLabels: Record<string, string> = {
+  acquisition_number: "Número da aquisição",
+  method: "Forma de aquisição",
+  source_agent_id: "Cedente ou vendedor",
+  acquisition_date: "Data da aquisição",
+  title_document_id: "Documento de propriedade",
+  total_amount: "Valor total",
+  currency: "Moeda",
   entry_number: "Número de entrada",
   entry_reason: "Motivo de entrada",
   depositor_agent_id: "Depositante",

@@ -6,10 +6,12 @@ import styles from "styles/admin.module.css";
 
 export default function AgentCreateDialog({
   initialName,
+  contextLabel = "entrada",
   onClose,
   onSaved,
 }: {
   initialName: string;
+  contextLabel?: string;
   onClose: () => void;
   onSaved: (agent: AgentRecord) => void;
 }) {
@@ -28,8 +30,8 @@ export default function AgentCreateDialog({
           Cadastrar agente
         </h2>
         <p>
-          Ao salvar, o agente será selecionado na entrada. Os dados da entrada
-          serão mantidos.
+          Ao salvar, o agente será selecionado na {contextLabel}. Os dados já
+          preenchidos serão mantidos.
         </p>
       </div>
       <AgentForm

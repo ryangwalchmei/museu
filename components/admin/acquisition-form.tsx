@@ -1,0 +1,304 @@
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useRef, useState, type FormEvent } from "react";
+import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
+import {
+  acquisitionMethodLabels,
+  isAcquisition,
+  entryResponseError,
+  type AcquisitionView,
+} from "lib/admin/acquisitions";
+import useEntryOptions from "hooks/use-entry-options";
+import AgentPicker from "./agent-picker";
+import AgentCreateDialog from "./agent-create-dialog";
+import EntryItemPicker from "./entry-item-picker";
+import styles from "styles/admin.module.css";
+
+export default function AcquisitionForm({
+  item,
+  features,
+}: {
+  item?: AcquisitionView;
+  features: string[];
+}) {
+  const router = useRouter();
+  const lock = useRef(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const [error, setError] = useState("");
+  const [sourceId, setSourceId] = useState(item?.source_agent_id ?? "");
+  const [documentId, setDocumentId] = useState(item?.title_document_id ?? "");
+  const [agentName, setAgentName] = useState<string | null>(null);
+  const [createdAgents, setCreatedAgents] = useState<
+    { id: string; label: string }[]
+  >([]);
+  const canReadAgents = features.includes("read:agents");
+  const canReadDocuments = features.includes("read:documents");
+  const options = useEntryOptions(canReadAgents, canReadDocuments);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (lock.current || uncertain) return;
+    const data = new FormData(event.currentTarget);
+    const text = (name: string) => String(data.get(name) ?? "").trim();
+    const input: Record<string, unknown> = {
+      method: text("method"),
+      acquisition_date: text("acquisition_date") || null,
+      date_description: text("date_description") || null,
+      total_amount: text("total_amount").replace(",", ".") || null,
+      currency: text("currency").toUpperCase() || null,
+      restrictions: text("restrictions") || null,
+      notes: text("notes") || null,
+    };
+    if (
+      options.agentsReady ||
+      createdAgents.some((agent) => agent.id === sourceId)
+    )
+      input.source_agent_id = sourceId || null;
+    if (options.documentsReady) input.title_document_id = documentId || null;
+    lock.current = true;
+    setSaving(true);
+    setError("");
+    let sent = false;
+    try {
+      await verifyAdminSession(
+        AbortSignal.timeout(15000),
+        item ? "update:acquisitions" : "create:acquisitions",
+      );
+      sent = true;
+      const response = await fetch(
+        item
+          ? `/api/v1/acquisitions/${encodeURIComponent(item.id)}`
+          : "/api/v1/acquisitions",
+        {
+          method: item ? "PATCH" : "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+          signal: AbortSignal.timeout(20000),
+        },
+      );
+      if (!response.ok) throw await entryResponseError(response);
+      const saved: unknown = await response.json();
+      if (!isAcquisition(saved)) throw new Error();
+      await router.push(
+        `/admin/aquisicoes?${item ? "atualizada" : "criada"}=${encodeURIComponent(saved.id)}`,
+      );
+    } catch (failure) {
+      if (failure instanceof AdminRequestError && failure.status === 401) {
+        void router.replace("/auth/login");
+        return;
+      }
+      if (sent && !(failure instanceof AdminRequestError)) {
+        setUncertain(true);
+        setError(
+          "Não foi possível confirmar o salvamento. Consulte a listagem antes de tentar novamente.",
+        );
+      } else
+        setError(
+          failure instanceof AdminRequestError
+            ? failure.message
+            : "Não foi possível verificar seu acesso. Tente novamente.",
+        );
+      requestAnimationFrame(() => errorRef.current?.focus());
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <form className={styles.panel} onSubmit={submit} aria-busy={saving}>
+        <div className={styles.panelHeading}>
+          <h2>{item ? item.acquisition_number : "Informações da aquisição"}</h2>
+        </div>
+        <div className={styles.formBody}>
+          <p className={styles.requiredHint}>
+            Os campos marcados com * são obrigatórios.
+          </p>
+          {error && (
+            <div
+              ref={errorRef}
+              tabIndex={-1}
+              role="alert"
+              className={styles.errorNotice}
+            >
+              {error}
+            </div>
+          )}
+          {options.error && <p role="alert">{options.error}</p>}
+          <fieldset
+            className={styles.entryItemFields}
+            disabled={saving || uncertain}
+          >
+            <div className={styles.field}>
+              <label htmlFor="acquisition-method">Forma de aquisição *</label>
+              <select
+                id="acquisition-method"
+                name="method"
+                required
+                defaultValue={item?.method ?? ""}
+              >
+                <option value="" disabled>
+                  Selecione a forma de aquisição
+                </option>
+                {Object.entries(acquisitionMethodLabels).map(
+                  ([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+            <AgentPicker
+              name="acquisition-source"
+              label="Cedente ou vendedor"
+              hint="Quem doa, vende ou transfere os itens ao museu. Opcional."
+              value={sourceId}
+              agents={[...options.agents, ...createdAgents]}
+              disabled={saving || uncertain}
+              canRead={canReadAgents}
+              ready={options.agentsReady}
+              canCreate={features.includes("create:agents")}
+              hasCreatedSelection={createdAgents.some(
+                (agent) => agent.id === sourceId,
+              )}
+              onChange={setSourceId}
+              onCreate={setAgentName}
+            />
+            <div className={styles.field}>
+              <label htmlFor="acquisition-date">Data da aquisição</label>
+              <input
+                id="acquisition-date"
+                name="acquisition_date"
+                type="date"
+                defaultValue={item?.acquisition_date ?? ""}
+              />
+              <p>
+                Se a data exata for desconhecida, deixe em branco e use a
+                descrição abaixo.
+              </p>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="acquisition-date-description">
+                Descrição da data
+              </label>
+              <textarea
+                id="acquisition-date-description"
+                name="date_description"
+                rows={2}
+                maxLength={10000}
+                defaultValue={item?.date_description ?? ""}
+                placeholder="Ex.: aproximadamente em 1980"
+              />
+            </div>
+            <EntryItemPicker
+              name="acquisition-document"
+              label="Documento de transferência de propriedade"
+              hint={
+                canReadDocuments
+                  ? "Opcional. Selecione um documento já cadastrado que comprove a transferência."
+                  : "Você não tem permissão para consultar documentos. O vínculo atual será preservado."
+              }
+              value={documentId}
+              options={options.documents}
+              onChange={setDocumentId}
+              disabled={saving || uncertain || !options.documentsReady}
+            />
+            <div className={styles.field}>
+              <label htmlFor="acquisition-amount">Valor total</label>
+              <input
+                id="acquisition-amount"
+                name="total_amount"
+                inputMode="decimal"
+                pattern="[0-9]{1,16}([.,][0-9]{1,2})?"
+                defaultValue={item?.total_amount ?? ""}
+                placeholder="Ex.: 1500,00"
+              />
+              <p>
+                Opcional. Use até duas casas decimais, sem separador de milhar.
+              </p>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="acquisition-currency">Moeda</label>
+              <input
+                id="acquisition-currency"
+                name="currency"
+                maxLength={3}
+                pattern="[A-Za-z]{3}"
+                defaultValue={item?.currency ?? ""}
+                placeholder="BRL"
+              />
+              <p>
+                Obrigatória quando houver valor. Use três letras, como BRL, USD
+                ou EUR.
+              </p>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="acquisition-restrictions">
+                Condições e restrições
+              </label>
+              <textarea
+                id="acquisition-restrictions"
+                name="restrictions"
+                rows={3}
+                maxLength={10000}
+                defaultValue={item?.restrictions ?? ""}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="acquisition-notes">Observações internas</label>
+              <textarea
+                id="acquisition-notes"
+                name="notes"
+                rows={3}
+                maxLength={10000}
+                defaultValue={item?.notes ?? ""}
+              />
+            </div>
+          </fieldset>
+        </div>
+        <div className={styles.formFooter}>
+          {saving ? (
+            <button type="button" className={styles.secondaryButton} disabled>
+              Voltar
+            </button>
+          ) : (
+            <Link href="/admin/aquisicoes" className={styles.secondaryButton}>
+              {uncertain ? "Consultar aquisições" : "Voltar"}
+            </Link>
+          )}
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={saving || uncertain}
+          >
+            {saving
+              ? "Salvando…"
+              : item
+                ? "Salvar alterações"
+                : "Salvar rascunho"}
+          </button>
+        </div>
+      </form>
+      {agentName !== null && (
+        <AgentCreateDialog
+          contextLabel="aquisição"
+          initialName={agentName}
+          onClose={() => setAgentName(null)}
+          onSaved={(agent) => {
+            setCreatedAgents((current) => [
+              ...current,
+              { id: agent.id, label: agent.name },
+            ]);
+            setSourceId(agent.id);
+            setAgentName(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
