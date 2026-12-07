@@ -35,6 +35,7 @@ type Props = AdminPageProps & {
     | "materials"
     | "media"
     | "entry_records"
+    | "acquisitions"
     | "documents"
     | "users";
   children: ReactNode;
@@ -171,9 +172,22 @@ export default function AdminLayout({
             <span className={styles.navText}>Coleções</span>
           </Link>
         )}
+        {(canViewEntryRecords(viewer.features) ||
+          viewer.features.includes("read:acquisitions")) && (
+          <p className={styles.navLabel}>PROCEDIMENTOS</p>
+        )}
+        {viewer.features.includes("read:acquisitions") && (
+          <Link
+            href="/admin/aquisicoes"
+            onClick={closeMenu}
+            aria-current={section === "acquisitions" ? "page" : undefined}
+          >
+            <AdminIcon name="documents" />
+            <span className={styles.navText}>Aquisições</span>
+          </Link>
+        )}
         {canViewEntryRecords(viewer.features) && (
           <>
-            <p className={styles.navLabel}>PROCEDIMENTOS</p>
             <Link
               href="/admin/entradas"
               onClick={closeMenu}

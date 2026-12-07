@@ -149,6 +149,15 @@ export default function AdminOverview(props: AdminPageProps) {
     {
       visible:
         props.allowed &&
+        features.includes("read:acquisitions") &&
+        features.includes("create:acquisitions"),
+      label: "Registrar aquisição",
+      href: "/admin/aquisicoes/nova",
+      icon: "documents" as const,
+    },
+    {
+      visible:
+        props.allowed &&
         features.includes("read:entry_records") &&
         features.includes("create:entry_records"),
       label: "Registrar entrada",
