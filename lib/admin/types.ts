@@ -96,6 +96,10 @@ export type AdminFeature =
   | "receive:entry_records"
   | "cancel:entry_records"
   | "read:audit_events"
+  | "read:item_agent_roles"
+  | "create:item_agent_roles"
+  | "update:item_agent_roles"
+  | "delete:item_agent_roles"
   | "read:item_identifiers"
   | "create:item_identifiers"
   | "update:item_identifiers"
@@ -144,6 +148,9 @@ export function canAccessAdminFeature(
   if (feature === "read:user:others") return canViewUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
   if (feature.endsWith(":item_movements"))
+    return canViewCollectionItems(features) && features.includes(feature);
+
+  if (feature.endsWith(":item_agent_roles"))
     return canViewCollectionItems(features) && features.includes(feature);
 
   if (feature.endsWith(":item_identifiers"))

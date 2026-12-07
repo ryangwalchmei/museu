@@ -1,3 +1,4 @@
+import ItemAgentRolesPanel from "./item-agent-roles-panel";
 import AuditHistoryLink from "./audit-history-link";
 import ItemMovementsPanel from "./item-movements-panel";
 import ItemIdentifiersPanel from "./item-identifiers-panel";
@@ -111,6 +112,13 @@ export default function CollectionItemDetailsDialog({
             </div>
           ))}
         </dl>
+        <ItemAgentRolesPanel
+          key={`participations:${item.id}`}
+          itemId={item.id}
+          features={features}
+          busy={busy}
+          onBusyChange={setBusy}
+        />
         <ItemIdentifiersPanel
           key={item.id}
           itemId={item.id}

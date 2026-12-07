@@ -90,6 +90,26 @@ describe("Administrative read-only access", () => {
     ).toBe(false);
   });
 
+  test("item agent roles have independent permissions within the item panel", () => {
+    const features = ["read:collection_items", "read:item_agent_roles"];
+    expect(canAccessAdminFeature(features, "read:item_agent_roles")).toBe(true);
+    for (const feature of [
+      "create:item_agent_roles",
+      "update:item_agent_roles",
+      "delete:item_agent_roles",
+    ] as const) {
+      expect(canAccessAdminFeature(features, feature)).toBe(false);
+      expect(canAccessAdminFeature([...features, feature], feature)).toBe(true);
+      expect(canAccessAdminFeature([feature], feature)).toBe(false);
+    }
+    expect(canAccessAdminFeature(features, "update:collection_items")).toBe(
+      false,
+    );
+    expect(
+      canAccessAdminFeature(["read:collection_items"], "read:item_agent_roles"),
+    ).toBe(false);
+  });
+
   test("user listing requires reading other users and does not allow feature editing", () => {
     const features = ["read:user", "read:user:others"];
     expect(canViewUsers(features)).toBe(true);
