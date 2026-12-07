@@ -1,3 +1,4 @@
+import ItemMediaPanel from "./item-media-panel";
 import ItemAgentRolesPanel from "./item-agent-roles-panel";
 import AuditHistoryLink from "./audit-history-link";
 import ItemMovementsPanel from "./item-movements-panel";
@@ -95,6 +96,13 @@ export default function CollectionItemDetailsDialog({
           entity="collection_items"
           id={item.id}
           allowed={features.includes("read:audit_events")}
+        />
+        <ItemMediaPanel
+          key={`media:${item.id}`}
+          item={item}
+          features={features}
+          busy={busy}
+          onBusyChange={setBusy}
         />
         <ItemMovementsPanel
           key={`movements:${item.id}`}

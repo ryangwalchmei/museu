@@ -35,10 +35,17 @@ export const auditEntityLabels: Record<string, string> = {
   media: "Mídias",
   users: "Permissões de usuários",
   item_identifiers: "Identificadores",
+  item_media: "Mídias dos itens",
   item_agent_roles: "Participações e atribuições",
 };
 
 export const auditFieldLabels: Record<string, string> = {
+  media_asset_id: "Mídia",
+  caption: "Legenda",
+  alt_text: "Descrição acessível",
+  position: "Posição",
+  is_cover: "Capa",
+  is_public: "Vínculo público",
   agent_id: "Agente",
   role: "Papel",
   attribution_status: "Grau de certeza da atribuição",
