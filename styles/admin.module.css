@@ -3054,3 +3054,74 @@
   padding: 12px;
   font-size: 13px;
 }
+
+.entryItemsPanel,
+.entryItemEditor,
+.entryItemCard,
+.entryItemClosure {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.entryItemsPanel h3,
+.entryItemsPanel h4,
+.entryItemsPanel p {
+  margin: 0;
+}
+
+.entryItemFields {
+  display: grid;
+  gap: 20px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.entryItemList {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.entryItemActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.entryItemCard dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.entryItemCard summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+
+.entryHistoryToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .entryItemsPanel,
+  .entryItemEditor,
+  .entryItemCard,
+  .entryItemClosure {
+    padding: 12px;
+  }
+}
+
+.entryItemsPanel {
+  margin-top: 24px;
+}

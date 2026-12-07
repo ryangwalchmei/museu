@@ -45,9 +45,11 @@ export default function AdminDialog({
       aria-busy={busy}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         if (!busy) onClose();
       }}
       onKeyDown={(event) => {
+        event.stopPropagation();
         if (event.key !== "Tab") return;
         const elements = Array.from(
           event.currentTarget.querySelectorAll<HTMLElement>(

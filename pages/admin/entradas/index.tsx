@@ -23,7 +23,7 @@ export const getServerSideProps = requireAdmin("read:entry_records");
 
 type Selection = {
   item: EntryRecordView;
-  mode: "view" | "receive" | "cancel";
+  mode: "view" | "receive" | "cancel" | "close";
 };
 
 export default function EntryRecordsPage(props: AdminPageProps) {
@@ -58,7 +58,7 @@ export default function EntryRecordsPage(props: AdminPageProps) {
     setNotice(
       `${item.entry_number}: ${entryStatusLabels[item.status].toLowerCase()}. Dados salvos com sucesso.`,
     );
-    close();
+    entries.reload();
     setSelection({ item, mode: "view" });
   }
 
@@ -121,11 +121,13 @@ export default function EntryRecordsPage(props: AdminPageProps) {
           onAction={(mode) => setSelection({ item: selection.item, mode })}
         />
       )}
-      {(selection?.mode === "receive" || selection?.mode === "cancel") && (
+      {(selection?.mode === "receive" ||
+        selection?.mode === "cancel" ||
+        selection?.mode === "close") && (
         <EntryRecordActionDialog
           item={selection.item}
           action={selection.mode}
-          onClose={close}
+          onClose={() => setSelection({ item: selection.item, mode: "view" })}
           onSaved={saved}
         />
       )}

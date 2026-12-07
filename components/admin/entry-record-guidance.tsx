@@ -43,8 +43,9 @@ export default function EntryRecordGuidance() {
           O número é gerado automaticamente. A edição e o cancelamento ficam
           disponíveis apenas enquanto a entrada estiver em rascunho. Após o
           recebimento, o encerramento depende da resolução de todos os itens
-          vinculados. O vínculo de itens, o encerramento e a retificação ainda
-          não estão disponíveis nesta versão.
+          vinculados. Consulte a entrada para vincular os itens, registrar seus
+          desfechos e encerrar o procedimento. Retificações dos vínculos
+          preservam os registros anteriores.
         </p>
       </div>
     </aside>

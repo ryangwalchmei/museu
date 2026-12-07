@@ -21,6 +21,7 @@ export const auditActionLabels: Record<string, string> = {
 
 export const auditEntityLabels: Record<string, string> = {
   entry_records: "Entradas",
+  entry_items: "Itens das entradas",
   collection_items: "Itens do acervo",
   collections: "Coleções",
   categories: "Categorias",
@@ -46,7 +47,13 @@ export const auditFieldLabels: Record<string, string> = {
   closed_at: "Encerrado em",
   voided_at: "Invalidado em",
   voided_by: "Invalidado por",
-  supersedes_id: "Substitui a entrada",
+  supersedes_id: "Substitui o registro",
+  entry_id: "Entrada",
+  outcome: "Desfecho",
+  resolved_at: "Resolvido em",
+  resolution_document_id: "Documento de resolução",
+  created_by: "Cadastrado por",
+  updated_by: "Atualizado por",
   cancelled_at: "Cancelado em",
   cancelled_by: "Cancelado por",
   id: "Identificador",

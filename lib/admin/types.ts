@@ -69,6 +69,13 @@ export function canAccessAdmin(features: string[]) {
 }
 
 export type AdminFeature =
+  | "close:entry_records"
+  | "read:entry_items"
+  | "create:entry_items"
+  | "update:entry_items"
+  | "resolve:entry_items"
+  | "void:entry_items"
+  | "supersede:entry_items"
   | "read:entry_records"
   | "create:entry_records"
   | "update:entry_records"
@@ -127,6 +134,9 @@ export function canAccessAdminFeature(
 
   if (feature.endsWith(":collection_items"))
     return canViewCollectionItems(features) && features.includes(feature);
+
+  if (feature.endsWith(":entry_items"))
+    return canViewEntryRecords(features) && features.includes(feature);
 
   if (feature.endsWith(":entry_records"))
     return canViewEntryRecords(features) && features.includes(feature);

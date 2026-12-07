@@ -1,3 +1,4 @@
+import EntryItemsPanel from "./entry-items-panel";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/router";
@@ -27,10 +28,11 @@ export default function EntryRecordDetailsDialog({
   item: EntryRecordView;
   features: string[];
   onClose: () => void;
-  onAction: (action: "receive" | "cancel") => void;
+  onAction: (action: "receive" | "cancel" | "close") => void;
 }) {
   const router = useRouter();
   const [document, setDocument] = useState<DocumentRecord | null>(null);
+  const [savingItems, setSavingItems] = useState(false);
   const [opening, setOpening] = useState(false);
   const [documentError, setDocumentError] = useState("");
   const openLock = useRef(false);
@@ -46,8 +48,8 @@ export default function EntryRecordDetailsDialog({
         "Agente vinculado (consulta indisponível)")
       : "Não informado";
 
-  async function openReceipt() {
-    if (!item.receipt_document_id || openLock.current) return;
+  async function openReceipt(documentId = item.receipt_document_id) {
+    if (!documentId || openLock.current) return;
     openLock.current = true;
     setOpening(true);
     setDocumentError("");
@@ -55,13 +57,13 @@ export default function EntryRecordDetailsDialog({
       const signal = AbortSignal.timeout(15000);
       await verifyAdminSession(signal, "read:documents");
       const response = await fetch(
-        `/api/v1/documents/${encodeURIComponent(item.receipt_document_id)}`,
+        `/api/v1/documents/${encodeURIComponent(documentId)}`,
         { credentials: "same-origin", cache: "no-store", signal },
       );
       if (!response.ok)
         throw await documentResponseError(
           response,
-          "Não foi possível abrir o comprovante.",
+          "Não foi possível abrir o documento.",
         );
       const data: unknown = await response.json();
       if (!isDocumentRecord(data)) throw new Error("Resposta inválida.");
@@ -73,7 +75,7 @@ export default function EntryRecordDetailsDialog({
         setDocumentError(
           error instanceof AdminRequestError
             ? error.message
-            : "Não foi possível abrir o comprovante. Tente novamente.",
+            : "Não foi possível abrir o documento. Tente novamente.",
         );
     } finally {
       openLock.current = false;
@@ -94,7 +96,7 @@ export default function EntryRecordDetailsDialog({
     <AdminDialog
       titleId="entry-details-title"
       initialFocus={closeRef}
-      busy={opening}
+      busy={opening || savingItems}
       onClose={onClose}
       className={styles.entryDialog}
     >
@@ -109,7 +111,7 @@ export default function EntryRecordDetailsDialog({
           type="button"
           className={styles.iconButton}
           aria-label="Fechar entrada"
-          disabled={opening}
+          disabled={opening || savingItems}
           onClick={onClose}
         >
           <AdminIcon name="close" />
@@ -142,6 +144,20 @@ export default function EntryRecordDetailsDialog({
               Preencher título
             </Link>
           )}
+        {opening && <p role="status">Abrindo documento…</p>}
+        {documentError && (
+          <p role="alert" className={styles.fieldError}>
+            {documentError}
+          </p>
+        )}
+        <EntryItemsPanel
+          entry={item}
+          features={features}
+          busy={opening || savingItems}
+          onBusyChange={setSavingItems}
+          onCloseEntry={() => onAction("close")}
+          onOpenDocument={(id) => void openReceipt(id)}
+        />
         <section
           className={styles.entryReceipt}
           aria-label="Comprovante de entrada"
@@ -158,21 +174,16 @@ export default function EntryRecordDetailsDialog({
                 <button
                   type="button"
                   className={styles.secondaryButton}
-                  disabled={opening}
+                  disabled={opening || savingItems}
                   onClick={() => void openReceipt()}
                 >
                   <AdminIcon name="documents" />
-                  {opening ? "Abrindo comprovante…" : "Ver comprovante"}
+                  {opening ? "Abrindo documento…" : "Ver comprovante"}
                 </button>
               ) : (
                 <p>
                   Você não tem permissão para consultar o documento. Solicite
                   acesso à equipe responsável.
-                </p>
-              )}
-              {documentError && (
-                <p role="alert" className={styles.fieldError}>
-                  {documentError}
                 </p>
               )}
             </>
@@ -204,6 +215,7 @@ export default function EntryRecordDetailsDialog({
             </>
           )}
         </section>
+
         <dl>
           <dt>Motivo da entrada</dt>
           <dd>{entryReasonLabels[item.entry_reason]}</dd>
@@ -257,12 +269,13 @@ export default function EntryRecordDetailsDialog({
           )}
         </dl>
       </div>
-      {draft && (
+      {draft && !savingItems && (
         <div className={styles.featuresDialogFooter}>
           {features.includes("cancel:entry_records") && (
             <button
               type="button"
               className={styles.dangerButton}
+              disabled={savingItems || opening}
               onClick={() => onAction("cancel")}
             >
               Cancelar entrada
@@ -280,6 +293,7 @@ export default function EntryRecordDetailsDialog({
             <button
               type="button"
               className={styles.primaryButton}
+              disabled={savingItems || opening}
               onClick={() => onAction("receive")}
             >
               Confirmar recebimento
