@@ -290,12 +290,12 @@ export default function EntryRecordForm({
                     [
                       "depositor_agent_id",
                       "Quem entregou",
-                      "Pessoa ou instituição que trouxe o material.",
+                      "Quem trouxe o material ao museu. Não precisa ser o proprietário nem ter conta no sistema.",
                     ],
                     [
                       "owner_agent_id",
                       "Proprietário informado",
-                      "Pessoa ou instituição indicada como proprietária.",
+                      "Quem foi informado como proprietário. Este vínculo não comprova nem transfere a propriedade.",
                     ],
                   ] as const
                 ).map(([field, label, hint]) => (

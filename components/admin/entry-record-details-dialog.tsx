@@ -12,6 +12,7 @@ import useEntryOptions from "hooks/use-entry-options";
 import {
   entryReasonLabels,
   entryStatusLabels,
+  entryStatusDescriptions,
   formatEntryDate,
   type EntryRecordView,
 } from "lib/admin/entry-records";
@@ -126,6 +127,11 @@ export default function EntryRecordDetailsDialog({
             allowed={features.includes("read:audit_events")}
           />
         </div>
+        <p>
+          {item.voided_at
+            ? "Registro invalidado, mantido para consulta histórica. A invalidação corrige um registro incorreto; não representa cancelamento nem exclusão."
+            : entryStatusDescriptions[item.status]}
+        </p>
         {!item.title &&
           !item.voided_at &&
           features.includes("update:entry_records") && (

@@ -107,7 +107,7 @@ export default function EntryRecordActionDialog({
           </h2>
           <p id="entry-action-description">
             {receiving
-              ? "Confirme somente após a chegada do material ao museu. Seu usuário será registrado como responsável. Após confirmar, este rascunho não poderá mais ser editado ou cancelado."
+              ? "Confirme somente após a chegada do material ao museu. Seu usuário será registrado como responsável. Após confirmar, os dados do recebimento não poderão ser editados nem a entrada cancelada pelo fluxo comum. Esta ação não transfere a propriedade nem incorpora os itens ao acervo."
               : "O registro será mantido para consulta e auditoria. Esta ação não poderá ser desfeita. Se o material já foi recebido, volte e confirme o recebimento."}
           </p>
           {error && (

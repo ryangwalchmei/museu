@@ -25,6 +25,16 @@ export const entryStatusLabels = {
   cancelled: "Cancelada",
 };
 
+export const entryStatusDescriptions = {
+  draft:
+    "O recebimento ainda não foi confirmado. O rascunho pode ser editado ou cancelado por usuários com permissão.",
+  open: "O material foi recebido e a entrada permanece aberta. Receber não transfere a propriedade nem incorpora os itens ao acervo. O cancelamento comum não está disponível após o recebimento.",
+  closed:
+    "O procedimento de entrada foi encerrado. O registro e seus documentos permanecem disponíveis para consulta histórica.",
+  cancelled:
+    "O procedimento foi cancelado antes da confirmação do recebimento. O registro e a justificativa são preservados no histórico.",
+};
+
 export function isEntryRecord(value: unknown): value is EntryRecordView {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
