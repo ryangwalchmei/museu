@@ -70,6 +70,11 @@ export function canAccessAdmin(features: string[]) {
 }
 
 export type AdminFeature =
+  | "approve:acquisitions"
+  | "read:acquisition_items"
+  | "create:acquisition_items"
+  | "update:acquisition_items"
+  | "void:acquisition_items"
   | "read:acquisitions"
   | "create:acquisitions"
   | "update:acquisitions"
@@ -142,6 +147,9 @@ export function canAccessAdminFeature(
 
   if (feature.endsWith(":entry_items"))
     return canViewEntryRecords(features) && features.includes(feature);
+
+  if (feature.endsWith(":acquisition_items"))
+    return features.includes("read:acquisitions") && features.includes(feature);
 
   if (feature.endsWith(":acquisitions"))
     return features.includes("read:acquisitions") && features.includes(feature);

@@ -5,6 +5,7 @@ import DocumentDetailsDialog from "./document-details-dialog";
 import type { DocumentRecord } from "lib/admin/types";
 import { documentResponseError, isDocumentRecord } from "lib/admin/documents";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
+import AcquisitionItemsPanel from "./acquisition-items-panel";
 import AdminDialog from "./admin-dialog";
 import AdminIcon from "./icons";
 import AuditHistoryLink from "./audit-history-link";
@@ -23,14 +24,17 @@ export default function AcquisitionDetailsDialog({
   features,
   onClose,
   onCancel,
+  onApprove,
 }: {
   item: AcquisitionView;
   features: string[];
   onClose: () => void;
   onCancel: () => void;
+  onApprove: () => void;
 }) {
   const router = useRouter();
   const [document, setDocument] = useState<DocumentRecord | null>(null);
+  const [savingItems, setSavingItems] = useState(false);
   const [opening, setOpening] = useState(false);
   const [documentError, setDocumentError] = useState("");
   const openLock = useRef(false);
@@ -94,7 +98,7 @@ export default function AcquisitionDetailsDialog({
     <AdminDialog
       titleId="acquisition-details-title"
       initialFocus={closeRef}
-      busy={opening}
+      busy={opening || savingItems}
       onClose={onClose}
       className={styles.entryDialog}
     >
@@ -108,7 +112,7 @@ export default function AcquisitionDetailsDialog({
           type="button"
           className={styles.iconButton}
           aria-label="Fechar aquisição"
-          disabled={opening}
+          disabled={opening || savingItems}
           onClick={onClose}
         >
           <AdminIcon name="close" />
@@ -128,10 +132,17 @@ export default function AcquisitionDetailsDialog({
         </div>
         {draft && (
           <p>
-            Este registro é um rascunho. A aprovação e a incorporação estarão
-            disponíveis na etapa de vínculo dos itens.
+            Vincule os itens e confira os dados antes de aprovar. Salvar o
+            rascunho não incorpora os itens ao acervo.
           </p>
         )}
+        <AcquisitionItemsPanel
+          acquisition={item}
+          features={features}
+          busy={opening || savingItems}
+          onBusyChange={setSavingItems}
+          onApprove={onApprove}
+        />
         <dl>
           <dt>Forma de aquisição</dt>
           <dd>{acquisitionMethodLabels[item.method]}</dd>
@@ -153,6 +164,14 @@ export default function AcquisitionDetailsDialog({
           </dd>
           <dt>Observações internas</dt>
           <dd className={styles.entryText}>{item.notes || "Não informadas"}</dd>
+          {item.approved_at && (
+            <>
+              <dt>Aprovada em</dt>
+              <dd>{formatEntryDate(item.approved_at)}</dd>
+              <dt>Responsável pela aprovação</dt>
+              <dd>{item.approved_by}</dd>
+            </>
+          )}
           <dt>Cadastrada em</dt>
           <dd>{formatEntryDate(item.created_at)}</dd>
           <dt>Atualizada em</dt>
@@ -171,7 +190,7 @@ export default function AcquisitionDetailsDialog({
                 <button
                   type="button"
                   className={styles.secondaryButton}
-                  disabled={opening}
+                  disabled={opening || savingItems}
                   onClick={() => void openReceipt()}
                 >
                   {opening ? "Abrindo…" : "Visualizar documento"}
@@ -213,7 +232,7 @@ export default function AcquisitionDetailsDialog({
           {features.includes("cancel:acquisitions") && (
             <button
               className={styles.dangerButton}
-              disabled={opening}
+              disabled={opening || savingItems}
               onClick={onCancel}
             >
               Cancelar aquisição
@@ -222,6 +241,10 @@ export default function AcquisitionDetailsDialog({
           {features.includes("update:acquisitions") && (
             <Link
               className={styles.primaryButton}
+              aria-disabled={opening || savingItems}
+              onClick={(event) => {
+                if (opening || savingItems) event.preventDefault();
+              }}
               href={`/admin/aquisicoes/${encodeURIComponent(item.id)}/editar`}
             >
               Editar rascunho

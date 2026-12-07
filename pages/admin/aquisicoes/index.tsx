@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import AcquisitionDetailsDialog from "components/admin/acquisition-details-dialog";
+import AcquisitionApproveDialog from "components/admin/acquisition-approve-dialog";
 import AcquisitionCancelDialog from "components/admin/acquisition-cancel-dialog";
 import useAcquisitions from "hooks/use-acquisitions";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
@@ -23,7 +24,7 @@ export const getServerSideProps = requireAdmin("read:acquisitions");
 
 type Selection = {
   item: AcquisitionView;
-  mode: "view" | "cancel";
+  mode: "view" | "cancel" | "approve";
 };
 
 export default function AcquisitionsPage(props: AdminPageProps) {
@@ -118,9 +119,19 @@ export default function AcquisitionsPage(props: AdminPageProps) {
           item={selection.item}
           features={props.viewer.features}
           onClose={close}
+          onApprove={() =>
+            setSelection({ item: selection.item, mode: "approve" })
+          }
           onCancel={() =>
             setSelection({ item: selection.item, mode: "cancel" })
           }
+        />
+      )}
+      {selection?.mode === "approve" && (
+        <AcquisitionApproveDialog
+          item={selection.item}
+          onClose={() => setSelection({ item: selection.item, mode: "view" })}
+          onSaved={saved}
         />
       )}
       {selection?.mode === "cancel" && (

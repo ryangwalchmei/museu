@@ -20,6 +20,7 @@ export const auditActionLabels: Record<string, string> = {
 };
 
 export const auditEntityLabels: Record<string, string> = {
+  acquisition_items: "Itens das aquisições",
   acquisitions: "Aquisições",
   entry_records: "Entradas",
   entry_items: "Itens das entradas",
@@ -36,6 +37,9 @@ export const auditEntityLabels: Record<string, string> = {
 };
 
 export const auditFieldLabels: Record<string, string> = {
+  acquisition_id: "Aquisição",
+  entry_item_id: "Vínculo de entrada",
+  accessioned_on: "Data de incorporação",
   acquisition_number: "Número da aquisição",
   method: "Forma de aquisição",
   source_agent_id: "Cedente ou vendedor",
