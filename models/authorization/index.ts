@@ -1,3 +1,4 @@
+import type { AcquisitionItem } from "models/core/acquisition-item";
 import type { Acquisition } from "models/core/acquisition";
 import type { EntryItem } from "models/core/entry-item";
 import type { EntryRecord } from "models/core/entry-record";
@@ -196,6 +197,22 @@ function filterInput(
       description: input.description,
       reference_uri: input.reference_uri,
       is_active: input.is_active,
+    };
+  }
+
+  if (
+    ["create:acquisition_items", "update:acquisition_items"].includes(
+      feature,
+    ) &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      ...(feature === "create:acquisition_items"
+        ? { acquisition_id: input.acquisition_id, item_id: input.item_id }
+        : {}),
+      entry_item_id: input.entry_item_id,
+      accessioned_on: input.accessioned_on,
+      notes: input.notes,
     };
   }
 
@@ -739,6 +756,37 @@ function filterOutput(
 
   if (
     [
+      "create:acquisition_items",
+      "read:acquisition_items",
+      "update:acquisition_items",
+      "void:acquisition_items",
+    ].includes(feature)
+  ) {
+    function serializeAcquisitionItem(item: AcquisitionItem) {
+      return {
+        id: item.id,
+        acquisition_id: item.acquisition_id,
+        item_id: item.item_id,
+        entry_item_id: item.entry_item_id,
+        accessioned_on: item.accessioned_on,
+        notes: item.notes,
+        created_by: item.created_by,
+        updated_by: item.updated_by,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        voided_at: item.voided_at,
+        voided_by: item.voided_by,
+        void_reason: item.void_reason,
+        supersedes_id: item.supersedes_id,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeAcquisitionItem)
+      : serializeAcquisitionItem(resource);
+  }
+
+  if (
+    [
       "create:entry_items",
       "read:entry_items",
       "update:entry_items",
@@ -779,6 +827,7 @@ function filterOutput(
       "read:acquisitions",
       "update:acquisitions",
       "cancel:acquisitions",
+      "approve:acquisitions",
     ].includes(feature)
   ) {
     function serializeAcquisition(item: Acquisition) {

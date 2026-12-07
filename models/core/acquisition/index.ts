@@ -1,3 +1,6 @@
+import type { AcquisitionItem } from "models/core/acquisition-item";
+import type { EntryItem } from "models/core/entry-item";
+import type { CollectionItem } from "models/core/collection-item";
 import type { Client } from "pg";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
@@ -215,6 +218,181 @@ async function cancel(id: string, reason: unknown, context: AuditContext) {
   });
 }
 
+async function approve(id: string, context: AuditContext) {
+  validateId(id, "id");
+  validateActor(context);
+  return runTransaction(async (client) => {
+    const current = await lockDraft(client, id);
+    // Acquisition, entry parents, entry links, catalogue items: stable ordering
+    // also serializes approval against entry resolution and closure.
+    const links = (
+      await client.query<AcquisitionItem>(
+        "SELECT *, accessioned_on::text AS accessioned_on FROM acquisition_items WHERE acquisition_id=$1 AND voided_at IS NULL ORDER BY item_id FOR UPDATE",
+        [id],
+      )
+    ).rows;
+    if (!links.length)
+      invalid(
+        "acquisition_items",
+        "Vincule ao menos um item válido antes de aprovar a aquisição.",
+      );
+    const entryIds = links.flatMap((link) =>
+      link.entry_item_id ? [link.entry_item_id] : [],
+    );
+    const entryParents = (
+      await client.query<{ entry_id: string }>(
+        "SELECT DISTINCT entry_id FROM entry_items WHERE id=ANY($1::uuid[]) ORDER BY entry_id",
+        [entryIds],
+      )
+    ).rows.map((entry) => entry.entry_id);
+    const entries = (
+      await client.query<{
+        id: string;
+        status: string;
+        voided_at: Date | null;
+        received_at: Date | null;
+      }>(
+        "SELECT id,status,voided_at,received_at FROM entry_records WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE",
+        [entryParents],
+      )
+    ).rows;
+    const entryLinks = (
+      await client.query<EntryItem>(
+        "SELECT * FROM entry_items WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE",
+        [entryIds],
+      )
+    ).rows;
+    const items = (
+      await client.query<CollectionItem>(
+        "SELECT * FROM collection_items WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE",
+        [links.map((link) => link.item_id)],
+      )
+    ).rows;
+    await validateLinks(client, current);
+    const now = new Date();
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Fortaleza",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+    for (const link of links) {
+      const item = items.find((item) => item.id === link.item_id);
+      if (
+        !item ||
+        item.deleted_at ||
+        !item.is_active ||
+        item.accession_status !== "not_accessioned"
+      )
+        invalid(
+          "item_id",
+          "Todos os itens devem estar ativos, não excluídos e ainda não incorporados.",
+        );
+      if (link.accessioned_on && link.accessioned_on > today)
+        invalid(
+          "accessioned_on",
+          "A data de incorporação não pode estar no futuro ao aprovar.",
+        );
+      // Historical approved links also prevent re-incorporation after an external status edit.
+      const previous = await client.query(
+        "SELECT 1 FROM acquisition_items ai JOIN acquisitions a ON a.id=ai.acquisition_id WHERE ai.item_id=$1 AND a.status='approved' LIMIT 1",
+        [link.item_id],
+      );
+      if (previous.rows.length)
+        invalid(
+          "item_id",
+          "Este item já foi incorporado por uma aquisição aprovada.",
+        );
+      const entryLink = entryLinks.find(
+        (entry) => entry.id === link.entry_item_id,
+      );
+      if (link.entry_item_id) {
+        const entry = entries.find((entry) => entry.id === entryLink?.entry_id);
+        if (
+          !entryLink ||
+          entryLink.item_id !== link.item_id ||
+          entryLink.voided_at ||
+          entryLink.outcome !== "pending" ||
+          !entry ||
+          entry.voided_at ||
+          entry.status !== "open" ||
+          !entry.received_at
+        )
+          invalid(
+            "entry_item_id",
+            "Confirme o recebimento e selecione um vínculo pendente, não invalidado e do mesmo item.",
+          );
+        if (entry.received_at > now)
+          invalid(
+            "entry_item_id",
+            "O recebimento não pode ser posterior à aprovação.",
+          );
+      }
+      const updatedItem = (
+        await client.query<CollectionItem>(
+          "UPDATE collection_items SET accession_status='accessioned',updated_at=now() WHERE id=$1 RETURNING *",
+          [link.item_id],
+        )
+      ).rows[0];
+      await auditEvent.record(
+        client,
+        {
+          entity_type: "collection_items",
+          entity_id: item.id,
+          action: "update",
+          before_data: item,
+          after_data: updatedItem,
+        },
+        context,
+      );
+      if (entryLink) {
+        const updatedLink = (
+          await client.query<EntryItem>(
+            `UPDATE entry_items SET outcome='accessioned',resolved_at=$2,resolution_document_id=$3,updated_by=$4,updated_at=now()
+           WHERE id=$1 RETURNING *`,
+            [
+              entryLink.id,
+              now,
+              current.title_document_id,
+              context.actor_user_id,
+            ],
+          )
+        ).rows[0];
+        await auditEvent.record(
+          client,
+          {
+            entity_type: "entry_items",
+            entity_id: entryLink.id,
+            action: "update",
+            before_data: entryLink,
+            after_data: updatedLink,
+          },
+          context,
+        );
+      }
+    }
+    const approved = (
+      await client.query<Acquisition>(
+        `UPDATE acquisitions SET status='approved',approved_at=$2,approved_by=$3,updated_by=$3,updated_at=now()
+       WHERE id=$1 RETURNING *, acquisition_date::text AS acquisition_date`,
+        [id, now, context.actor_user_id],
+      )
+    ).rows[0];
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "acquisitions",
+        entity_id: id,
+        action: "approve",
+        before_data: current,
+        after_data: approved,
+      },
+      context,
+    );
+    return approved;
+  });
+}
+
 async function lockDraft(client: Client, id: string) {
   const result = await client.query<Acquisition>(
     "SELECT *, acquisition_date::text AS acquisition_date FROM acquisitions WHERE id=$1 FOR UPDATE",
@@ -392,5 +570,5 @@ async function runTransaction<T>(operation: (client: Client) => Promise<T>) {
   }
 }
 
-const acquisition = { create, findOneById, listAll, update, cancel };
+const acquisition = { create, findOneById, listAll, update, cancel, approve };
 export default acquisition;
