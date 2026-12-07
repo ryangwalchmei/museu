@@ -378,6 +378,15 @@ async function softDelete(
         message: "Documento não encontrado.",
         action: "Verifique se o identificador do documento está correto.",
       });
+    const movementEvidence = await client.query(
+      "SELECT 1 FROM item_movements WHERE document_id=$1 LIMIT 1",
+      [id],
+    );
+    if (movementEvidence.rows.length)
+      throw new ValidationError({
+        message: "Este documento comprova uma movimentação.",
+        action: "Preserve o documento para consulta histórica.",
+      });
     const acquisitionEvidence = await client.query(
       "SELECT 1 FROM acquisitions WHERE title_document_id=$1 AND approved_at IS NOT NULL LIMIT 1",
       [id],

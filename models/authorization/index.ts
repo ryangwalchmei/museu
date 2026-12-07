@@ -1,3 +1,4 @@
+import type { ItemMovement } from "models/core/item-movement";
 import type { AcquisitionItem } from "models/core/acquisition-item";
 import type { Acquisition } from "models/core/acquisition";
 import type { EntryItem } from "models/core/entry-item";
@@ -197,6 +198,23 @@ function filterInput(
       description: input.description,
       reference_uri: input.reference_uri,
       is_active: input.is_active,
+    };
+  }
+
+  if (
+    ["create:item_movements", "supersede:item_movements"].includes(feature) &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      ...(feature === "create:item_movements"
+        ? { item_id: input.item_id }
+        : {}),
+      to_location_id: input.to_location_id,
+      moved_at: input.moved_at,
+      reason: input.reason,
+      performed_by_agent_id: input.performed_by_agent_id,
+      document_id: input.document_id,
+      notes: input.notes,
     };
   }
 
@@ -752,6 +770,42 @@ function filterOutput(
     }
 
     return serializeMaterial(resource);
+  }
+
+  if (
+    [
+      "create:item_movements",
+      "read:item_movements",
+      "void:item_movements",
+      "supersede:item_movements",
+    ].includes(feature)
+  ) {
+    function serializeItemMovement(item: ItemMovement) {
+      return {
+        id: item.id,
+        item_id: item.item_id,
+        sequence_number: item.sequence_number,
+        from_location_id: item.from_location_id,
+        to_location_id: item.to_location_id,
+        moved_at: item.moved_at,
+        reason: item.reason,
+        authorized_by: item.authorized_by,
+        performed_by_agent_id: item.performed_by_agent_id,
+        document_id: item.document_id,
+        notes: item.notes,
+        created_by: item.created_by,
+        updated_by: item.updated_by,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        voided_at: item.voided_at,
+        voided_by: item.voided_by,
+        void_reason: item.void_reason,
+        supersedes_id: item.supersedes_id,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeItemMovement)
+      : serializeItemMovement(resource);
   }
 
   if (
