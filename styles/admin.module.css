@@ -2966,3 +2966,91 @@
   flex-wrap: wrap;
   gap: 12px 20px;
 }
+
+.entryReceipt {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--subtle);
+}
+
+.entryReceipt h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.agentAutocomplete {
+  position: relative;
+}
+
+.agentAutocompleteControl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.agentAutocompleteControl input {
+  min-width: 0;
+  flex: 1;
+}
+
+.agentAutocompleteControl button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  min-width: 32px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.agentAutocompleteControl button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.agentAutocompletePopup {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #00000018;
+  overflow: hidden;
+}
+
+.agentAutocompletePopup ul {
+  list-style: none;
+  padding: 4px;
+  margin: 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.agentAutocompletePopup li {
+  padding: 10px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.agentAutocompletePopup li[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.agentAutocompletePopup .agentAutocompleteActive {
+  background: var(--border);
+}
+
+.agentAutocompletePopup p {
+  margin: 0;
+  padding: 12px;
+  font-size: 13px;
+}

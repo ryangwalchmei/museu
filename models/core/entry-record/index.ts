@@ -14,6 +14,7 @@ export const entryReasons = [
 export const entryStatuses = ["draft", "open", "closed", "cancelled"] as const;
 
 export interface CreateEntryRecordInput {
+  title: string;
   entry_reason: (typeof entryReasons)[number];
   depositor_agent_id?: string | null;
   owner_agent_id?: string | null;
@@ -25,7 +26,10 @@ export interface CreateEntryRecordInput {
 
 export type UpdateEntryRecordInput = Partial<CreateEntryRecordInput>;
 
-export interface EntryRecord extends Required<CreateEntryRecordInput> {
+export interface EntryRecord extends Required<
+  Omit<CreateEntryRecordInput, "title">
+> {
+  title: string | null;
   id: string;
   entry_number: string;
   created_at: Date;
@@ -44,6 +48,7 @@ export interface EntryRecord extends Required<CreateEntryRecordInput> {
 }
 
 const editableFields = [
+  "title",
   "entry_reason",
   "depositor_agent_id",
   "owner_agent_id",
@@ -66,8 +71,8 @@ async function create(
     const number = `EN-${sequence.rows[0].number.padStart(6, "0")}`;
     const result = await client.query<EntryRecord>(
       `INSERT INTO entry_records (entry_number, entry_reason, depositor_agent_id, owner_agent_id,
-        expected_return_date, terms, receipt_document_id, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *, expected_return_date::text AS expected_return_date`,
+        expected_return_date, terms, receipt_document_id, notes, title)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *, expected_return_date::text AS expected_return_date`,
       [
         number,
         input.entry_reason,
@@ -77,6 +82,7 @@ async function create(
         input.terms?.trim() ?? null,
         input.receipt_document_id ?? null,
         input.notes?.trim() ?? null,
+        input.title.trim(),
       ],
     );
     const created = result.rows[0];
@@ -133,7 +139,7 @@ async function listAll(options: ListOptions = {}) {
   const result = await database.query<EntryRecord>({
     text: `SELECT *, expected_return_date::text AS expected_return_date FROM entry_records
       WHERE ($1::text IS NULL OR status = $1) AND ($2::text IS NULL OR entry_reason = $2)
-      AND ($3::text IS NULL OR strpos(lower(entry_number), lower($3)) > 0)
+      AND ($3::text IS NULL OR strpos(lower(entry_number), lower($3)) > 0 OR strpos(lower(title), lower($3)) > 0)
       ORDER BY created_at DESC, id DESC LIMIT $4 OFFSET $5`,
     values: [
       options.status ?? null,
@@ -154,17 +160,35 @@ async function update(
   validateId(id, "id");
   validateInput(input, true);
   return runTransaction(async (client) => {
-    const current = await lockDraft(client, id);
+    const found = await client.query<EntryRecord>(
+      "SELECT *, expected_return_date::text AS expected_return_date FROM entry_records WHERE id = $1 FOR UPDATE",
+      [id],
+    );
+    const current = found.rows[0];
+    if (!current) throw notFound();
+    const fillingLegacyTitle =
+      current.title === null &&
+      Object.keys(input).every((field) => field === "title");
+    if (
+      current.voided_at ||
+      (current.status !== "draft" && !fillingLegacyTitle)
+    ) {
+      throw new ValidationError({
+        message: "Esta entrada não está em rascunho.",
+        action:
+          "Entradas recebidas ou canceladas não podem ser alteradas ou canceladas por este fluxo.",
+      });
+    }
     const merged = {
       ...current,
       ...Object.fromEntries(
         Object.entries(input).filter(([, value]) => value !== undefined),
       ),
     };
-    await validateLinks(client, merged);
+    if (!fillingLegacyTitle) await validateLinks(client, merged);
     const result = await client.query<EntryRecord>(
       `UPDATE entry_records SET entry_reason = $2, depositor_agent_id = $3, owner_agent_id = $4,
-        expected_return_date = $5, terms = $6, receipt_document_id = $7, notes = $8, updated_at = now()
+        expected_return_date = $5, terms = $6, receipt_document_id = $7, notes = $8, title = $9, updated_at = now()
         WHERE id = $1 RETURNING *, expected_return_date::text AS expected_return_date`,
       [
         id,
@@ -175,7 +199,55 @@ async function update(
         merged.terms?.trim() ?? null,
         merged.receipt_document_id,
         merged.notes?.trim() ?? null,
+        merged.title?.trim() ?? null,
       ],
+    );
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "entry_records",
+        entity_id: id,
+        action: "update",
+        before_data: current,
+        after_data: result.rows[0],
+      },
+      context,
+    );
+    return result.rows[0];
+  });
+}
+
+async function attachReceipt(
+  id: string,
+  documentId: unknown,
+  context: AuditContext = { actor_type: "system" },
+) {
+  validateId(id, "id");
+  validateId(documentId, "receipt_document_id");
+  return runTransaction(async (client) => {
+    const found = await client.query<EntryRecord>(
+      "SELECT *, expected_return_date::text AS expected_return_date FROM entry_records WHERE id = $1 FOR UPDATE",
+      [id],
+    );
+    const current = found.rows[0];
+    if (!current) throw notFound();
+    if (!["draft", "open"].includes(current.status) || current.voided_at) {
+      throw new ValidationError({
+        message: "Esta entrada não pode receber um comprovante.",
+        action:
+          "Selecione uma entrada em rascunho ou aberta, que não esteja invalidada.",
+      });
+    }
+    if (current.receipt_document_id) {
+      throw new ValidationError({
+        message: "Esta entrada já possui um comprovante.",
+        action: "Atualize a consulta para visualizar o documento vinculado.",
+      });
+    }
+    await validateLinks(client, { receipt_document_id: documentId });
+    const result = await client.query<EntryRecord>(
+      "UPDATE entry_records SET receipt_document_id = $2, updated_at = now() WHERE id = $1 RETURNING *, expected_return_date::text AS expected_return_date",
+      [id, documentId],
     );
     await auditEvent.record(
       client,
@@ -321,6 +393,13 @@ function validateInput(input: UpdateEntryRecordInput, isUpdate = false) {
     !entryReasons.includes(input.entry_reason!)
   )
     invalid("entry_reason", "Informe um motivo de entrada válido.");
+  if (
+    (!isUpdate || input.title !== undefined) &&
+    (typeof input.title !== "string" ||
+      !input.title.trim() ||
+      input.title.trim().length > 200)
+  )
+    invalid("title", "Informe um título de até 200 caracteres.");
   for (const field of [
     "depositor_agent_id",
     "owner_agent_id",
@@ -354,7 +433,13 @@ function validateInput(input: UpdateEntryRecordInput, isUpdate = false) {
     );
 }
 
-async function validateLinks(client: Client, input: UpdateEntryRecordInput) {
+async function validateLinks(
+  client: Client,
+  input: Pick<
+    UpdateEntryRecordInput,
+    "depositor_agent_id" | "owner_agent_id" | "receipt_document_id"
+  >,
+) {
   for (const field of ["depositor_agent_id", "owner_agent_id"] as const) {
     if (!input[field]) continue;
     const result = await client.query(
@@ -435,5 +520,13 @@ async function runTransaction<T>(operation: (client: Client) => Promise<T>) {
   }
 }
 
-const entryRecord = { create, findOneById, listAll, update, receive, cancel };
+const entryRecord = {
+  create,
+  findOneById,
+  listAll,
+  update,
+  receive,
+  cancel,
+  attachReceipt,
+};
 export default entryRecord;

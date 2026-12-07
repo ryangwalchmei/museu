@@ -15,10 +15,25 @@ import type { AgentRecord } from "lib/admin/types";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
 
-export default function AgentForm({ agent }: { agent?: AgentRecord }) {
+export default function AgentForm({
+  agent,
+  initialName = "",
+  onSaved,
+  onCancel,
+  onBusyChange,
+}: {
+  agent?: AgentRecord;
+  initialName?: string;
+  onSaved?: (agent: AgentRecord) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const editing = !!agent;
   const router = useRouter();
-  const [draft, setDraft] = useState(() => createAgentDraft(agent));
+  const [draft, setDraft] = useState(() => ({
+    ...createAgentDraft(agent),
+    name: agent?.name ?? initialName,
+  }));
   const [saving, setSaving] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
@@ -40,12 +55,19 @@ export default function AgentForm({ agent }: { agent?: AgentRecord }) {
     }
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     let sent = false;
     try {
-      await verifyAdminSession(
+      const viewer = await verifyAdminSession(
         AbortSignal.timeout(15000),
-        editing ? "update:agents" : "create:agents",
+        onSaved ? undefined : editing ? "update:agents" : "create:agents",
       );
+      if (onSaved && !viewer.features.includes("create:agents")) {
+        throw new AdminRequestError(
+          "Você não tem permissão para cadastrar agentes.",
+          403,
+        );
+      }
       sent = true;
       const response = await fetch(
         agent
@@ -86,6 +108,10 @@ export default function AgentForm({ agent }: { agent?: AgentRecord }) {
       }
       const item: unknown = await response.json();
       if (!isAgentRecord(item)) throw new Error();
+      if (onSaved) {
+        onSaved(item);
+        return;
+      }
       await router.push(
         `/admin/agentes?${editing ? "atualizado" : "criado"}=${encodeURIComponent(item.id)}`,
       );
@@ -111,6 +137,7 @@ export default function AgentForm({ agent }: { agent?: AgentRecord }) {
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -246,33 +273,43 @@ export default function AgentForm({ agent }: { agent?: AgentRecord }) {
             </fieldset>
           ),
         )}
-        <div className={styles.statusField}>
-          <div>
-            <label htmlFor="agent-active">Agente ativo</label>
-            <p>
-              Indica a disponibilidade do cadastro para uso no acervo,
-              independentemente das datas de vida ou atividade.
-            </p>
+        {(!onSaved || editing) && (
+          <div className={styles.statusField}>
+            <div>
+              <label htmlFor="agent-active">Agente ativo</label>
+              <p>
+                Indica a disponibilidade do cadastro para uso no acervo,
+                independentemente das datas de vida ou atividade.
+              </p>
+            </div>
+            <input
+              id="agent-active"
+              className={styles.switch}
+              type="checkbox"
+              role="switch"
+              checked={draft.is_active}
+              disabled={saving || uncertain}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  is_active: event.target.checked,
+                }))
+              }
+            />
           </div>
-          <input
-            id="agent-active"
-            className={styles.switch}
-            type="checkbox"
-            role="switch"
-            checked={draft.is_active}
-            disabled={saving || uncertain}
-            onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                is_active: event.target.checked,
-              }))
-            }
-          />
-        </div>
+        )}
       </div>
       <div className={styles.formFooter}>
         {saving ? (
           <button type="button" className={styles.secondaryButton} disabled>
+            Cancelar
+          </button>
+        ) : onCancel ? (
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={onCancel}
+          >
             Cancelar
           </button>
         ) : (

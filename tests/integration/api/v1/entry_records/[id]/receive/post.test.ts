@@ -78,6 +78,7 @@ describe("POST /api/v1/entry_records/[id]/receive", () => {
         id: entry.id,
         created_at: entry.created_at.toISOString(),
         updated_at: expect.any(String),
+        title: "Entrada de teste",
         entry_number: entry.entry_number,
         received_at: "2026-01-01T12:00:00.000Z",
         entry_reason: "donation_offer",

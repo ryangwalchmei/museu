@@ -147,8 +147,8 @@ export function formatAuditValue(field: string, value: unknown): string {
 export function auditSubject(event: AuditEventRecord) {
   const data = event.after_data ?? event.before_data;
   return String(
-    data?.entry_number ??
-      data?.title ??
+    data?.title ??
+      data?.entry_number ??
       data?.name ??
       data?.username ??
       data?.original_filename ??

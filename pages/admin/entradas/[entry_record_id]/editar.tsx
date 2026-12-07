@@ -52,7 +52,10 @@ export const getServerSideProps: GetServerSideProps<EditEntryProps> = async (
 };
 
 export default function EditEntryRecordPage(props: EditEntryProps) {
-  const editable = props.entry?.status === "draft" && !props.entry.voided_at;
+  const editable =
+    props.entry &&
+    (props.entry.status === "draft" || !props.entry.title) &&
+    !props.entry.voided_at;
   return (
     <AdminLayout {...props} title="Editar entrada" section="entry_records">
       <Link href="/admin/entradas" className={styles.backLink}>
@@ -66,8 +69,10 @@ export default function EditEntryRecordPage(props: EditEntryProps) {
               <p className={styles.eyebrow}>PROCEDIMENTOS DO MUSEU</p>
               <h1>Editar entrada</h1>
               <p>
-                {props.entry.entry_number} · Atualize os dados antes de
-                confirmar o recebimento.
+                {props.entry.entry_number} ·{" "}
+                {props.entry.status === "draft"
+                  ? "Atualize os dados antes de confirmar o recebimento."
+                  : "Preencha o título pendente. Os demais dados serão preservados."}
               </p>
             </div>
             <AuditHistoryLink

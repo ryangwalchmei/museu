@@ -95,3 +95,64 @@ test("Retain cancelled entries and prevent subsequent receipt", async () => {
     message: "Esta entrada não está em rascunho.",
   });
 });
+
+test("Require a meaningful title for new entries", async () => {
+  await expect(
+    entryRecord.create({ title: "   ", entry_reason: "other" }),
+  ).rejects.toMatchObject({
+    name: "ValidationError",
+    message: "O campo title é inválido.",
+  });
+  await expect(
+    entryRecord.create({ title: "a".repeat(201), entry_reason: "other" }),
+  ).rejects.toMatchObject({
+    name: "ValidationError",
+    message: "O campo title é inválido.",
+  });
+});
+
+test("Search entries by title and preserve trimmed titles", async () => {
+  const entry = await orchestrator.createEntryRecord({
+    title: "  Fotografias da família Silva  ",
+  });
+  expect(entry.title).toBe("Fotografias da família Silva");
+  expect(await entryRecord.listAll({ search: "FAMÍLIA SILVA" })).toEqual([
+    entry,
+  ]);
+  const changed = await entryRecord.update(entry.id, {
+    title: "Fotografias históricas",
+  });
+  expect(changed.title).toBe("Fotografias históricas");
+});
+
+test("Fill a legacy title after receipt without reopening metadata editing", async () => {
+  const { user } = await orchestrator.createAuthenticatedUser({
+    features: ["update:entry_records"],
+  });
+  const entry = await orchestrator.createEntryRecord();
+  const received = await entryRecord.receive(entry.id, "2026-01-01T12:00:00Z", {
+    actor_type: "user",
+    actor_user_id: user.id,
+  });
+  await database.query({
+    text: "UPDATE entry_records SET title = NULL WHERE id = $1",
+    values: [entry.id],
+  });
+  await expect(
+    entryRecord.update(entry.id, {
+      title: "Título antigo",
+      notes: "Alteração proibida",
+    }),
+  ).rejects.toMatchObject({ name: "ValidationError" });
+  const updated = await entryRecord.update(entry.id, {
+    title: "Título antigo",
+  });
+  expect(updated).toEqual({
+    ...received,
+    title: "Título antigo",
+    updated_at: expect.any(Date),
+  });
+  await expect(
+    entryRecord.update(entry.id, { title: "Outro título" }),
+  ).rejects.toMatchObject({ name: "ValidationError" });
+});

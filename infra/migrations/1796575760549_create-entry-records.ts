@@ -9,6 +9,10 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
       primaryKey: true,
       default: pgm.func("gen_random_uuid()"),
     },
+    title: {
+      type: "varchar(200)",
+      notNull: true,
+    },
     created_at: {
       type: "timestamptz",
       notNull: true,
@@ -151,6 +155,10 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     check:
       "expected_return_date IS NULL OR received_at IS NULL OR expected_return_date >= (received_at AT TIME ZONE 'America/Fortaleza')::date",
   });
+  pgm.addConstraint("entry_records", "entry_records_title_check", {
+    check: "title IS NULL OR length(trim(title)) > 0",
+  });
+
   pgm.createIndex("entry_records", ["status", "created_at", "id"]);
   pgm.createIndex("entry_records", "depositor_agent_id");
   pgm.createIndex("entry_records", "owner_agent_id");

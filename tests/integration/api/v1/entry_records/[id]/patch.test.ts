@@ -83,6 +83,7 @@ describe("PATCH /api/v1/entry_records/[id]", () => {
         id: entry.id,
         created_at: entry.created_at.toISOString(),
         updated_at: expect.any(String),
+        title: "Entrada de teste",
         entry_number: entry.entry_number,
         received_at: null,
         entry_reason: "identification",

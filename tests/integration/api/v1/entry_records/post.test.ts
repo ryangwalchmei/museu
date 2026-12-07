@@ -58,6 +58,7 @@ describe("POST /api/v1/entry_records", () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          title: "Entrada de teste",
           entry_reason: "donation_offer",
           entry_number: "FORGED",
           status: "open",
@@ -74,6 +75,7 @@ describe("POST /api/v1/entry_records", () => {
         updated_at: expect.any(String),
         entry_number: "EN-000001",
         received_at: null,
+        title: "Entrada de teste",
         entry_reason: "donation_offer",
         depositor_agent_id: null,
         owner_agent_id: null,
@@ -114,6 +116,7 @@ describe("POST /api/v1/entry_records", () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          title: "Entrada de teste",
           entry_reason: "loan",
           depositor_agent_id: agent.id,
           owner_agent_id: agent.id,
@@ -131,6 +134,7 @@ describe("POST /api/v1/entry_records", () => {
         updated_at: expect.any(String),
         entry_number: "EN-000002",
         received_at: null,
+        title: "Entrada de teste",
         entry_reason: "loan",
         depositor_agent_id: agent.id,
         owner_agent_id: agent.id,
@@ -185,7 +189,10 @@ describe("POST /api/v1/entry_records", () => {
           Cookie: `session_id=${session.token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ entry_reason: "unknown" }),
+        body: JSON.stringify({
+          title: "Entrada de teste",
+          entry_reason: "unknown",
+        }),
       });
       const responseBody = await response.json();
       expect(response.status).toBe(400);
@@ -209,6 +216,7 @@ describe("POST /api/v1/entry_records", () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          title: "Entrada de teste",
           entry_reason: "loan",
           expected_return_date: "2026-02-30",
         }),
@@ -235,6 +243,7 @@ describe("POST /api/v1/entry_records", () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          title: "Entrada de teste",
           entry_reason: "loan",
           depositor_agent_id: agent.id,
         }),
@@ -261,6 +270,7 @@ describe("POST /api/v1/entry_records", () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          title: "Entrada de teste",
           entry_reason: "loan",
           receipt_document_id: "00000000-0000-0000-0000-000000000000",
         }),
@@ -271,6 +281,27 @@ describe("POST /api/v1/entry_records", () => {
         name: "ValidationError",
         message: "O campo receipt_document_id é inválido.",
         action: "Selecione um documento existente e não excluído.",
+        status_code: 400,
+      });
+    });
+    test("Reject a new entry without a title", async () => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features: ["create:entry_records"],
+      });
+      const response = await fetch(`${webserver.origin}/api/v1/entry_records`, {
+        method: "POST",
+        headers: {
+          Cookie: `session_id=${session.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ entry_reason: "other" }),
+      });
+      const responseBody = await response.json();
+      expect(response.status).toBe(400);
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "O campo title é inválido.",
+        action: "Informe um título de até 200 caracteres.",
         status_code: 400,
       });
     });

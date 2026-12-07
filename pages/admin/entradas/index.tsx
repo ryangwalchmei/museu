@@ -174,12 +174,12 @@ export default function EntryRecordsPage(props: AdminPageProps) {
           }}
         >
           <div className={styles.field}>
-            <label htmlFor="entry-search">Número da entrada</label>
+            <label htmlFor="entry-search">Título ou número</label>
             <input
               id="entry-search"
               type="search"
               maxLength={100}
-              placeholder="Ex.: EN-000001"
+              placeholder="Buscar por título ou EN-000001"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -281,8 +281,9 @@ export default function EntryRecordsPage(props: AdminPageProps) {
                         onClick={() => void open(item.id)}
                         aria-label={`Consultar entrada ${item.entry_number}`}
                       >
-                        {item.entry_number}
+                        {item.title || "Título pendente"}
                       </button>
+                      <small>{item.entry_number}</small>
                       <small>
                         Criada em {formatEntryDate(item.created_at)}
                       </small>

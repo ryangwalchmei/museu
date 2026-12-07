@@ -43,6 +43,7 @@ export interface AuditEvent {
 // Free-text notes, credentials and user/session data are deliberately excluded.
 const snapshotFields = {
   entry_records: [
+    "title",
     "id",
     "entry_number",
     "entry_reason",

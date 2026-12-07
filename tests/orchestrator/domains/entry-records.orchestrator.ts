@@ -4,6 +4,7 @@ import entryRecord, {
 
 async function createEntryRecord(props: Partial<CreateEntryRecordInput> = {}) {
   return entryRecord.create({
+    title: "Entrada de teste",
     entry_reason: "donation_offer",
     ...props,
   });

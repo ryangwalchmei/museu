@@ -72,6 +72,7 @@ describe("GET /api/v1/entry_records/[id]", () => {
         id: entry.id,
         created_at: entry.created_at.toISOString(),
         updated_at: entry.updated_at.toISOString(),
+        title: "Entrada de teste",
         entry_number: entry.entry_number,
         received_at: null,
         entry_reason: "donation_offer",

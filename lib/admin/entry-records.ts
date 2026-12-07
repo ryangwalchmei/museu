@@ -32,6 +32,7 @@ export function isEntryRecord(value: unknown): value is EntryRecordView {
     ["id", "entry_number", "created_at", "updated_at"].every(
       (key) => typeof item[key] === "string",
     ) &&
+    (item.title === null || typeof item.title === "string") &&
     typeof item.status === "string" &&
     Object.hasOwn(entryStatusLabels, item.status) &&
     typeof item.entry_reason === "string" &&
@@ -96,4 +97,8 @@ export function receiptLocalValue() {
     hourCycle: "h23",
   }).format(new Date());
   return parts.replace(" ", "T");
+}
+
+export function entryReceiptTitle(title: string) {
+  return `Documento de entrada - ${title.trim()}`;
 }

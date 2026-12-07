@@ -203,6 +203,7 @@ function filterInput(
     can(user, feature, target)
   ) {
     filteredInputValues = {
+      title: input.title,
       entry_reason: input.entry_reason,
       depositor_agent_id: input.depositor_agent_id,
       owner_agent_id: input.owner_agent_id,
@@ -706,6 +707,7 @@ function filterOutput(
         id: entry.id,
         created_at: entry.created_at,
         updated_at: entry.updated_at,
+        title: entry.title,
         entry_number: entry.entry_number,
         received_at: entry.received_at,
         entry_reason: entry.entry_reason,
