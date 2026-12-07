@@ -1,3 +1,4 @@
+import type { ItemMedia } from "models/core/item-media";
 import type { ItemAgentRole } from "models/core/item-agent-role";
 import type { ItemMovement } from "models/core/item-movement";
 import type { AcquisitionItem } from "models/core/acquisition-item";
@@ -291,6 +292,22 @@ function filterInput(
       terms: input.terms,
       receipt_document_id: input.receipt_document_id,
       notes: input.notes,
+    };
+  }
+
+  if (
+    (feature === "create:item_media" || feature === "update:item_media") &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      ...(feature === "create:item_media"
+        ? { item_id: input.item_id, media_asset_id: input.media_asset_id }
+        : {}),
+      caption: input.caption,
+      alt_text: input.alt_text,
+      position: input.position,
+      is_cover: input.is_cover,
+      is_public: input.is_public,
     };
   }
 
@@ -1000,6 +1017,40 @@ function filterOutput(
     return Array.isArray(resource)
       ? resource.map(serializeAuditEvent)
       : serializeAuditEvent(resource);
+  }
+
+  if (
+    [
+      "create:item_media",
+      "read:item_media",
+      "read:item_media:public",
+      "update:item_media",
+    ].includes(feature)
+  ) {
+    function serializeItemMedia(resource: ItemMedia) {
+      const publicValues = {
+        id: resource.id,
+        item_id: resource.item_id,
+        media_asset_id: resource.media_asset_id,
+        caption: resource.caption,
+        alt_text: resource.alt_text,
+        position: resource.position,
+        is_cover: resource.is_cover,
+      };
+      if (feature === "read:item_media:public") return publicValues;
+      return {
+        ...publicValues,
+        is_public: resource.is_public,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+        deleted_by: resource.deleted_by,
+      };
+    }
+
+    return Array.isArray(resource)
+      ? resource.map(serializeItemMedia)
+      : serializeItemMedia(resource);
   }
 
   if (
