@@ -76,6 +76,11 @@ const availableFeatures = new Set([
   "supersede:entry_items",
   "close:entry_records",
   "approve:acquisitions",
+  "create:item_movements",
+  "read:item_movements",
+  "void:item_movements",
+  "supersede:item_movements",
+
   "create:acquisition_items",
   "read:acquisition_items",
   "update:acquisition_items",

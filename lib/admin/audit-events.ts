@@ -20,6 +20,7 @@ export const auditActionLabels: Record<string, string> = {
 };
 
 export const auditEntityLabels: Record<string, string> = {
+  item_movements: "Movimentações",
   acquisition_items: "Itens das aquisições",
   acquisitions: "Aquisições",
   entry_records: "Entradas",
@@ -37,6 +38,13 @@ export const auditEntityLabels: Record<string, string> = {
 };
 
 export const auditFieldLabels: Record<string, string> = {
+  sequence_number: "Sequência",
+  from_location_id: "Local de origem",
+  to_location_id: "Local de destino",
+  moved_at: "Data do movimento",
+  authorized_by: "Autorizado por",
+  performed_by_agent_id: "Realizado por",
+  document_id: "Documento comprobatório",
   acquisition_id: "Aquisição",
   entry_item_id: "Vínculo de entrada",
   accessioned_on: "Data de incorporação",

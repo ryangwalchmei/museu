@@ -70,6 +70,10 @@ export function canAccessAdmin(features: string[]) {
 }
 
 export type AdminFeature =
+  | "read:item_movements"
+  | "create:item_movements"
+  | "supersede:item_movements"
+  | "void:item_movements"
   | "approve:acquisitions"
   | "read:acquisition_items"
   | "create:acquisition_items"
@@ -139,6 +143,9 @@ export function canAccessAdminFeature(
   if (feature === "read:audit_events") return features.includes(feature);
   if (feature === "read:user:others") return canViewUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);
+  if (feature.endsWith(":item_movements"))
+    return canViewCollectionItems(features) && features.includes(feature);
+
   if (feature.endsWith(":item_identifiers"))
     return canViewCollectionItems(features) && features.includes(feature);
 

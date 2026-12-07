@@ -1,3 +1,4 @@
+import type { Client } from "pg";
 import auditEvent, { type AuditContext } from "models/audit-event";
 import database from "infra/database";
 import { ConflictError, NotFoundError, ValidationError } from "infra/errors";
@@ -238,29 +239,53 @@ async function softDelete(
   context: AuditContext = { actor_type: "system" },
 ): Promise<Location> {
   validateLocationId(locationId);
-  if (!(await findOneById(locationId))) throw locationNotFound();
-  await validateLocationDependencies(locationId);
-  const result = await auditEvent.runMutation<Location>(
-    "locations",
-    "soft_delete",
-    context,
-    {
-      text: `
-      UPDATE locations
-      SET is_active = false,
-        deleted_at = now(),
-        deleted_by = $2,
-        updated_at = now()
-      WHERE id = $1 AND deleted_at IS NULL
-      RETURNING *
-      ;
-    `,
-      values: [locationId, userId],
-    },
-    locationId,
-  );
-  if (!result.rows[0]) throw locationNotFound();
-  return result.rows[0];
+  const client = await database.getNewClient();
+  try {
+    await client.query("BEGIN");
+    const current = (
+      await client.query<Location>(
+        "SELECT * FROM locations WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",
+        [locationId],
+      )
+    ).rows[0];
+    if (!current) throw locationNotFound();
+    await validateLocationDependencies(locationId, client);
+    const occupied = await client.query(
+      `SELECT 1 FROM item_movements movement
+      WHERE movement.to_location_id=$1 AND movement.voided_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM item_movements newer WHERE newer.item_id=movement.item_id
+        AND newer.voided_at IS NULL AND newer.sequence_number>movement.sequence_number) LIMIT 1`,
+      [locationId],
+    );
+    if (occupied.rows.length)
+      throw new ConflictError({
+        message: "A localização possui itens do acervo.",
+        action:
+          "Registre a movimentação dos itens para outro local antes de excluir esta localização.",
+      });
+    const result = await client.query<Location>(
+      "UPDATE locations SET is_active=false,deleted_at=now(),deleted_by=$2,updated_at=now() WHERE id=$1 RETURNING *",
+      [locationId, userId],
+    );
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "locations",
+        entity_id: locationId,
+        action: "soft_delete",
+        before_data: current,
+        after_data: result.rows[0],
+      },
+      context,
+    );
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    await client.end();
+  }
 }
 
 async function validateLocation(
@@ -466,8 +491,11 @@ async function hasCircularHierarchy(
   return result.rows[0].has_circular_hierarchy;
 }
 
-async function validateLocationDependencies(locationId: string): Promise<void> {
-  const result = await database.query<{ has_children: boolean }>({
+async function validateLocationDependencies(
+  locationId: string,
+  client: Client,
+): Promise<void> {
+  const result = await client.query<{ has_children: boolean }>({
     text: `
       WITH RECURSIVE descendants AS (
         SELECT id, is_active FROM locations
