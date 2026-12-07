@@ -1,3 +1,4 @@
+import itemAgentRoles from "./domains/item-agent-roles.orchestrator";
 import itemMovements from "./domains/item-movements.orchestrator";
 import acquisitionItems from "./domains/acquisition-items.orchestrator";
 import acquisitions from "./domains/acquisitions.orchestrator";
@@ -40,6 +41,7 @@ const orchestrator = {
   ...documents,
   ...collectionItems,
   ...itemIdentifiers,
+  ...itemAgentRoles,
 };
 
 export default orchestrator;
