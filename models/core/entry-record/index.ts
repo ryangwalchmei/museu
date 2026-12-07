@@ -355,6 +355,58 @@ async function cancel(id: string, reason: unknown, context: AuditContext) {
   });
 }
 
+async function close(id: string, context: AuditContext) {
+  validateId(id, "id");
+  validateId(context.actor_user_id, "actor_user_id");
+  if (context.actor_type !== "user")
+    invalid(
+      "actor_user_id",
+      "Use um usuário autenticado para encerrar a entrada.",
+    );
+  return runTransaction(async (client) => {
+    const current = (
+      await client.query<EntryRecord>(
+        "SELECT *, expected_return_date::text AS expected_return_date FROM entry_records WHERE id = $1 FOR UPDATE",
+        [id],
+      )
+    ).rows[0];
+    if (!current) throw notFound();
+    if (current.status !== "open" || current.voided_at)
+      invalid(
+        "status",
+        "Somente entradas abertas e não invalidadas podem ser encerradas.",
+      );
+    const links = await client.query<{ outcome: string }>(
+      "SELECT outcome FROM entry_items WHERE entry_id = $1 AND voided_at IS NULL",
+      [id],
+    );
+    if (
+      !links.rows.length ||
+      links.rows.some((link) => link.outcome === "pending")
+    )
+      invalid(
+        "entry_items",
+        "Vincule os itens e resolva todos os vínculos válidos antes de encerrar a entrada.",
+      );
+    const result = await client.query<EntryRecord>(
+      "UPDATE entry_records SET status = 'closed', closed_at = now(), updated_at = now() WHERE id = $1 RETURNING *, expected_return_date::text AS expected_return_date",
+      [id],
+    );
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "entry_records",
+        entity_id: id,
+        action: "close",
+        before_data: current,
+        after_data: result.rows[0],
+      },
+      context,
+    );
+    return result.rows[0];
+  });
+}
+
 async function lockDraft(client: Client, id: string) {
   const result = await client.query<EntryRecord>(
     "SELECT *, expected_return_date::text AS expected_return_date FROM entry_records WHERE id = $1 FOR UPDATE",
@@ -528,5 +580,6 @@ const entryRecord = {
   receive,
   cancel,
   attachReceipt,
+  close,
 };
 export default entryRecord;

@@ -364,23 +364,53 @@ async function softDelete(
 ) {
   validateId(id);
   validateId(userId, "deleted_by");
-  const result = await auditEvent.runMutation<Document>(
-    "documents",
-    "soft_delete",
-    context,
-    {
-      text: `UPDATE documents SET deleted_at = now(), deleted_by = $2, updated_at = now()
-      WHERE id = $1 AND deleted_at IS NULL RETURNING *;`,
-      values: [id, userId],
-    },
-    id,
-  );
-  if (!result.rows[0])
-    throw new NotFoundError({
-      message: "Documento não encontrado.",
-      action: "Verifique se o identificador do documento está correto.",
-    });
-  return result.rows[0];
+  const client = await database.getNewClient();
+  try {
+    await client.query("BEGIN");
+    const current = (
+      await client.query<Document>(
+        "SELECT * FROM documents WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+        [id],
+      )
+    ).rows[0];
+    if (!current)
+      throw new NotFoundError({
+        message: "Documento não encontrado.",
+        action: "Verifique se o identificador do documento está correto.",
+      });
+    const evidence = await client.query(
+      `SELECT 1 FROM entry_items WHERE resolution_document_id = $1
+       UNION ALL SELECT 1 FROM entry_records WHERE receipt_document_id = $1 AND received_at IS NOT NULL LIMIT 1`,
+      [id],
+    );
+    if (evidence.rows.length)
+      throw new ValidationError({
+        message: "Este documento comprova um procedimento de entrada.",
+        action: "Preserve o documento para consulta histórica.",
+      });
+    const result = await client.query<Document>(
+      "UPDATE documents SET deleted_at = now(), deleted_by = $2, updated_at = now() WHERE id = $1 RETURNING *",
+      [id, userId],
+    );
+    await auditEvent.record(
+      client,
+      {
+        entity_type: "documents",
+        entity_id: id,
+        action: "soft_delete",
+        before_data: current,
+        after_data: result.rows[0],
+      },
+      context,
+    );
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    await client.end();
+  }
 }
 
 const document = { create, findOneById, listAll, update, softDelete };

@@ -1,3 +1,4 @@
+import entryItems from "./domains/entry-items.orchestrator";
 import entryRecords from "tests/orchestrator/domains/entry-records.orchestrator";
 import auditEvents from "tests/orchestrator/domains/audit-events.orchestrator";
 import itemIdentifiers from "tests/orchestrator/domains/item-identifiers.orchestrator";
@@ -17,6 +18,7 @@ import utils from "tests/orchestrator/utils.orchestrator";
 
 const orchestrator = {
   ...entryRecords,
+  ...entryItems,
   ...auditEvents,
   ...infra,
   ...utils,

@@ -1,3 +1,4 @@
+import type { EntryItem } from "models/core/entry-item";
 import type { EntryRecord } from "models/core/entry-record";
 import type { AuditEvent } from "models/audit-event";
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -194,6 +195,31 @@ function filterInput(
       description: input.description,
       reference_uri: input.reference_uri,
       is_active: input.is_active,
+    };
+  }
+
+  if (
+    [
+      "create:entry_items",
+      "supersede:entry_items",
+      "update:entry_items",
+    ].includes(feature) &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      ...(feature !== "update:entry_items"
+        ? { entry_id: input.entry_id, item_id: input.item_id }
+        : {}),
+      condition_on_arrival: input.condition_on_arrival,
+      completeness_notes: input.completeness_notes,
+      notes: input.notes,
+    };
+  }
+  if (feature === "resolve:entry_items" && can(user, feature, target)) {
+    filteredInputValues = {
+      outcome: input.outcome,
+      resolved_at: input.resolved_at,
+      resolution_document_id: input.resolution_document_id,
     };
   }
 
@@ -695,11 +721,48 @@ function filterOutput(
 
   if (
     [
+      "create:entry_items",
+      "read:entry_items",
+      "update:entry_items",
+      "resolve:entry_items",
+      "void:entry_items",
+      "supersede:entry_items",
+    ].includes(feature)
+  ) {
+    function serializeEntryItem(item: EntryItem) {
+      return {
+        id: item.id,
+        entry_id: item.entry_id,
+        item_id: item.item_id,
+        condition_on_arrival: item.condition_on_arrival,
+        completeness_notes: item.completeness_notes,
+        outcome: item.outcome,
+        resolved_at: item.resolved_at,
+        resolution_document_id: item.resolution_document_id,
+        notes: item.notes,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        created_by: item.created_by,
+        updated_by: item.updated_by,
+        voided_at: item.voided_at,
+        voided_by: item.voided_by,
+        void_reason: item.void_reason,
+        supersedes_id: item.supersedes_id,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeEntryItem)
+      : serializeEntryItem(resource);
+  }
+
+  if (
+    [
       "create:entry_records",
       "read:entry_records",
       "update:entry_records",
       "receive:entry_records",
       "cancel:entry_records",
+      "close:entry_records",
     ].includes(feature)
   ) {
     function serializeEntryRecord(entry: EntryRecord) {
