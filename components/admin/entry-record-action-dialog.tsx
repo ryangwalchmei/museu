@@ -17,7 +17,7 @@ export default function EntryRecordActionDialog({
   onSaved,
 }: {
   item: EntryRecordView;
-  action: "receive" | "cancel";
+  action: "receive" | "cancel" | "close";
   onClose: () => void;
   onSaved: (item: EntryRecordView) => void;
 }) {
@@ -30,12 +30,13 @@ export default function EntryRecordActionDialog({
   const [uncertain, setUncertain] = useState(false);
   const [receivedAt, setReceivedAt] = useState(receiptLocalValue);
   const [reason, setReason] = useState("");
+  const closing = action === "close";
   const receiving = action === "receive";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || uncertain) return;
-    if (!receiving && !reason.trim()) {
+    if (action === "cancel" && !reason.trim()) {
       setError("Informe a justificativa do cancelamento.");
       requestAnimationFrame(() => errorRef.current?.focus());
       return;
@@ -47,7 +48,7 @@ export default function EntryRecordActionDialog({
     try {
       await verifyAdminSession(
         AbortSignal.timeout(15000),
-        receiving ? "receive:entry_records" : "cancel:entry_records",
+        `${action}:entry_records`,
       );
       sent = true;
       const response = await fetch(
@@ -59,7 +60,9 @@ export default function EntryRecordActionDialog({
           body: JSON.stringify(
             receiving
               ? { received_at: `${receivedAt}:00-03:00` }
-              : { reason: reason.trim() },
+              : closing
+                ? {}
+                : { reason: reason.trim() },
           ),
           signal: AbortSignal.timeout(20000),
         },
@@ -102,13 +105,19 @@ export default function EntryRecordActionDialog({
       <form onSubmit={submit}>
         <div className={`${styles.formBody} ${styles.entryActionBody}`}>
           <h2 id="entry-action-title">
-            {receiving ? "Confirmar recebimento" : "Cancelar entrada"} ·{" "}
-            {item.entry_number}
+            {closing
+              ? "Encerrar entrada"
+              : receiving
+                ? "Confirmar recebimento"
+                : "Cancelar entrada"}{" "}
+            · {item.entry_number}
           </h2>
           <p id="entry-action-description">
-            {receiving
-              ? "Confirme somente após a chegada do material ao museu. Seu usuário será registrado como responsável. Após confirmar, este rascunho não poderá mais ser editado ou cancelado."
-              : "O registro será mantido para consulta e auditoria. Esta ação não poderá ser desfeita. Se o material já foi recebido, volte e confirme o recebimento."}
+            {closing
+              ? "Confirme o encerramento após resolver todos os itens válidos. O registro ficará disponível para consulta histórica e os vínculos não poderão ser alterados por este fluxo."
+              : receiving
+                ? "Confirme somente após a chegada do material ao museu. Seu usuário será registrado como responsável. Após confirmar, os dados do recebimento não poderão ser editados nem a entrada cancelada pelo fluxo comum. Esta ação não transfere a propriedade nem incorpora os itens ao acervo."
+                : "O registro será mantido para consulta e auditoria. Esta ação não poderá ser desfeita. Se o material já foi recebido, volte e confirme o recebimento."}
           </p>
           {error && (
             <div
@@ -140,7 +149,7 @@ export default function EntryRecordActionDialog({
                 ao museu.
               </p>
             </div>
-          ) : (
+          ) : !closing ? (
             <div className={styles.field}>
               <label htmlFor="entry-cancellation-reason">Justificativa *</label>
               <textarea
@@ -154,7 +163,7 @@ export default function EntryRecordActionDialog({
                 placeholder="Explique por que esta entrada precisa ser cancelada…"
               />
             </div>
-          )}
+          ) : null}
         </div>
         <div className={styles.featuresDialogFooter}>
           <button
@@ -168,14 +177,18 @@ export default function EntryRecordActionDialog({
           </button>
           <button
             type="submit"
-            className={receiving ? styles.primaryButton : styles.dangerButton}
+            className={
+              action === "cancel" ? styles.dangerButton : styles.primaryButton
+            }
             disabled={saving || uncertain}
           >
             {saving
               ? "Confirmando…"
-              : receiving
-                ? "Confirmar recebimento"
-                : "Cancelar entrada"}
+              : closing
+                ? "Encerrar entrada"
+                : receiving
+                  ? "Confirmar recebimento"
+                  : "Cancelar entrada"}
           </button>
         </div>
       </form>

@@ -134,25 +134,39 @@ test("Fill a legacy title after receipt without reopening metadata editing", asy
     actor_type: "user",
     actor_user_id: user.id,
   });
-  await database.query({
-    text: "UPDATE entry_records SET title = NULL WHERE id = $1",
-    values: [entry.id],
-  });
-  await expect(
-    entryRecord.update(entry.id, {
+  // Legacy databases allowed null titles; current installations require a title.
+  await database.query(
+    "ALTER TABLE entry_records ALTER COLUMN title DROP NOT NULL",
+  );
+  try {
+    await database.query({
+      text: "UPDATE entry_records SET title = NULL WHERE id = $1",
+      values: [entry.id],
+    });
+    await expect(
+      entryRecord.update(entry.id, {
+        title: "Título antigo",
+        notes: "Alteração proibida",
+      }),
+    ).rejects.toMatchObject({ name: "ValidationError" });
+    const updated = await entryRecord.update(entry.id, {
       title: "Título antigo",
-      notes: "Alteração proibida",
-    }),
-  ).rejects.toMatchObject({ name: "ValidationError" });
-  const updated = await entryRecord.update(entry.id, {
-    title: "Título antigo",
-  });
-  expect(updated).toEqual({
-    ...received,
-    title: "Título antigo",
-    updated_at: expect.any(Date),
-  });
-  await expect(
-    entryRecord.update(entry.id, { title: "Outro título" }),
-  ).rejects.toMatchObject({ name: "ValidationError" });
+    });
+    expect(updated).toEqual({
+      ...received,
+      title: "Título antigo",
+      updated_at: expect.any(Date),
+    });
+    await expect(
+      entryRecord.update(entry.id, { title: "Outro título" }),
+    ).rejects.toMatchObject({ name: "ValidationError" });
+  } finally {
+    await database.query({
+      text: "UPDATE entry_records SET title = $2 WHERE id = $1 AND title IS NULL",
+      values: [entry.id, entry.title],
+    });
+    await database.query(
+      "ALTER TABLE entry_records ALTER COLUMN title SET NOT NULL",
+    );
+  }
 });
