@@ -1,3 +1,4 @@
+import type { ItemAgentRole } from "models/core/item-agent-role";
 import type { ItemMovement } from "models/core/item-movement";
 import type { AcquisitionItem } from "models/core/acquisition-item";
 import type { Acquisition } from "models/core/acquisition";
@@ -289,6 +290,24 @@ function filterInput(
       expected_return_date: input.expected_return_date,
       terms: input.terms,
       receipt_document_id: input.receipt_document_id,
+      notes: input.notes,
+    };
+  }
+
+  if (
+    (feature === "create:item_agent_roles" ||
+      feature === "update:item_agent_roles") &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      item_id: input.item_id,
+      agent_id: input.agent_id,
+      role: input.role,
+      attribution_status: input.attribution_status,
+      start_year: input.start_year,
+      end_year: input.end_year,
+      date_description: input.date_description,
+      source_document_id: input.source_document_id,
       notes: input.notes,
     };
   }
@@ -981,6 +1000,37 @@ function filterOutput(
     return Array.isArray(resource)
       ? resource.map(serializeAuditEvent)
       : serializeAuditEvent(resource);
+  }
+
+  if (
+    [
+      "create:item_agent_roles",
+      "read:item_agent_roles",
+      "update:item_agent_roles",
+    ].includes(feature)
+  ) {
+    function serializeItemAgentRole(resource: ItemAgentRole) {
+      return {
+        id: resource.id,
+        item_id: resource.item_id,
+        agent_id: resource.agent_id,
+        role: resource.role,
+        attribution_status: resource.attribution_status,
+        start_year: resource.start_year,
+        end_year: resource.end_year,
+        date_description: resource.date_description,
+        source_document_id: resource.source_document_id,
+        notes: resource.notes,
+        created_at: resource.created_at,
+        updated_at: resource.updated_at,
+        deleted_at: resource.deleted_at,
+        deleted_by: resource.deleted_by,
+      };
+    }
+
+    return Array.isArray(resource)
+      ? resource.map(serializeItemAgentRole)
+      : serializeItemAgentRole(resource);
   }
 
   if (
