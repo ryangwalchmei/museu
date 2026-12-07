@@ -20,6 +20,7 @@ export const auditActionLabels: Record<string, string> = {
 };
 
 export const auditEntityLabels: Record<string, string> = {
+  entry_records: "Entradas",
   collection_items: "Itens do acervo",
   collections: "Coleções",
   categories: "Categorias",
@@ -33,6 +34,21 @@ export const auditEntityLabels: Record<string, string> = {
 };
 
 export const auditFieldLabels: Record<string, string> = {
+  entry_number: "Número de entrada",
+  entry_reason: "Motivo de entrada",
+  depositor_agent_id: "Depositante",
+  owner_agent_id: "Proprietário informado",
+  received_at: "Recebido em",
+  received_by: "Recebido por",
+  expected_return_date: "Devolução prevista",
+  receipt_document_id: "Comprovante de entrada",
+  status: "Situação",
+  closed_at: "Encerrado em",
+  voided_at: "Invalidado em",
+  voided_by: "Invalidado por",
+  supersedes_id: "Substitui a entrada",
+  cancelled_at: "Cancelado em",
+  cancelled_by: "Cancelado por",
   id: "Identificador",
   name: "Nome",
   username: "Username",
@@ -107,6 +123,9 @@ export function formatAuditValue(field: string, value: unknown): string {
   if (typeof value === "string" && field.endsWith("_at"))
     return formatAuditDate(value);
   const statuses: Record<string, string> = {
+    open: "Aberta",
+    closed: "Encerrada",
+    cancelled: "Cancelada",
     draft: "Rascunho",
     published: "Publicado",
     minimal: "Mínima",
@@ -116,7 +135,10 @@ export function formatAuditValue(field: string, value: unknown): string {
     accessioned: "Incorporado",
     deaccessioned: "Baixado",
   };
-  if (field.endsWith("_status") && typeof value === "string")
+  if (
+    (field.endsWith("_status") || field === "status") &&
+    typeof value === "string"
+  )
     return statuses[value] ?? value;
   if (Array.isArray(value)) return value.length ? value.join(", ") : "Nenhuma";
   return typeof value === "object" ? JSON.stringify(value) : String(value);
@@ -126,6 +148,7 @@ export function auditSubject(event: AuditEventRecord) {
   const data = event.after_data ?? event.before_data;
   return String(
     data?.title ??
+      data?.entry_number ??
       data?.name ??
       data?.username ??
       data?.original_filename ??

@@ -14,6 +14,7 @@ import {
   canViewMaterials,
   canViewMedia,
   canViewDocuments,
+  canViewEntryRecords,
   canViewUsers,
   type AdminPageProps,
 } from "lib/admin/types";
@@ -33,6 +34,7 @@ type Props = AdminPageProps & {
     | "agents"
     | "materials"
     | "media"
+    | "entry_records"
     | "documents"
     | "users";
   children: ReactNode;
@@ -168,6 +170,19 @@ export default function AdminLayout({
             <AdminIcon name="collections" />
             <span className={styles.navText}>Coleções</span>
           </Link>
+        )}
+        {canViewEntryRecords(viewer.features) && (
+          <>
+            <p className={styles.navLabel}>PROCEDIMENTOS</p>
+            <Link
+              href="/admin/entradas"
+              onClick={closeMenu}
+              aria-current={section === "entry_records" ? "page" : undefined}
+            >
+              <AdminIcon name="documents" />
+              <span className={styles.navText}>Entradas</span>
+            </Link>
+          </>
         )}
         {(canViewMedia(viewer.features) ||
           canViewDocuments(viewer.features)) && (

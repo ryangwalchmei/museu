@@ -2852,3 +2852,205 @@
 .auditActor > [role="status"]:empty {
   display: none;
 }
+
+.entryDialog {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.entryFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.entryToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  padding: 24px;
+}
+
+.entryToolbar .field {
+  flex: 1 1 180px;
+  margin: 0;
+}
+
+.entryTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.entryTable th,
+.entryTable td {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.entryTable th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.entryTable td {
+  font-size: 14px;
+}
+
+.entryTable small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.entryTable button {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.entryStatus {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.entryText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .entryFields {
+    grid-template-columns: 1fr;
+  }
+
+  .entryToolbar {
+    padding: 16px;
+  }
+
+  .entryTable th,
+  .entryTable td {
+    padding: 14px;
+  }
+
+  .entryTable {
+    min-width: 620px;
+  }
+}
+
+.entryActionBody {
+  display: grid;
+  gap: 20px;
+}
+
+.entryActionBody h2 {
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+.entryActionBody .field {
+  margin-bottom: 0;
+}
+
+.entryDetailsToolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.entryReceipt {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--subtle);
+}
+
+.entryReceipt h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.agentAutocomplete {
+  position: relative;
+}
+
+.agentAutocompleteControl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.agentAutocompleteControl input {
+  min-width: 0;
+  flex: 1;
+}
+
+.agentAutocompleteControl button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  min-width: 32px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.agentAutocompleteControl button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.agentAutocompletePopup {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #00000018;
+  overflow: hidden;
+}
+
+.agentAutocompletePopup ul {
+  list-style: none;
+  padding: 4px;
+  margin: 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.agentAutocompletePopup li {
+  padding: 10px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.agentAutocompletePopup li[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.agentAutocompletePopup .agentAutocompleteActive {
+  background: var(--border);
+}
+
+.agentAutocompletePopup p {
+  margin: 0;
+  padding: 12px;
+  font-size: 13px;
+}

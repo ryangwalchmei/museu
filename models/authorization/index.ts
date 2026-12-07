@@ -1,3 +1,4 @@
+import type { EntryRecord } from "models/core/entry-record";
 import type { AuditEvent } from "models/audit-event";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { AnonymousUser } from "infra/controller/types";
@@ -193,6 +194,23 @@ function filterInput(
       description: input.description,
       reference_uri: input.reference_uri,
       is_active: input.is_active,
+    };
+  }
+
+  if (
+    (feature === "create:entry_records" ||
+      feature === "update:entry_records") &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      title: input.title,
+      entry_reason: input.entry_reason,
+      depositor_agent_id: input.depositor_agent_id,
+      owner_agent_id: input.owner_agent_id,
+      expected_return_date: input.expected_return_date,
+      terms: input.terms,
+      receipt_document_id: input.receipt_document_id,
+      notes: input.notes,
     };
   }
 
@@ -673,6 +691,47 @@ function filterOutput(
     }
 
     return serializeMaterial(resource);
+  }
+
+  if (
+    [
+      "create:entry_records",
+      "read:entry_records",
+      "update:entry_records",
+      "receive:entry_records",
+      "cancel:entry_records",
+    ].includes(feature)
+  ) {
+    function serializeEntryRecord(entry: EntryRecord) {
+      return {
+        id: entry.id,
+        created_at: entry.created_at,
+        updated_at: entry.updated_at,
+        title: entry.title,
+        entry_number: entry.entry_number,
+        received_at: entry.received_at,
+        entry_reason: entry.entry_reason,
+        depositor_agent_id: entry.depositor_agent_id,
+        owner_agent_id: entry.owner_agent_id,
+        received_by: entry.received_by,
+        expected_return_date: entry.expected_return_date,
+        terms: entry.terms,
+        receipt_document_id: entry.receipt_document_id,
+        status: entry.status,
+        closed_at: entry.closed_at,
+        notes: entry.notes,
+        voided_at: entry.voided_at,
+        voided_by: entry.voided_by,
+        void_reason: entry.void_reason,
+        supersedes_id: entry.supersedes_id,
+        cancelled_at: entry.cancelled_at,
+        cancelled_by: entry.cancelled_by,
+        cancellation_reason: entry.cancellation_reason,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeEntryRecord)
+      : serializeEntryRecord(resource);
   }
 
   if (feature === "read:audit_events") {
