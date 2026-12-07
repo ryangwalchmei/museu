@@ -17,8 +17,8 @@ export default function AcquisitionGuidance() {
           conhecidas; a data e o valor são opcionais.
         </p>
         <p>
-          Salvar cria um rascunho. A aprovação e a incorporação estarão
-          disponíveis na etapa de vínculo dos itens.
+          Salvar cria um rascunho. Depois, consulte a aquisição para vincular os
+          itens e aprová-la. A aprovação incorpora todos os itens vinculados.
         </p>
         <p>
           Rascunhos podem ser editados ou cancelados com justificativa. O

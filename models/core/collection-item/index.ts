@@ -292,6 +292,12 @@ async function update(
         action: "Verifique se o identificador do item está correto.",
       });
 
+    if (
+      input.accession_status !== undefined &&
+      input.accession_status !== current.accession_status
+    )
+      await protectApprovedAcquisition(client, id);
+
     const next: CollectionItem = {
       ...current,
       title: input.title === undefined ? current.title : input.title.trim(),
@@ -511,6 +517,8 @@ async function softDelete(
         message: "Item do acervo não encontrado.",
         action: "Verifique se o identificador do item está correto.",
       });
+
+    await protectApprovedAcquisition(client, id);
 
     const children = await client.query(
       "SELECT id FROM collection_items WHERE parent_item_id = $1 AND deleted_at IS NULL LIMIT 1",
@@ -763,6 +771,22 @@ async function recordPublication(
     VALUES ($1, $2, $3, $4)`,
     [item.id, previous, item.publication_status, userId],
   );
+}
+
+async function protectApprovedAcquisition(
+  client: import("pg").Client,
+  id: string,
+) {
+  const result = await client.query(
+    "SELECT 1 FROM acquisition_items ai JOIN acquisitions a ON a.id=ai.acquisition_id WHERE ai.item_id=$1 AND a.approved_at IS NOT NULL LIMIT 1",
+    [id],
+  );
+  if (result.rows.length)
+    throw new ValidationError({
+      message: "O item pertence a uma aquisição aprovada.",
+      action:
+        "Preserve o registro e utilize um procedimento formal para corrigir a incorporação ou dar baixa.",
+    });
 }
 
 const collectionItem = { create, findOneById, listAll, update, softDelete };

@@ -9,10 +9,12 @@ import styles from "styles/admin.module.css";
 
 export default function CollectionItemCreateDialog({
   initialTitle,
+  contextLabel = "entrada",
   onClose,
   onSaved,
 }: {
   initialTitle: string;
+  contextLabel?: string;
   onClose: () => void;
   onSaved: (item: CollectionItemRecord) => void;
 }) {
@@ -98,7 +100,7 @@ export default function CollectionItemCreateDialog({
           <p>
             Faça o cadastro inicial e complete a catalogação depois. O item será
             criado como rascunho, sem incorporação, e selecionado no vínculo
-            desta entrada.
+            desta {contextLabel}.
           </p>
           {error && (
             <p
