@@ -1,7 +1,8 @@
 import AuditHistoryLink from "./audit-history-link";
+import ItemMovementsPanel from "./item-movements-panel";
 import ItemIdentifiersPanel from "./item-identifiers-panel";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { CollectionItemRecord } from "lib/admin/types";
 import { accessionLabels, cataloguingLabels } from "lib/admin/collection-items";
 import { formatCollectionDate } from "lib/admin/client";
@@ -22,7 +23,8 @@ export default function CollectionItemDetailsDialog({
   features: string[];
   onClose: () => void;
 }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const [busy, setBusy] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const collections = useCollections(
     !!item.collection_id && features.includes("read:collections"),
   );
@@ -78,17 +80,28 @@ export default function CollectionItemDetailsDialog({
   return (
     <AdminDialog
       titleId="item-details-title"
-      initialFocus={closeRef}
-      busy={false}
+      initialFocus={headingRef}
+      busy={busy}
       onClose={onClose}
+      className={styles.entryDialog}
     >
       <div className={styles.deleteDialogBody}>
-        <h2 id="item-details-title">{item.title}</h2>
+        <h2 id="item-details-title" ref={headingRef} tabIndex={-1}>
+          {item.title}
+        </h2>
         <CollectionItemStatus item={item} />
         <AuditHistoryLink
           entity="collection_items"
           id={item.id}
           allowed={features.includes("read:audit_events")}
+        />
+        <ItemMovementsPanel
+          key={`movements:${item.id}`}
+          itemId={item.id}
+          active={item.is_active}
+          features={features}
+          busy={busy}
+          onBusyChange={setBusy}
         />
         <dl className={styles.itemDetails}>
           {fields.map(([label, value]) => (
@@ -110,14 +123,18 @@ export default function CollectionItemDetailsDialog({
           <Link
             href={`/admin/pecas/${item.id}/editar`}
             className={styles.primaryButton}
+            aria-disabled={busy}
+            onClick={(event) => {
+              if (busy) event.preventDefault();
+            }}
           >
             Editar item
           </Link>
         )}
         <button
-          ref={closeRef}
           type="button"
           onClick={onClose}
+          disabled={busy}
           className={styles.secondaryButton}
         >
           Fechar

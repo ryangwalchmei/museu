@@ -10,6 +10,8 @@ export default function EntryItemPicker({
   disabled,
   onChange,
   onCreate,
+  placeholder = "Pesquisar por título ou código…",
+  emptyMessage = "Nenhum item disponível para esta pesquisa.",
 }: {
   name: string;
   label: string;
@@ -19,6 +21,8 @@ export default function EntryItemPicker({
   disabled: boolean;
   onChange: (value: string) => void;
   onCreate?: (title: string) => void;
+  placeholder?: string;
+  emptyMessage?: string;
 }) {
   const [search, setSearch] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -90,7 +94,7 @@ export default function EntryItemPicker({
             }
             aria-describedby={`${id}-hint`}
             autoComplete="off"
-            placeholder="Pesquisar por título ou código…"
+            placeholder={placeholder}
             value={search ?? selectedLabel}
             disabled={unavailable}
             onFocus={() => {
@@ -162,9 +166,7 @@ export default function EntryItemPicker({
         </div>
         {expanded && (
           <div className={styles.agentAutocompletePopup}>
-            {matches.length === 0 && (
-              <p role="status">Nenhum item disponível para esta pesquisa.</p>
-            )}
+            {matches.length === 0 && <p role="status">{emptyMessage}</p>}
             <ul
               ref={listRef}
               id={`${id}-options`}
