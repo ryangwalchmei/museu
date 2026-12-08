@@ -127,6 +127,15 @@ async function update(
   validateInput(input, true);
 
   return runTransaction(async (client) => {
+    // Serialize changes for the same item before locking individual links.
+    // This also prevents two cover replacements from locking each other.
+    await client.query(
+      `SELECT id FROM collection_items
+       WHERE id = (SELECT item_id FROM item_media WHERE id = $1)
+       FOR UPDATE`,
+      [id],
+    );
+
     const current = (
       await client.query<ItemMedia>(
         "SELECT * FROM item_media WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
@@ -157,6 +166,37 @@ async function update(
     };
 
     await validateLinks(client, next);
+
+    if (next.is_cover) {
+      const previous = (
+        await client.query<ItemMedia>(
+          `SELECT * FROM item_media
+           WHERE item_id = $1 AND id <> $2 AND is_cover AND deleted_at IS NULL
+           FOR UPDATE`,
+          [current.item_id, id],
+        )
+      ).rows[0];
+
+      if (previous) {
+        const changed = await client.query<ItemMedia>(
+          `UPDATE item_media SET is_cover = false, updated_at = now()
+           WHERE id = $1 RETURNING *`,
+          [previous.id],
+        );
+
+        await auditEvent.record(
+          client,
+          {
+            entity_type: "item_media",
+            entity_id: previous.id,
+            action: "update",
+            before_data: previous,
+            after_data: changed.rows[0],
+          },
+          context,
+        );
+      }
+    }
 
     const result = await client.query<ItemMedia>(
       `UPDATE item_media SET caption = $2, alt_text = $3, position = $4,

@@ -265,14 +265,71 @@ describe("PATCH /api/v1/item_media/[id]", () => {
         status_code: 400,
       });
     });
-    test("Reject second cover and roll back audit", async () => {
+    test("Replace the current cover and audit both links without changing other items", async () => {
+      const { session, user } = await orchestrator.createAuthenticatedUser({
+        features: ["update:item_media"],
+      });
+      const existing = await orchestrator.createItemMedia();
+      const previous = await orchestrator.createItemMedia({
+        item_id: existing.item_id,
+        is_cover: true,
+        caption: "Capa anterior",
+        position: 5,
+      });
+      const other = await orchestrator.createItemMedia({ is_cover: true });
+      const response = await fetch(
+        `${webserver.origin}/api/v1/item_media/${existing.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ is_cover: true }),
+        },
+      );
+      const responseBody = await response.json();
+      expect(response.status).toBe(200);
+      expect(responseBody).toEqual({
+        ...existing,
+        is_cover: true,
+        created_at: existing.created_at.toISOString(),
+        updated_at: expect.any(String),
+      });
+      expect(await itemMedia.findOneById(previous.id)).toEqual({
+        ...previous,
+        is_cover: false,
+        updated_at: expect.any(Date),
+      });
+      expect(await itemMedia.findOneById(other.id)).toEqual(other);
+      const audit = await database.query({
+        text: "SELECT * FROM audit_events WHERE entity_type='item_media' AND entity_id = ANY($1::uuid[]) AND action='update' ORDER BY entity_id",
+        values: [[existing.id, previous.id]],
+      });
+      expect(audit.rows).toHaveLength(2);
+      for (const event of audit.rows) {
+        expect(event.actor_user_id).toBe(user.id);
+        expect(event.before_data.is_cover).toBe(
+          event.entity_id === previous.id,
+        );
+        expect(event.after_data.is_cover).toBe(event.entity_id === existing.id);
+      }
+      expect(audit.rows[0].request_id).toEqual(expect.any(String));
+      expect(audit.rows[0].request_id).toBe(audit.rows[1].request_id);
+    });
+
+    test("Keep the previous cover when the replacement is not an image", async () => {
       const { session } = await orchestrator.createAuthenticatedUser({
         features: ["update:item_media"],
       });
       const existing = await orchestrator.createItemMedia();
-      await orchestrator.createItemMedia({
+      const previous = await orchestrator.createItemMedia({
         item_id: existing.item_id,
         is_cover: true,
+      });
+      await database.query({
+        text: "UPDATE media SET media_type='audio',mime_type='audio/mpeg',width_px=NULL,height_px=NULL WHERE id=$1",
+        values: [existing.media_asset_id],
       });
       const response = await fetch(
         `${webserver.origin}/api/v1/item_media/${existing.id}`,
@@ -289,17 +346,126 @@ describe("PATCH /api/v1/item_media/[id]", () => {
       expect(response.status).toBe(400);
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "O item já possui uma capa.",
-        action: "Desmarque a capa atual antes de escolher outra imagem.",
+        message: "A capa deve ser uma imagem.",
+        action: "Selecione uma mídia do tipo imagem para a capa.",
         status_code: 400,
       });
+      expect(await itemMedia.findOneById(previous.id)).toEqual(previous);
       expect(await itemMedia.findOneById(existing.id)).toEqual(existing);
       const audit = await database.query({
-        text: "SELECT id FROM audit_events WHERE entity_type='item_media' AND entity_id=$1 AND action='update'",
-        values: [existing.id],
+        text: "SELECT id FROM audit_events WHERE entity_type='item_media' AND entity_id = ANY($1::uuid[]) AND action='update'",
+        values: [[existing.id, previous.id]],
       });
       expect(audit.rows).toEqual([]);
     });
+
+    test("Keep one cover when two replacements arrive concurrently", async () => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features: ["update:item_media"],
+      });
+      const previous = await orchestrator.createItemMedia({ is_cover: true });
+      const first = await orchestrator.createItemMedia({
+        item_id: previous.item_id,
+      });
+      const second = await orchestrator.createItemMedia({
+        item_id: previous.item_id,
+      });
+      await Promise.all(
+        [first, second].map(async (existing) => {
+          const response = await fetch(
+            `${webserver.origin}/api/v1/item_media/${existing.id}`,
+            {
+              method: "PATCH",
+              headers: {
+                Cookie: `session_id=${session.token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ is_cover: true }),
+            },
+          );
+          const responseBody = await response.json();
+          expect(response.status).toBe(200);
+          expect(responseBody).toEqual({
+            ...existing,
+            is_cover: true,
+            created_at: existing.created_at.toISOString(),
+            updated_at: expect.any(String),
+          });
+        }),
+      );
+      const links = await itemMedia.listAll({ item_id: previous.item_id });
+      const covers = links.filter((link) => link.is_cover);
+      expect(covers).toHaveLength(1);
+      expect([first.id, second.id]).toContain(covers[0].id);
+      expect(links.find((link) => link.id === previous.id)?.is_cover).toBe(
+        false,
+      );
+      const audit = await database.query({
+        text: "SELECT id FROM audit_events WHERE entity_type='item_media' AND entity_id = ANY($1::uuid[]) AND action='update'",
+        values: [[previous.id, first.id, second.id]],
+      });
+      expect(audit.rows).toHaveLength(4);
+    });
+
+    test("Selecting the same cover again does not change other links", async () => {
+      const { session } = await orchestrator.createAuthenticatedUser({
+        features: ["update:item_media"],
+      });
+      const existing = await orchestrator.createItemMedia({ is_cover: true });
+      const other = await orchestrator.createItemMedia({
+        item_id: existing.item_id,
+      });
+      const response = await fetch(
+        `${webserver.origin}/api/v1/item_media/${existing.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            Cookie: `session_id=${session.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ is_cover: true }),
+        },
+      );
+      const responseBody = await response.json();
+      expect(response.status).toBe(200);
+      expect(responseBody).toEqual({
+        ...existing,
+        is_cover: true,
+        created_at: existing.created_at.toISOString(),
+        updated_at: expect.any(String),
+      });
+      expect(await itemMedia.findOneById(other.id)).toEqual(other);
+    });
+
+    test("Roll back the cover replacement if writing its audit fails", async () => {
+      const { user } = await orchestrator.createAuthenticatedUser({
+        features: ["update:item_media"],
+      });
+      const existing = await orchestrator.createItemMedia();
+      const previous = await orchestrator.createItemMedia({
+        item_id: existing.item_id,
+        is_cover: true,
+      });
+      await expect(
+        itemMedia.update(
+          existing.id,
+          { is_cover: true },
+          {
+            actor_type: "user",
+            actor_user_id: user.id,
+            request_id: "invalid-uuid",
+          },
+        ),
+      ).rejects.toThrow();
+      expect(await itemMedia.findOneById(previous.id)).toEqual(previous);
+      expect(await itemMedia.findOneById(existing.id)).toEqual(existing);
+      const audit = await database.query({
+        text: "SELECT id FROM audit_events WHERE entity_type='item_media' AND entity_id = ANY($1::uuid[]) AND action='update'",
+        values: [[existing.id, previous.id]],
+      });
+      expect(audit.rows).toEqual([]);
+    });
+
     test("Reject updating deleted link", async () => {
       const { session, user } = await orchestrator.createAuthenticatedUser({
         features: ["update:item_media"],
