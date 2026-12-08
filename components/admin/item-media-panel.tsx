@@ -6,6 +6,7 @@ import { type ItemMediaRecord, isItemMedia } from "lib/admin/item-media";
 import useMedia from "hooks/use-media";
 import { MediaVisual } from "./item-media-gallery";
 import ItemMediaOrder from "./item-media-order";
+import ItemMediaUpload from "./item-media-upload";
 import ItemMediaFields from "./item-media-fields";
 import MediaPreviewDialog from "./media-preview-dialog";
 import AuditHistoryLink from "./audit-history-link";
@@ -31,6 +32,7 @@ export default function ItemMediaPanel({
   const canUpdate = features.includes("update:item_media");
   const canDelete = features.includes("delete:item_media");
   const canReadMedia = features.includes("read:media");
+  const [uploading, setUploading] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [records, setRecords] = useState<ItemMediaRecord[]>([]);
   const [loading, setLoading] = useState(canRead);
@@ -254,6 +256,23 @@ export default function ItemMediaPanel({
           </p>
         </div>
         <div className={styles.itemMediaRowActions}>
+          {canCreate &&
+            features.includes("create:media") &&
+            canRead &&
+            !editing &&
+            !ordering &&
+            !deleting && (
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                disabled={
+                  parentBusy || busy || uncertain || loading || !!loadError
+                }
+                onClick={() => setUploading(true)}
+              >
+                Enviar arquivos
+              </button>
+            )}
           {canRead &&
             canUpdate &&
             records.length > 1 &&
@@ -291,6 +310,25 @@ export default function ItemMediaPanel({
           )}
         </div>
       </div>
+      {uploading && (
+        <ItemMediaUpload
+          itemId={itemId}
+          startPosition={
+            records.length
+              ? Math.max(...records.map((row) => row.position)) + 1
+              : 0
+          }
+          onBusyChange={(value) => {
+            setBusy(value);
+            onBusyChange(value);
+          }}
+          onClose={() => {
+            setUploading(false);
+            refresh();
+            if (canReadMedia) media.reload();
+          }}
+        />
+      )}
       {notice && (
         <p role="status" className={styles.successNotice}>
           {notice}
