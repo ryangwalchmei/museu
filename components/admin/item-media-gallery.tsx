@@ -120,9 +120,11 @@ function MediaVisual({
 export default function ItemMediaGallery({
   itemId,
   features,
+  onAddMedia,
 }: {
   itemId: string;
   features: string[];
+  onAddMedia?: () => void;
 }) {
   const allowed =
     features.includes("read:item_media") && features.includes("read:media");
@@ -232,14 +234,23 @@ export default function ItemMediaGallery({
             ? "As mídias vinculadas estão indisponíveis para consulta."
             : "Este item ainda não possui mídias."}
         </p>
-        {features.includes("create:item_media") && (
-          <Link
-            href={`/admin/pecas/${itemId}#midias`}
-            className={styles.secondaryButton}
-          >
-            Adicionar mídia
-          </Link>
-        )}
+        {features.includes("create:item_media") &&
+          (onAddMedia ? (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={onAddMedia}
+            >
+              Adicionar mídia
+            </button>
+          ) : (
+            <Link
+              href={`/admin/pecas/${itemId}#midias`}
+              className={styles.secondaryButton}
+            >
+              Adicionar mídia
+            </Link>
+          ))}
       </div>
     );
   const description =

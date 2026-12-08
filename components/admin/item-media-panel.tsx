@@ -14,11 +14,13 @@ export default function ItemMediaPanel({
   features,
   busy: parentBusy,
   onBusyChange,
+  onChanged,
 }: {
   item: CollectionItemRecord;
   features: string[];
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
+  onChanged?: () => void;
 }) {
   const router = useRouter();
   const itemId = item.id;
@@ -186,6 +188,7 @@ export default function ItemMediaPanel({
       pendingFocus.current = true;
       refresh();
       if (canReadMedia) media.reload();
+      onChanged?.();
       setNotice(
         method === "DELETE"
           ? "Vínculo removido. O arquivo original foi preservado."

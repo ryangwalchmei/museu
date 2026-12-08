@@ -1,10 +1,12 @@
+import ItemMediaGallery from "./item-media-gallery";
+import { useRouter } from "next/router";
 import ItemMediaPanel from "./item-media-panel";
 import ItemAgentRolesPanel from "./item-agent-roles-panel";
 import AuditHistoryLink from "./audit-history-link";
 import ItemMovementsPanel from "./item-movements-panel";
 import ItemIdentifiersPanel from "./item-identifiers-panel";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { CollectionItemRecord } from "lib/admin/types";
 import { accessionLabels, cataloguingLabels } from "lib/admin/collection-items";
 import { formatCollectionDate } from "lib/admin/client";
@@ -12,6 +14,11 @@ import { CollectionItemStatus } from "./collection-item-ui";
 import useCollections from "hooks/use-collections";
 import useCategories from "hooks/use-categories";
 import styles from "styles/admin.module.css";
+
+function subscribeHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
 
 export default function CollectionItemDetails({
   item,
@@ -23,6 +30,26 @@ export default function CollectionItemDetails({
   features: string[];
 }) {
   const [busy, setBusy] = useState(false);
+  const [galleryVersion, setGalleryVersion] = useState(0);
+  const router = useRouter();
+  const hash = useSyncExternalStore(
+    subscribeHash,
+    () => window.location.hash,
+    () => "",
+  );
+  const activeTab =
+    hash === "#midias"
+      ? "midias"
+      : hash === "#vinculos"
+        ? "vinculos"
+        : "informacoes";
+  function selectTab(tab: string) {
+    if (busy) return;
+    void router.replace(`${router.asPath.split("#")[0]}#${tab}`, undefined, {
+      shallow: true,
+      scroll: false,
+    });
+  }
   const collections = useCollections(
     !!item.collection_id && features.includes("read:collections"),
   );
@@ -75,55 +102,38 @@ export default function CollectionItemDetails({
     ["Atualizada em", formatCollectionDate(item.updated_at)],
   ];
 
+  const summaryLabels = [
+    "Nome do objeto",
+    "Coleção",
+    "Categoria",
+    "Catalogação",
+    "Incorporação",
+  ];
+  const summary = fields.filter(([label]) =>
+    summaryLabels.includes(String(label)),
+  );
+  summary.splice(3, 0, [
+    "Produção",
+    item.production_date_description ||
+      [item.production_start_year, item.production_end_year]
+        .filter((year) => year !== null && year !== undefined)
+        .join(" – ") ||
+      null,
+  ]);
+  const tabs = [
+    { id: "informacoes", label: "Informações" },
+    { id: "midias", label: "Mídias" },
+    { id: "vinculos", label: "Histórico e vínculos" },
+  ];
+
   return (
     <section className={styles.panel}>
-      <div className={styles.deleteDialogBody}>
-        <h1>{item.title}</h1>
-        <CollectionItemStatus item={item} />
-        <AuditHistoryLink
-          entity="collection_items"
-          id={item.id}
-          allowed={features.includes("read:audit_events")}
-        />
-        <div id="midias" />
-        <ItemMediaPanel
-          key={`media:${item.id}`}
-          item={item}
-          features={features}
-          busy={busy}
-          onBusyChange={setBusy}
-        />
-        <ItemMovementsPanel
-          key={`movements:${item.id}`}
-          itemId={item.id}
-          active={item.is_active}
-          features={features}
-          busy={busy}
-          onBusyChange={setBusy}
-        />
-        <dl className={styles.itemDetails}>
-          {fields.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value ?? "Não informado"}</dd>
-            </div>
-          ))}
-        </dl>
-        <ItemAgentRolesPanel
-          key={`participations:${item.id}`}
-          itemId={item.id}
-          features={features}
-          busy={busy}
-          onBusyChange={setBusy}
-        />
-        <ItemIdentifiersPanel
-          key={item.id}
-          itemId={item.id}
-          features={features}
-          summary
-        />
-      </div>
-      <div className={styles.deleteDialogFooter}>
+      <header className={styles.itemFullHeader}>
+        <div>
+          <p className={styles.eyebrow}>{item.record_code}</p>
+          <h1>{item.title}</h1>
+          <CollectionItemStatus item={item} />
+        </div>
         {features.includes("update:collection_items") && (
           <Link
             href={`/admin/pecas/${item.id}/editar`}
@@ -136,6 +146,171 @@ export default function CollectionItemDetails({
             Editar item
           </Link>
         )}
+      </header>
+      <div className={styles.itemFullHero}>
+        <ItemMediaGallery
+          key={`${item.id}:${galleryVersion}`}
+          itemId={item.id}
+          features={features}
+          onAddMedia={() => {
+            selectTab("midias");
+            const tab = document.getElementById("tab-midias");
+            tab?.focus();
+            tab?.scrollIntoView({ block: "center" });
+          }}
+        />
+        <section aria-label="Resumo do item" className={styles.itemFullSummary}>
+          <h2>Sobre o item</h2>
+          <dl className={styles.itemDetails}>
+            {summary.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value ?? "Não informado"}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
+      <div
+        className={styles.itemFullTabs}
+        role="tablist"
+        aria-label="Detalhes do item"
+        onKeyDown={(event) => {
+          if (
+            busy ||
+            !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+          )
+            return;
+          event.preventDefault();
+          const index = tabs.findIndex((tab) => tab.id === activeTab);
+          const next =
+            event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? tabs.length - 1
+                : (index +
+                    (event.key === "ArrowRight" ? 1 : -1) +
+                    tabs.length) %
+                  tabs.length;
+          selectTab(tabs[next].id);
+          event.currentTarget
+            .querySelectorAll<HTMLButtonElement>("button")
+            [next]?.focus();
+        }}
+      >
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            id={`tab-${tab.id}`}
+            aria-controls={`panel-${tab.id}`}
+            aria-selected={activeTab === tab.id}
+            tabIndex={activeTab === tab.id ? 0 : -1}
+            disabled={busy}
+            onClick={() => selectTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      <div className={styles.itemFullContent}>
+        <div
+          role="tabpanel"
+          id="panel-informacoes"
+          aria-labelledby="tab-informacoes"
+          hidden={activeTab !== "informacoes"}
+          tabIndex={0}
+        >
+          <dl className={styles.itemDetails}>
+            {fields
+              .filter(
+                ([label]) =>
+                  !summaryLabels.includes(String(label)) &&
+                  label !== "Código de registro",
+              )
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value ?? "Não informado"}</dd>
+                </div>
+              ))}
+          </dl>
+        </div>
+        <div
+          role="tabpanel"
+          id="panel-midias"
+          aria-labelledby="tab-midias"
+          hidden={activeTab !== "midias"}
+          tabIndex={0}
+        >
+          <ItemMediaPanel
+            key={`media:${item.id}`}
+            item={item}
+            features={features}
+            busy={busy}
+            onBusyChange={setBusy}
+            onChanged={() => setGalleryVersion((value) => value + 1)}
+          />
+          {!features.some((feature) =>
+            ["read:item_media", "create:item_media"].includes(feature),
+          ) && (
+            <p>
+              Você não tem permissão para consultar ou adicionar mídias deste
+              item.
+            </p>
+          )}
+        </div>
+        <div
+          role="tabpanel"
+          id="panel-vinculos"
+          aria-labelledby="tab-vinculos"
+          hidden={activeTab !== "vinculos"}
+          tabIndex={0}
+        >
+          <AuditHistoryLink
+            entity="collection_items"
+            id={item.id}
+            allowed={features.includes("read:audit_events")}
+          />
+          <ItemMovementsPanel
+            key={`movements:${item.id}`}
+            itemId={item.id}
+            active={item.is_active}
+            features={features}
+            busy={busy}
+            onBusyChange={setBusy}
+          />
+          <ItemAgentRolesPanel
+            key={`participations:${item.id}`}
+            itemId={item.id}
+            features={features}
+            busy={busy}
+            onBusyChange={setBusy}
+          />
+          <ItemIdentifiersPanel
+            key={item.id}
+            itemId={item.id}
+            features={features}
+            summary
+          />
+          {!features.some((feature) =>
+            [
+              "read:audit_events",
+              "read:item_movements",
+              "create:item_movements",
+              "read:item_agent_roles",
+              "create:item_agent_roles",
+              "read:item_identifiers",
+              "create:item_identifiers",
+            ].includes(feature),
+          ) && (
+            <p>
+              Você não tem permissão para consultar os históricos e vínculos
+              deste item.
+            </p>
+          )}
+        </div>
       </div>
     </section>
   );
