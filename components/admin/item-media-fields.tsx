@@ -214,7 +214,9 @@ export default function ItemMediaFields({
               <label htmlFor="item-media-cover">Usar como capa do item</label>
               <p id="item-media-cover-help">
                 {otherCover
-                  ? "O item já possui uma capa. Desmarque a capa atual antes de escolher outra."
+                  ? current
+                    ? "Ao salvar, esta imagem substituirá a capa atual. O arquivo anterior continuará vinculado ao item."
+                    : "O item já possui uma capa. Salve o novo vínculo e depois use a opção Usar como capa, se tiver permissão para editar mídias do item."
                   : "Somente imagens podem ser capa. A capa também pode ser de uso interno."}
               </p>
             </div>
@@ -227,7 +229,8 @@ export default function ItemMediaFields({
               checked={cover}
               disabled={
                 disabled ||
-                (!cover && (otherCover || asset?.media_type !== "image"))
+                (!cover &&
+                  ((!current && otherCover) || asset?.media_type !== "image"))
               }
               onChange={(event) => setCover(event.target.checked)}
             />

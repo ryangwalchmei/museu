@@ -128,6 +128,7 @@ export default function ItemMediaPanel({
     setLoadError("");
     setLoading(canRead);
     setVersion((value) => value + 1);
+    onChanged?.();
   }
 
   async function mutate(
@@ -188,11 +189,12 @@ export default function ItemMediaPanel({
       pendingFocus.current = true;
       refresh();
       if (canReadMedia) media.reload();
-      onChanged?.();
       setNotice(
         method === "DELETE"
           ? "Vínculo removido. O arquivo original foi preservado."
-          : "Mídia do item salva.",
+          : method === "PATCH" && input?.is_cover === true
+            ? "Capa atualizada."
+            : "Mídia do item salva.",
       );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
@@ -439,6 +441,31 @@ export default function ItemMediaPanel({
                 </div>
               ) : (
                 <div className={styles.identifierActions}>
+                  {canUpdate &&
+                    !record.is_cover &&
+                    media.media.some(
+                      (asset) =>
+                        asset.id === record.media_asset_id &&
+                        asset.media_type === "image",
+                    ) && (
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        disabled={
+                          parentBusy ||
+                          busy ||
+                          uncertain ||
+                          editing !== null ||
+                          deleting !== null
+                        }
+                        aria-label={`Usar como capa: ${mediaName(record.media_asset_id)}`}
+                        onClick={() =>
+                          void mutate("PATCH", record.id, { is_cover: true })
+                        }
+                      >
+                        Usar como capa
+                      </button>
+                    )}
                   {canUpdate && (
                     <button
                       type="button"
