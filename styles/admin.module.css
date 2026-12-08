@@ -3425,3 +3425,130 @@
     height: 280px;
   }
 }
+
+.mediaOrderList {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.mediaOrderList li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.mediaOrderList li[draggable="true"] {
+  cursor: grab;
+}
+.mediaOrderList li.mediaOrderTarget {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.mediaOrderGrip {
+  color: var(--muted);
+  font-size: 24px;
+}
+.mediaOrderName {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mediaOrderName p,
+.mediaOrderStatus {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.mediaOrderThumbnail {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  background: var(--subtle);
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 11px;
+}
+.mediaOrderThumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.itemMediaList > li {
+  grid-template-columns: 64px minmax(180px, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.itemMediaThumbnail {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--subtle);
+  color: var(--muted);
+  overflow: hidden;
+  font-size: 11px;
+}
+button.itemMediaThumbnail {
+  cursor: pointer;
+}
+.itemMediaThumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.itemMediaRowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.itemMediaRowActions > * {
+  white-space: nowrap;
+}
+@media (max-width: 1200px) {
+  .itemMediaList > li {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .itemMediaRowActions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+.itemMediaRemove {
+  display: grid;
+  gap: 16px;
+  grid-column: 1 / -1;
+}
+@media (max-width: 800px) {
+  .itemMediaList > li {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+  }
+  .itemMediaThumbnail {
+    width: 64px;
+    height: 64px;
+  }
+  .itemMediaRowActions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

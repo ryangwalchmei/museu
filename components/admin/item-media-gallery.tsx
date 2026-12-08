@@ -11,7 +11,7 @@ import AdminDialog from "./admin-dialog";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
 
-function MediaVisual({
+export function MediaVisual({
   media,
   alt,
   thumbnail = false,

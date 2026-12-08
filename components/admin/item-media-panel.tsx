@@ -4,6 +4,8 @@ import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
 import type { CollectionItemRecord, MediaRecord } from "lib/admin/types";
 import { type ItemMediaRecord, isItemMedia } from "lib/admin/item-media";
 import useMedia from "hooks/use-media";
+import { MediaVisual } from "./item-media-gallery";
+import ItemMediaOrder from "./item-media-order";
 import ItemMediaFields from "./item-media-fields";
 import MediaPreviewDialog from "./media-preview-dialog";
 import AuditHistoryLink from "./audit-history-link";
@@ -29,6 +31,7 @@ export default function ItemMediaPanel({
   const canUpdate = features.includes("update:item_media");
   const canDelete = features.includes("delete:item_media");
   const canReadMedia = features.includes("read:media");
+  const [ordering, setOrdering] = useState(false);
   const [records, setRecords] = useState<ItemMediaRecord[]>([]);
   const [loading, setLoading] = useState(canRead);
   const [loadError, setLoadError] = useState("");
@@ -114,6 +117,7 @@ export default function ItemMediaPanel({
   }, [loading, records, highlightedId]);
 
   function cancelEditing() {
+    setOrdering(false);
     setEditing(null);
     setDeleting(null);
     setError("");
@@ -121,6 +125,7 @@ export default function ItemMediaPanel({
   }
 
   function refresh() {
+    setOrdering(false);
     setEditing(null);
     setDeleting(null);
     setError("");
@@ -185,6 +190,13 @@ export default function ItemMediaPanel({
         );
       }
       const saved = method === "DELETE" ? null : await response.json();
+      if (
+        id === "order" &&
+        (!Array.isArray(saved) ||
+          saved.length !== records.length ||
+          !saved.every((row) => isItemMedia(row) && row.item_id === itemId))
+      )
+        throw new Error();
       setHighlightedId(saved?.id ?? null);
       pendingFocus.current = true;
       refresh();
@@ -192,9 +204,11 @@ export default function ItemMediaPanel({
       setNotice(
         method === "DELETE"
           ? "Vínculo removido. O arquivo original foi preservado."
-          : method === "PATCH" && input?.is_cover === true
-            ? "Capa atualizada."
-            : "Mídia do item salva.",
+          : id === "order"
+            ? "Ordem das mídias salva."
+            : method === "PATCH" && input?.is_cover === true
+              ? "Capa atualizada."
+              : "Mídia do item salva.",
       );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
@@ -239,20 +253,43 @@ export default function ItemMediaPanel({
             torna público automaticamente.
           </p>
         </div>
-        {canCreate && !editing && (
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            disabled={parentBusy || busy || uncertain}
-            onClick={() => {
-              setEditing("new");
-              setDeleting(null);
-              setError("");
-            }}
-          >
-            Adicionar mídia
-          </button>
-        )}
+        <div className={styles.itemMediaRowActions}>
+          {canRead &&
+            canUpdate &&
+            records.length > 1 &&
+            !loading &&
+            !loadError &&
+            !ordering &&
+            !editing &&
+            !deleting && (
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                disabled={busy || parentBusy || uncertain}
+                onClick={() => {
+                  setOrdering(true);
+                  setError("");
+                  setNotice("");
+                }}
+              >
+                Organizar mídias
+              </button>
+            )}
+          {canCreate && !editing && !ordering && (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={parentBusy || busy || uncertain}
+              onClick={() => {
+                setEditing("new");
+                setDeleting(null);
+                setError("");
+              }}
+            >
+              Adicionar mídia
+            </button>
+          )}
+        </div>
       </div>
       {notice && (
         <p role="status" className={styles.successNotice}>
@@ -277,6 +314,29 @@ export default function ItemMediaPanel({
         >
           Atualizar lista
         </button>
+      )}
+      {ordering && error && !uncertain && (
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          disabled={busy || parentBusy}
+          onClick={refresh}
+        >
+          Atualizar lista
+        </button>
+      )}
+      {ordering && (
+        <ItemMediaOrder
+          records={records}
+          assets={media.media}
+          mediaName={mediaName}
+          busy={busy || parentBusy}
+          uncertain={uncertain}
+          onCancel={cancelEditing}
+          onSave={(ids) =>
+            void mutate("PATCH", "order", { item_id: itemId, ids })
+          }
+        />
       )}
       {editing && (
         <ItemMediaFields
@@ -319,7 +379,7 @@ export default function ItemMediaPanel({
           </button>
         </div>
       )}
-      {!canRead ? (
+      {ordering ? null : !canRead ? (
         <p>Você não tem permissão para consultar as mídias do item.</p>
       ) : loading ? (
         <p role="status">Carregando mídias do item…</p>
@@ -340,170 +400,195 @@ export default function ItemMediaPanel({
           {canCreate && " Adicione fotografias, áudios ou vídeos ao item."}
         </p>
       ) : (
-        <ul ref={listRef} className={styles.identifierList}>
-          {records.map((record) => (
-            <li
-              key={record.id}
-              data-item-media-id={record.id}
-              tabIndex={-1}
-              className={
-                record.id === highlightedId
-                  ? styles.identifierHighlighted
-                  : undefined
-              }
-            >
-              <div className={styles.identifierContent}>
-                <strong>{mediaName(record.media_asset_id)}</strong>
-                <p>
-                  Posição {record.position}
-                  {record.is_cover ? " · Capa" : ""} ·{" "}
-                  {record.is_public
-                    ? item.is_active &&
-                      item.publication_status === "published" &&
-                      media.media.find(
-                        (asset) => asset.id === record.media_asset_id,
-                      )?.publication_allowed
-                      ? "Pública"
-                      : "Marcada como pública · confira a disponibilidade do item e a autorização da mídia"
-                    : "Uso interno"}
-                </p>
-                {record.caption && (
-                  <p className={styles.identifierNotes}>{record.caption}</p>
+        <ul
+          ref={listRef}
+          className={`${styles.identifierList} ${styles.itemMediaList}`}
+        >
+          {records.map((record) => {
+            const asset = media.media.find(
+              (row) => row.id === record.media_asset_id,
+            );
+            return (
+              <li
+                key={record.id}
+                data-item-media-id={record.id}
+                tabIndex={-1}
+                className={
+                  record.id === highlightedId
+                    ? styles.identifierHighlighted
+                    : undefined
+                }
+              >
+                {asset && canReadMedia ? (
+                  <button
+                    type="button"
+                    className={styles.itemMediaThumbnail}
+                    disabled={parentBusy || busy}
+                    aria-label={`Pré-visualizar ${asset.original_filename}`}
+                    onClick={() => setPreview(asset)}
+                  >
+                    <MediaVisual media={asset} alt="" thumbnail />
+                  </button>
+                ) : (
+                  <div className={styles.itemMediaThumbnail}>
+                    <span>Sem prévia</span>
+                  </div>
                 )}
-                {record.alt_text && (
-                  <p className={styles.identifierNotes}>
-                    Descrição acessível: {record.alt_text}
-                  </p>
-                )}
-                {canReadMedia &&
-                  media.media.some(
-                    (asset) => asset.id === record.media_asset_id,
-                  ) && (
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      disabled={parentBusy || busy}
-                      onClick={() =>
-                        setPreview(
-                          media.media.find(
-                            (asset) => asset.id === record.media_asset_id,
-                          )!,
-                        )
-                      }
-                    >
-                      Visualizar mídia
-                    </button>
-                  )}
-              </div>
-              <AuditHistoryLink
-                entity="item_media"
-                id={record.id}
-                allowed={features.includes("read:audit_events")}
-              />
-              {deleting === record.id ? (
-                <div>
+                <div className={styles.identifierContent}>
+                  <strong>{mediaName(record.media_asset_id)}</strong>
                   <p>
-                    Remover “{mediaName(record.media_asset_id)}” deste item? O
-                    arquivo continuará disponível no cadastro de mídias. O
-                    histórico será preservado.
+                    Posição {record.position}
+                    {record.is_cover ? " · Capa" : ""} ·{" "}
+                    {record.is_public
+                      ? item.is_active &&
+                        item.publication_status === "published" &&
+                        media.media.find(
+                          (asset) => asset.id === record.media_asset_id,
+                        )?.publication_allowed
+                        ? "Pública"
+                        : "Marcada como pública · confira a disponibilidade do item e a autorização da mídia"
+                      : "Uso interno"}
                   </p>
-                  <div className={styles.field}>
-                    <label htmlFor="item-media-delete-reason">
-                      Justificativa da remoção *
-                    </label>
-                    <textarea
-                      id="item-media-delete-reason"
-                      value={deleteReason}
-                      onChange={(event) => setDeleteReason(event.target.value)}
-                      disabled={parentBusy || busy}
-                      rows={3}
-                      required
-                    />
-                  </div>
-                  <div className={styles.identifierActions}>
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      disabled={parentBusy || busy}
-                      onClick={cancelEditing}
-                    >
-                      Cancelar remoção
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.dangerButton}
-                      disabled={parentBusy || busy || uncertain}
-                      onClick={() => void mutate("DELETE", record.id)}
-                    >
-                      {busy ? "Removendo…" : "Confirmar remoção"}
-                    </button>
-                  </div>
+                  {record.caption && (
+                    <p className={styles.identifierNotes}>{record.caption}</p>
+                  )}
+                  {record.alt_text && (
+                    <p className={styles.identifierNotes}>
+                      Descrição acessível: {record.alt_text}
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <div className={styles.identifierActions}>
-                  {canUpdate &&
-                    !record.is_cover &&
-                    media.media.some(
-                      (asset) =>
-                        asset.id === record.media_asset_id &&
-                        asset.media_type === "image",
-                    ) && (
+                {deleting === record.id ? (
+                  <div className={styles.itemMediaRemove}>
+                    <p>
+                      Remover “{mediaName(record.media_asset_id)}” deste item? O
+                      arquivo continuará disponível no cadastro de mídias. O
+                      histórico será preservado.
+                    </p>
+                    <div className={styles.field}>
+                      <label htmlFor="item-media-delete-reason">
+                        Justificativa da remoção *
+                      </label>
+                      <textarea
+                        id="item-media-delete-reason"
+                        value={deleteReason}
+                        onChange={(event) =>
+                          setDeleteReason(event.target.value)
+                        }
+                        disabled={parentBusy || busy}
+                        rows={3}
+                        required
+                      />
+                    </div>
+                    <div className={styles.identifierActions}>
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        disabled={parentBusy || busy}
+                        onClick={cancelEditing}
+                      >
+                        Cancelar remoção
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.dangerButton}
+                        disabled={parentBusy || busy || uncertain}
+                        onClick={() => void mutate("DELETE", record.id)}
+                      >
+                        {busy ? "Removendo…" : "Confirmar remoção"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className={styles.itemMediaRowActions}>
+                    {canReadMedia &&
+                      media.media.some(
+                        (asset) => asset.id === record.media_asset_id,
+                      ) && (
+                        <button
+                          type="button"
+                          className={styles.secondaryButton}
+                          disabled={parentBusy || busy}
+                          onClick={() =>
+                            setPreview(
+                              media.media.find(
+                                (asset) => asset.id === record.media_asset_id,
+                              )!,
+                            )
+                          }
+                        >
+                          Visualizar mídia
+                        </button>
+                      )}
+                    {canUpdate &&
+                      !record.is_cover &&
+                      media.media.some(
+                        (asset) =>
+                          asset.id === record.media_asset_id &&
+                          asset.media_type === "image",
+                      ) && (
+                        <button
+                          type="button"
+                          className={styles.secondaryButton}
+                          disabled={
+                            parentBusy ||
+                            busy ||
+                            uncertain ||
+                            editing !== null ||
+                            deleting !== null
+                          }
+                          aria-label={`Usar como capa: ${mediaName(record.media_asset_id)}`}
+                          onClick={() =>
+                            void mutate("PATCH", record.id, { is_cover: true })
+                          }
+                        >
+                          Usar como capa
+                        </button>
+                      )}
+                    {canUpdate && (
                       <button
                         type="button"
                         className={styles.secondaryButton}
                         disabled={
-                          parentBusy ||
-                          busy ||
-                          uncertain ||
-                          editing !== null ||
-                          deleting !== null
+                          parentBusy || busy || uncertain || editing !== null
                         }
-                        aria-label={`Usar como capa: ${mediaName(record.media_asset_id)}`}
-                        onClick={() =>
-                          void mutate("PATCH", record.id, { is_cover: true })
-                        }
+                        aria-label={`Editar vínculo ${mediaName(record.media_asset_id)}`}
+                        onClick={() => {
+                          setEditing(record);
+                          setDeleting(null);
+                          setError("");
+                        }}
                       >
-                        Usar como capa
+                        Editar
                       </button>
                     )}
-                  {canUpdate && (
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      disabled={
-                        parentBusy || busy || uncertain || editing !== null
-                      }
-                      aria-label={`Editar vínculo ${mediaName(record.media_asset_id)}`}
-                      onClick={() => {
-                        setEditing(record);
-                        setDeleting(null);
-                        setError("");
-                      }}
-                    >
-                      Editar
-                    </button>
-                  )}
-                  {canDelete && (
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      disabled={
-                        parentBusy || busy || uncertain || editing !== null
-                      }
-                      aria-label={`Remover vínculo ${mediaName(record.media_asset_id)}`}
-                      onClick={() => {
-                        setDeleteReason("");
-                        setDeleting(record.id);
-                        setError("");
-                      }}
-                    >
-                      Remover vínculo
-                    </button>
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
+                    <AuditHistoryLink
+                      entity="item_media"
+                      id={record.id}
+                      allowed={features.includes("read:audit_events")}
+                    />
+                    {canDelete && (
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        disabled={
+                          parentBusy || busy || uncertain || editing !== null
+                        }
+                        aria-label={`Remover vínculo ${mediaName(record.media_asset_id)}`}
+                        onClick={() => {
+                          setDeleteReason("");
+                          setDeleting(record.id);
+                          setError("");
+                        }}
+                      >
+                        Remover vínculo
+                      </button>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
