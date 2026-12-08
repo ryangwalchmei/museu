@@ -1,14 +1,9 @@
-import ItemMediaPanel from "./item-media-panel";
-import ItemAgentRolesPanel from "./item-agent-roles-panel";
-import AuditHistoryLink from "./audit-history-link";
-import ItemMovementsPanel from "./item-movements-panel";
-import ItemIdentifiersPanel from "./item-identifiers-panel";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { CollectionItemRecord } from "lib/admin/types";
-import { accessionLabels, cataloguingLabels } from "lib/admin/collection-items";
-import { formatCollectionDate } from "lib/admin/client";
 import AdminDialog from "./admin-dialog";
+import AdminIcon from "./icons";
+import ItemMediaGallery from "./item-media-gallery";
 import { CollectionItemStatus } from "./collection-item-ui";
 import useCollections from "hooks/use-collections";
 import useCategories from "hooks/use-categories";
@@ -25,7 +20,6 @@ export default function CollectionItemDetailsDialog({
   features: string[];
   onClose: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const collections = useCollections(
     !!item.collection_id && features.includes("read:collections"),
@@ -35,127 +29,95 @@ export default function CollectionItemDetailsDialog({
   );
   const parent = items.find((option) => option.id === item.parent_item_id);
   const fields = [
-    ["Código de registro", item.record_code],
     ["Nome do objeto", item.object_name],
     [
       "Coleção",
       item.collection_id
-        ? collections.collections.find(
-            (option) => option.id === item.collection_id,
-          )?.name || "Vinculada · consulta indisponível"
+        ? collections.collections.find((row) => row.id === item.collection_id)
+            ?.name || "Vinculada · consulta indisponível"
         : null,
     ],
     [
       "Categoria",
       item.category_id
-        ? categories.categories.find((option) => option.id === item.category_id)
+        ? categories.categories.find((row) => row.id === item.category_id)
             ?.name || "Vinculada · consulta indisponível"
         : null,
     ],
     [
+      "Produção",
+      item.production_date_description ||
+        [item.production_start_year, item.production_end_year]
+          .filter((year) => year !== null && year !== undefined)
+          .join(" – ") ||
+        null,
+    ],
+    ["Local de produção", item.production_place],
+    [
       "Item superior",
       parent
-        ? `${parent.record_code} — ${parent.title}`
+        ? parent.title
         : item.parent_item_id
           ? "Item vinculado indisponível"
-          : "Item independente",
+          : null,
     ],
-    ["Descrição", item.description],
-    ["Contexto histórico", item.historical_context],
-    ["Procedência", item.provenance_summary],
-    ["Ano inicial de produção", item.production_start_year],
-    ["Ano final de produção", item.production_end_year],
-    ["Descrição da data", item.production_date_description],
-    ["Local de produção", item.production_place],
-    ["Inscrições", item.inscriptions],
-    ["Catalogação", cataloguingLabels[item.cataloguing_status]],
-    ["Incorporação", accessionLabels[item.accession_status]],
-    ["Notas internas", item.internal_notes],
-    [
-      "Publicada em",
-      item.published_at ? formatCollectionDate(item.published_at) : null,
-    ],
-    ["Cadastrada em", formatCollectionDate(item.created_at)],
-    ["Atualizada em", formatCollectionDate(item.updated_at)],
   ];
 
   return (
     <AdminDialog
       titleId="item-details-title"
       initialFocus={headingRef}
-      busy={busy}
+      busy={false}
       onClose={onClose}
-      className={styles.entryDialog}
+      className={styles.itemDrawer}
     >
-      <div className={styles.deleteDialogBody}>
-        <h2 id="item-details-title" ref={headingRef} tabIndex={-1}>
-          {item.title}
-        </h2>
-        <CollectionItemStatus item={item} />
-        <AuditHistoryLink
-          entity="collection_items"
-          id={item.id}
-          allowed={features.includes("read:audit_events")}
-        />
-        <ItemMediaPanel
-          key={`media:${item.id}`}
-          item={item}
-          features={features}
-          busy={busy}
-          onBusyChange={setBusy}
-        />
-        <ItemMovementsPanel
-          key={`movements:${item.id}`}
-          itemId={item.id}
-          active={item.is_active}
-          features={features}
-          busy={busy}
-          onBusyChange={setBusy}
-        />
-        <dl className={styles.itemDetails}>
-          {fields.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value ?? "Não informado"}</dd>
-            </div>
-          ))}
-        </dl>
-        <ItemAgentRolesPanel
-          key={`participations:${item.id}`}
-          itemId={item.id}
-          features={features}
-          busy={busy}
-          onBusyChange={setBusy}
-        />
-        <ItemIdentifiersPanel
-          key={item.id}
-          itemId={item.id}
-          features={features}
-          summary
-        />
+      <header className={styles.itemDrawerHeader}>
+        <div>
+          <p className={styles.eyebrow}>{item.record_code}</p>
+          <h2 id="item-details-title" ref={headingRef} tabIndex={-1}>
+            {item.title}
+          </h2>
+          <CollectionItemStatus item={item} />
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className={styles.iconButton}
+          aria-label="Fechar consulta do item"
+        >
+          <AdminIcon name="close" />
+        </button>
+      </header>
+      <div className={styles.itemDrawerBody}>
+        <ItemMediaGallery key={item.id} itemId={item.id} features={features} />
+        <section aria-label="Resumo do item">
+          <h3>Sobre o item</h3>
+          <dl className={styles.itemSummary}>
+            {fields.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value || "Não informado"}</dd>
+              </div>
+            ))}
+          </dl>
+          {item.description && (
+            <p className={styles.itemSummaryDescription}>{item.description}</p>
+          )}
+        </section>
       </div>
-      <div className={styles.deleteDialogFooter}>
+      <footer className={styles.itemDrawerFooter}>
+        <Link href={`/admin/pecas/${item.id}`} className={styles.primaryButton}>
+          Abrir ficha completa <AdminIcon name="arrow" />
+        </Link>
         {features.includes("update:collection_items") && (
           <Link
             href={`/admin/pecas/${item.id}/editar`}
-            className={styles.primaryButton}
-            aria-disabled={busy}
-            onClick={(event) => {
-              if (busy) event.preventDefault();
-            }}
+            className={styles.secondaryButton}
           >
             Editar item
           </Link>
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={busy}
-          className={styles.secondaryButton}
-        >
-          Fechar
-        </button>
-      </div>
+      </footer>
     </AdminDialog>
   );
 }
