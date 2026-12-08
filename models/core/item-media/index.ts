@@ -228,6 +228,82 @@ async function update(
   });
 }
 
+async function reorder(
+  input: { item_id: string; ids: string[] },
+  context: AuditContext = { actor_type: "system" },
+) {
+  validateId(input?.item_id, "item_id");
+  if (!Array.isArray(input?.ids)) {
+    throw new ValidationError({
+      message: "A ordem das mídias é inválida.",
+      action: "Informe ids como uma lista de identificadores dos vínculos.",
+    });
+  }
+  for (const id of input.ids) validateId(id, "ids");
+  const ids = input.ids.map((id) => id.toLowerCase());
+  if (new Set(ids).size !== ids.length) {
+    throw new ValidationError({
+      message: "A ordem contém vínculos repetidos.",
+      action: "Informe cada vínculo uma única vez.",
+    });
+  }
+
+  return runTransaction(async (client) => {
+    // Use the same parent lock as updates so positions and covers cannot race.
+    const item = await client.query(
+      "SELECT id FROM collection_items WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+      [input.item_id],
+    );
+    if (!item.rows[0]) {
+      throw new ValidationError({
+        message: "Item do acervo inválido.",
+        action: "Selecione um item existente e não excluído.",
+      });
+    }
+    const current = (
+      await client.query<ItemMedia>(
+        "SELECT * FROM item_media WHERE item_id = $1 AND deleted_at IS NULL ORDER BY id FOR UPDATE",
+        [input.item_id],
+      )
+    ).rows;
+    const byId = new Map(current.map((row) => [row.id, row]));
+    if (ids.length !== current.length || ids.some((id) => !byId.has(id))) {
+      throw new ValidationError({
+        message:
+          "A lista de mídias do item foi alterada ou contém vínculos inválidos.",
+        action:
+          "Atualize a lista e envie todos os vínculos ativos deste item, uma única vez.",
+      });
+    }
+
+    const ordered: ItemMedia[] = [];
+    for (const [position, id] of ids.entries()) {
+      const before = byId.get(id)!;
+      if (before.position === position) {
+        ordered.push(before);
+        continue;
+      }
+      const result = await client.query<ItemMedia>(
+        "UPDATE item_media SET position = $2, updated_at = now() WHERE id = $1 RETURNING *",
+        [id, position],
+      );
+      await auditEvent.record(
+        client,
+        {
+          entity_type: "item_media",
+          entity_id: id,
+          action: "update",
+          before_data: before,
+          after_data: result.rows[0],
+        },
+        context,
+      );
+      ordered.push(result.rows[0]);
+    }
+    return ordered;
+  });
+}
+
 async function softDelete(
   id: string,
   userId: string,
@@ -449,6 +525,7 @@ const itemMedia = {
   listAll,
   update,
   softDelete,
+  reorder,
 };
 
 export default itemMedia;
