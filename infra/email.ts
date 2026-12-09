@@ -6,7 +6,7 @@ import {
 
 import { ServiceError } from "./errors";
 
-export const defaultTransporter = createTransport({
+const transportOptions = {
   host: process.env.EMAIL_SMTP_HOST,
   port: Number(process.env.EMAIL_SMTP_PORT),
   auth: {
@@ -14,7 +14,9 @@ export const defaultTransporter = createTransport({
     pass: process.env.EMAIL_SMTP_PASSWORD,
   },
   secure: process.env.NODE_ENV === "production",
-});
+};
+
+export const defaultTransporter = createTransport(transportOptions);
 
 async function send(
   mailOptions: SendMailOptions,
@@ -31,7 +33,24 @@ async function send(
   }
 }
 
+async function verify() {
+  const transport = createTransport({
+    ...transportOptions,
+    connectionTimeout: 3000,
+    greetingTimeout: 3000,
+    socketTimeout: 3000,
+    dnsTimeout: 3000,
+  });
+
+  try {
+    await transport.verify();
+  } finally {
+    transport.close();
+  }
+}
+
 const email = {
+  verify,
   send,
 };
 

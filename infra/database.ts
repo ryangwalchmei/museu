@@ -1,4 +1,10 @@
-import { Client, QueryConfig, QueryResult, QueryResultRow } from "pg";
+import {
+  Client,
+  QueryConfig,
+  QueryResult,
+  QueryResultRow,
+  type ClientConfig,
+} from "pg";
 import { ServiceError } from "./errors";
 
 async function query<T extends QueryResultRow>(
@@ -18,7 +24,9 @@ async function query<T extends QueryResultRow>(
   }
 }
 
-async function getNewClient(): Promise<Client> {
+async function getNewClient(
+  options: Pick<ClientConfig, "connectionTimeoutMillis" | "query_timeout"> = {},
+): Promise<Client> {
   const client = new Client({
     host: process.env.POSTGRES_HOST,
     port: Number(process.env.POSTGRES_PORT),
@@ -26,9 +34,15 @@ async function getNewClient(): Promise<Client> {
     database: process.env.POSTGRES_DB,
     password: process.env.POSTGRES_PASSWORD,
     ssl: getSSLValues(),
+    ...options,
   });
 
-  await client.connect();
+  try {
+    await client.connect();
+  } catch (error) {
+    await client.end().catch(() => {});
+    throw error;
+  }
 
   return client;
 }

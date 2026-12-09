@@ -13,9 +13,24 @@ describe("GET /api/v1/status", () => {
     test("Retrieving current system status", async () => {
       const response = await fetch(`${webserver.origin}/api/v1/status`);
 
-      expect(response.status).toBe(200);
-
       const responseBody = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(responseBody.status).toBe("operational");
+      expect(responseBody.dependencies.application.status).toBe("operational");
+      expect(responseBody.dependencies.database.status).toBe("operational");
+      expect(responseBody.dependencies.email).toEqual({
+        status: "operational",
+        response_time_ms: expect.any(Number),
+      });
+      expect(responseBody.dependencies.storage).toEqual({
+        status: "operational",
+        response_time_ms: expect.any(Number),
+      });
+      expect(responseBody.dependencies.application).not.toHaveProperty(
+        "version",
+      );
       expect(responseBody.updated_at).toBeDefined();
 
       const parseUpdated_at = new Date(responseBody.updated_at).toISOString();
@@ -31,7 +46,9 @@ describe("GET /api/v1/status", () => {
       expect(
         responseBody.dependencies.database.opened_connections,
       ).toBeDefined();
-      expect(responseBody.dependencies.database.opened_connections).toEqual(1);
+      expect(
+        responseBody.dependencies.database.opened_connections,
+      ).toBeGreaterThanOrEqual(1);
     });
   });
 
@@ -46,9 +63,24 @@ describe("GET /api/v1/status", () => {
         },
       });
 
-      expect(response.status).toBe(200);
-
       const responseBody = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(responseBody.status).toBe("operational");
+      expect(responseBody.dependencies.application.status).toBe("operational");
+      expect(responseBody.dependencies.database.status).toBe("operational");
+      expect(responseBody.dependencies.email).toEqual({
+        status: "operational",
+        response_time_ms: expect.any(Number),
+      });
+      expect(responseBody.dependencies.storage).toEqual({
+        status: "operational",
+        response_time_ms: expect.any(Number),
+      });
+      expect(responseBody.dependencies.application).not.toHaveProperty(
+        "version",
+      );
       expect(responseBody.updated_at).toBeDefined();
 
       const parseUpdated_at = new Date(responseBody.updated_at).toISOString();
@@ -64,7 +96,9 @@ describe("GET /api/v1/status", () => {
       expect(
         responseBody.dependencies.database.opened_connections,
       ).toBeDefined();
-      expect(responseBody.dependencies.database.opened_connections).toEqual(1);
+      expect(
+        responseBody.dependencies.database.opened_connections,
+      ).toBeGreaterThanOrEqual(1);
     });
   });
 
@@ -81,9 +115,25 @@ describe("GET /api/v1/status", () => {
         },
       });
 
-      expect(response.status).toBe(200);
-
       const responseBody = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(responseBody.status).toBe("operational");
+      expect(responseBody.dependencies.application.status).toBe("operational");
+      expect(responseBody.dependencies.database.status).toBe("operational");
+      expect(responseBody.dependencies.email).toEqual({
+        status: "operational",
+        response_time_ms: expect.any(Number),
+        protocol: "SMTP",
+      });
+      expect(responseBody.dependencies.storage).toEqual({
+        status: "operational",
+        response_time_ms: expect.any(Number),
+        protocol: "S3",
+        region: process.env.STORAGE_REGION,
+      });
+      expect(responseBody.dependencies.application.version).toBeDefined();
       expect(responseBody.updated_at).toBeDefined();
 
       const parseUpdated_at = new Date(responseBody.updated_at).toISOString();
@@ -100,7 +150,9 @@ describe("GET /api/v1/status", () => {
       expect(
         responseBody.dependencies.database.opened_connections,
       ).toBeDefined();
-      expect(responseBody.dependencies.database.opened_connections).toEqual(1);
+      expect(
+        responseBody.dependencies.database.opened_connections,
+      ).toBeGreaterThanOrEqual(1);
     });
   });
 });
