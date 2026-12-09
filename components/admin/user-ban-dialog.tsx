@@ -143,7 +143,8 @@ export default function UserBanDialog({
             </ul>
           </div>
           <p className={styles.deleteRestore}>
-            Ainda não há opção de desfazer o banimento pelo painel.
+            O banimento poderá ser desfeito por quem tiver permissão, com
+            justificativa registrada na auditoria.
           </p>
           <div className={`${styles.field} ${styles.userBanReason}`}>
             <label htmlFor="ban-user-reason">

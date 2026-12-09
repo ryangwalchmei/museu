@@ -1,5 +1,4 @@
-import AdminIcon from "./icons";
-import AuditHistoryLink from "./audit-history-link";
+import UserActionsMenu from "./user-actions-menu";
 import type { AdminUserRecord } from "lib/admin/types";
 import { formatCollectionDate } from "lib/admin/client";
 import { getUserStatus, userStatusLabels } from "lib/admin/users";
@@ -11,8 +10,12 @@ export default function UsersTable({
   canReadAudit = false,
   onBan,
   canBan,
+  onUnban,
+  canUnban,
 }: {
   users: AdminUserRecord[];
+  onUnban?: (user: AdminUserRecord) => void;
+  canUnban?: (user: AdminUserRecord) => boolean;
   onBan?: (user: AdminUserRecord) => void;
   canBan?: (user: AdminUserRecord) => boolean;
   canReadAudit?: boolean;
@@ -28,6 +31,7 @@ export default function UsersTable({
             <th scope="col">Contato</th>
             <th scope="col">Situação</th>
             <th scope="col">Cadastrado em</th>
+            <th scope="col">Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -69,27 +73,7 @@ export default function UsersTable({
                       {user.username.slice(0, 2).toUpperCase()}
                     </span>
                     <div>
-                      {onEditFeatures && status !== "blocked" ? (
-                        <button
-                          type="button"
-                          className={styles.userNameButton}
-                          aria-label={`Editar features de ${user.username}${user.features.includes("dev") ? " (DEV)" : ""}`}
-                          aria-haspopup="dialog"
-                          onClick={() => onEditFeatures(user)}
-                        >
-                          {name}
-                          <span className={styles.userEditHint}>
-                            Editar features
-                          </span>
-                        </button>
-                      ) : (
-                        <strong>{name}</strong>
-                      )}
-                      <AuditHistoryLink
-                        entity="users"
-                        id={user.id}
-                        allowed={canReadAudit}
-                      />
+                      <strong>{name}</strong>
                       <span className={styles.mobileUserContact}>
                         {user.email}
                         <br />
@@ -116,23 +100,30 @@ export default function UsersTable({
                       Desde {formatCollectionDate(user.banned_at)}
                     </small>
                   )}
-                  {onBan && canBan?.(user) && (
-                    <button
-                      type="button"
-                      className={styles.userBanAction}
-                      aria-label={`Banir ${user.username}`}
-                      aria-haspopup="dialog"
-                      onClick={() => onBan(user)}
-                    >
-                      <AdminIcon name="ban" />
-                      Banir usuário
-                    </button>
-                  )}
                 </td>
                 <td>
                   <time dateTime={user.created_at}>
                     {formatCollectionDate(user.created_at)}
                   </time>
+                </td>
+                <td>
+                  <UserActionsMenu
+                    user={user}
+                    canReadAudit={canReadAudit}
+                    onEditFeatures={
+                      onEditFeatures && status !== "blocked"
+                        ? () => onEditFeatures(user)
+                        : undefined
+                    }
+                    onBan={
+                      onBan && canBan?.(user) ? () => onBan(user) : undefined
+                    }
+                    onUnban={
+                      onUnban && canUnban?.(user)
+                        ? () => onUnban(user)
+                        : undefined
+                    }
+                  />
                 </td>
               </tr>
             );

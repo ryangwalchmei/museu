@@ -75,3 +75,41 @@ export function isBannedUserRecord(value: unknown): value is BannedUserRecord {
     !Number.isNaN(Date.parse(item.banned_at as string))
   );
 }
+
+export function canUnbanUser(features: string[], target: AdminUserRecord) {
+  return (
+    features.includes("unban:user") &&
+    !features.includes("banned") &&
+    getUserStatus(target) === "blocked"
+  );
+}
+
+export interface UnbannedUserRecord {
+  id: string;
+  username: string;
+  features: string[];
+  banned_at: null;
+  banned_by: null;
+  banned_reason: null;
+  updated_at: string;
+}
+
+export function isUnbannedUserRecord(
+  value: unknown,
+): value is UnbannedUserRecord {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+
+  return (
+    ["id", "username", "updated_at"].every(
+      (field) => typeof item[field] === "string",
+    ) &&
+    ["banned_at", "banned_by", "banned_reason"].every(
+      (field) => item[field] === null,
+    ) &&
+    Array.isArray(item.features) &&
+    item.features.every((feature) => typeof feature === "string") &&
+    !item.features.includes("banned") &&
+    !Number.isNaN(Date.parse(item.updated_at as string))
+  );
+}

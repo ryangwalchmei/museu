@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/router";
+import UserUnbanDialog from "components/admin/user-unban-dialog";
 import UserBanDialog from "components/admin/user-ban-dialog";
 import UserFeaturesDialog from "components/admin/user-features-dialog";
 import AdminLayout from "components/admin/admin-layout";
@@ -12,7 +13,12 @@ import {
   type AdminPageProps,
   type AdminUserRecord,
 } from "lib/admin/types";
-import { canBanUser, getUserStatus, userStatusLabels } from "lib/admin/users";
+import {
+  canBanUser,
+  canUnbanUser,
+  getUserStatus,
+  userStatusLabels,
+} from "lib/admin/users";
 import styles from "styles/admin.module.css";
 
 export const getServerSideProps = requireAdmin("read:user:others");
@@ -29,6 +35,16 @@ export default function UsersPage(props: AdminPageProps) {
   const [editingUser, setEditingUser] = useState<AdminUserRecord | null>(null);
   const [notice, setNotice] = useState("");
   const [banningUser, setBanningUser] = useState<AdminUserRecord | null>(null);
+
+  const [unbanningUser, setUnbanningUser] = useState<AdminUserRecord | null>(
+    null,
+  );
+
+  function refreshAfterUnbanning() {
+    setUnbanningUser(null);
+    reload();
+    requestAnimationFrame(() => headingRef.current?.focus());
+  }
 
   function refreshAfterBanning() {
     setBanningUser(null);
@@ -122,6 +138,20 @@ export default function UsersPage(props: AdminPageProps) {
               `${banningUser.username} foi banido. O acesso à conta foi bloqueado.`,
             );
             refreshAfterBanning();
+          }}
+        />
+      )}
+      {unbanningUser && (
+        <UserUnbanDialog
+          key={unbanningUser.id}
+          user={unbanningUser}
+          onClose={() => setUnbanningUser(null)}
+          onRefresh={refreshAfterUnbanning}
+          onUnbanned={() => {
+            setNotice(
+              `O banimento de ${unbanningUser.username} foi desfeito. As demais condições de acesso foram preservadas.`,
+            );
+            refreshAfterUnbanning();
           }}
         />
       )}
@@ -253,6 +283,8 @@ export default function UsersPage(props: AdminPageProps) {
           <UsersTable
             canReadAudit={props.viewer.features.includes("read:audit_events")}
             users={items}
+            onUnban={setUnbanningUser}
+            canUnban={(target) => canUnbanUser(props.viewer.features, target)}
             onBan={setBanningUser}
             canBan={(target) =>
               canBanUser(props.viewer.features, props.viewer.username, target)

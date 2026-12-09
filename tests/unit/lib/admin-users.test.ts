@@ -8,6 +8,8 @@ import {
 } from "lib/admin/types";
 import {
   canBanUser,
+  canUnbanUser,
+  isUnbannedUserRecord,
   getUserStatus,
   isAdminUserRecord,
   isBannedUserRecord,
@@ -149,5 +151,45 @@ describe("Ban response validation", () => {
       false,
     );
     expect(isBannedUserRecord({ ...response, features: [] })).toBe(false);
+  });
+});
+
+describe("User unbanning controls", () => {
+  test("Requires unban permission and a banned target", () => {
+    const banned = { ...record, features: ["banned"] };
+    expect(canAccessAdminFeature(["unban:user"], "unban:user")).toBe(true);
+    expect(canAccessAdminFeature(["ban:user"], "unban:user")).toBe(false);
+    expect(canUnbanUser(["unban:user"], banned)).toBe(true);
+    expect(canUnbanUser(["ban:user"], banned)).toBe(false);
+    expect(canUnbanUser(["unban:user", "banned"], banned)).toBe(false);
+    expect(canUnbanUser(["unban:user"], record)).toBe(false);
+    expect(
+      canUnbanUser(["unban:user"], { ...record, banned_at: record.created_at }),
+    ).toBe(true);
+  });
+
+  test("Rejects incomplete responses and responses that still indicate a ban", () => {
+    const response = {
+      id: record.id,
+      username: record.username,
+      features: record.features,
+      banned_at: null,
+      banned_by: null,
+      banned_reason: null,
+      updated_at: record.updated_at,
+    };
+    expect(isUnbannedUserRecord(response)).toBe(true);
+    expect(isUnbannedUserRecord({ ...response, features: ["banned"] })).toBe(
+      false,
+    );
+    expect(
+      isUnbannedUserRecord({ ...response, banned_at: record.created_at }),
+    ).toBe(false);
+    expect(
+      isUnbannedUserRecord({ ...response, banned_reason: undefined }),
+    ).toBe(false);
+    expect(isUnbannedUserRecord({ ...response, updated_at: "invalid" })).toBe(
+      false,
+    );
   });
 });
