@@ -339,6 +339,9 @@
 .passwordInput input {
   padding-right: 55px;
 }
+.passwordInput input::-ms-reveal {
+  display: none;
+}
 .revealButton {
   display: flex;
   align-items: center;
@@ -405,6 +408,9 @@
   content: "";
   width: 18px;
   margin-right: auto;
+}
+.submit.recoverySubmit::before {
+  content: none;
 }
 .submit:hover:not(:disabled) {
   background: var(--auth-button-hover, #385b45);
@@ -575,4 +581,18 @@
     animation: none;
     transition: none;
   }
+}
+
+.recoveryLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+}
+
+.recoveryLinks a,
+.error a {
+  color: inherit;
+  text-underline-offset: 0.2em;
 }
