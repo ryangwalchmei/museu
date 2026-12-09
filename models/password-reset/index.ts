@@ -1,0 +1,317 @@
+import { createHash, randomBytes } from "node:crypto";
+import database from "infra/database";
+import email from "infra/email";
+import webserver from "infra/webserver";
+import { NotFoundError, ValidationError } from "infra/errors";
+import password from "models/password";
+import type { User } from "models/user/types";
+import type { RequestResetInput, ResetPasswordInput } from "./types";
+
+const EXPIRATION_IN_MILLISECONDS = 15 * 60 * 1000;
+const REQUEST_MESSAGE =
+  "Se este e-mail estiver associado a uma conta habilitada, você receberá um link para redefinir sua senha.";
+
+async function requestReset(input: RequestResetInput) {
+  if (
+    typeof input?.email !== "string" ||
+    input.email.trim().length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())
+  ) {
+    throw new ValidationError({
+      message: "O e-mail informado é inválido.",
+      action: "Informe um e-mail válido para recuperar sua senha.",
+    });
+  }
+
+  const delivery = await runInsertQuery(input.email.trim());
+
+  if (delivery) {
+    try {
+      await email.send({
+        from: "Museu Flora <contato@gwalchmei.com.br>",
+        to: delivery.user.email,
+        subject: "Redefina sua senha | Museu Flora",
+        text: `Olá, ${delivery.user.username}.\n\nRecebemos uma solicitação para redefinir sua senha. Acesse o link abaixo em até 15 minutos:\n\n${webserver.origin}/auth/redefinir-senha#token=${delivery.token}\n\nSe você não solicitou esta alteração, ignore este e-mail. Sua senha permanece a mesma.\n\nMuseu Flora`,
+      });
+    } catch {
+      // Keep the public result identical for registered and unknown addresses.
+      // Never log the address, password or reset token.
+      console.error("Password reset email delivery failed.");
+      await runDeleteQuery(delivery.id);
+    }
+  }
+
+  return { message: REQUEST_MESSAGE };
+
+  async function runDeleteQuery(id: string) {
+    await database.query({
+      text: `
+        DELETE FROM
+          password_reset_tokens
+        WHERE
+          id = $1
+        ;`,
+      values: [id],
+    });
+  }
+
+  async function runInsertQuery(emailAddress: string) {
+    const client = await database.getNewClient();
+    let delivery: { user: User; token: string; id: string } | undefined;
+
+    try {
+      await client.query("BEGIN");
+      const result = await client.query<User>({
+        text: `
+          SELECT
+            *
+          FROM
+            users
+          WHERE
+            LOWER(email) = LOWER($1)
+          FOR UPDATE
+          ;`,
+        values: [emailAddress],
+      });
+      const user = result.rows[0];
+
+      if (user && eligible(user)) {
+        // Serialize requests per account and limit delivery to once a minute.
+        const recent = await client.query({
+          text: `
+            SELECT
+              1
+            FROM
+              password_reset_tokens
+            WHERE
+              user_id = $1
+              AND created_at > now() - interval '1 minute'
+            LIMIT
+              1
+            ;`,
+          values: [user.id],
+        });
+        if (!recent.rowCount) {
+          const token = randomBytes(32).toString("hex");
+          const inserted = await client.query({
+            text: `
+              INSERT INTO
+                password_reset_tokens (user_id, token_hash, expires_at, created_at)
+              VALUES
+                ($1, $2, $3, clock_timestamp())
+              RETURNING
+                id
+              ;`,
+            values: [
+              user.id,
+              hashToken(token),
+              new Date(Date.now() + EXPIRATION_IN_MILLISECONDS),
+            ],
+          });
+          delivery = { user, token, id: inserted.rows[0].id };
+        }
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      await client.end();
+    }
+
+    return delivery;
+  }
+}
+
+async function validate(token: unknown) {
+  const tokenHash = hashToken(token);
+  await runSelectQuery(tokenHash);
+
+  return { valid: true };
+
+  async function runSelectQuery(tokenHash: string) {
+    const results = await database.query({
+      text: `
+        SELECT
+          tokens.id
+        FROM
+          password_reset_tokens tokens
+        JOIN
+          users ON users.id = tokens.user_id
+        WHERE
+          tokens.token_hash = $1
+          AND tokens.used_at IS NULL
+          AND tokens.expires_at > now()
+          AND tokens.created_at >= users.password_changed_at
+          AND users.banned_at IS NULL
+          AND users.deactivated_at IS NULL
+          AND 'create:session' = ANY(users.features)
+        ;`,
+      values: [tokenHash],
+    });
+
+    if (results.rowCount === 0) {
+      invalidToken();
+    }
+  }
+}
+
+async function reset(input: ResetPasswordInput) {
+  const tokenHash = hashToken(input?.token);
+
+  if (
+    typeof input?.password !== "string" ||
+    !input.password.length ||
+    Buffer.byteLength(input.password, "utf8") > 72
+  ) {
+    throw new ValidationError({
+      message: "A nova senha é inválida.",
+      action: "Informe uma senha mais curta, sem deixá-la vazia.",
+    });
+  }
+
+  if (input.password !== input.password_confirmation) {
+    throw new ValidationError({
+      message: "As senhas não coincidem.",
+      action: "Digite a mesma senha nos dois campos.",
+    });
+  }
+
+  await runUpdateQuery(tokenHash, input.password);
+
+  return { message: "Senha redefinida com sucesso. Entre com sua nova senha." };
+
+  async function runUpdateQuery(tokenHash: string, newPassword: string) {
+    const client = await database.getNewClient();
+
+    try {
+      await client.query("BEGIN");
+      const found = await client.query({
+        text: `
+          SELECT
+            user_id
+          FROM
+            password_reset_tokens
+          WHERE
+            token_hash = $1
+          ;`,
+        values: [tokenHash],
+      });
+      if (!found.rowCount) {
+        invalidToken();
+      }
+
+      // Lock the account first, just like issuance, then verify the token again.
+      const users = await client.query<User>({
+        text: `
+          SELECT
+            *
+          FROM
+            users
+          WHERE
+            id = $1
+          FOR UPDATE
+          ;`,
+        values: [found.rows[0].user_id],
+      });
+      const user = users.rows[0];
+      if (!user || !eligible(user)) {
+        invalidToken();
+      }
+
+      const tokens = await client.query({
+        text: `
+          SELECT
+            id
+          FROM
+            password_reset_tokens
+          WHERE
+            token_hash = $1
+            AND used_at IS NULL
+            AND expires_at > clock_timestamp()
+            AND created_at >= $2
+          FOR UPDATE
+          ;`,
+        values: [tokenHash, user.password_changed_at],
+      });
+      if (!tokens.rowCount) {
+        invalidToken();
+      }
+
+      const hashed = await password.hash(newPassword);
+      await client.query({
+        text: `
+          UPDATE
+            users
+          SET
+            password = $2,
+            password_changed_at = clock_timestamp(),
+            updated_at = clock_timestamp()
+          WHERE
+            id = $1
+          ;`,
+        values: [user.id, hashed],
+      });
+      await client.query({
+        text: `
+          UPDATE
+            password_reset_tokens
+          SET
+            used_at = clock_timestamp()
+          WHERE
+            user_id = $1
+            AND used_at IS NULL
+          ;`,
+        values: [user.id],
+      });
+      await client.query({
+        text: `
+          DELETE FROM
+            sessions
+          WHERE
+            user_id = $1
+          ;`,
+        values: [user.id],
+      });
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      await client.end();
+    }
+  }
+}
+
+function invalidToken(): never {
+  throw new NotFoundError({
+    message:
+      "Este link de recuperação é inválido, expirou ou já foi utilizado.",
+    action: "Solicite um novo link de recuperação de senha.",
+  });
+}
+
+function hashToken(token: unknown) {
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
+    invalidToken();
+  }
+
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function eligible(user: User) {
+  return (
+    !user.banned_at &&
+    !user.deactivated_at &&
+    user.features.includes("create:session")
+  );
+}
+
+const passwordReset = {
+  requestReset,
+  validate,
+  reset,
+  EXPIRATION_IN_MILLISECONDS,
+};
+
+export default passwordReset;

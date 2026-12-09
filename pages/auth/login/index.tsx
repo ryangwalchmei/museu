@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import requireGuest from "lib/require-guest";
@@ -223,6 +224,9 @@ export default function Login() {
               </p>
             </form>
 
+            <p className={styles.recoveryLinks}>
+              <Link href="/auth/recuperar-senha">Esqueci minha senha</Link>
+            </p>
             <details className={styles.help}>
               <summary>
                 Precisa de ajuda para acessar?
@@ -231,8 +235,9 @@ export default function Login() {
               <p>
                 Use o e-mail cadastrado e sua senha. Se ainda não ativou a
                 conta, confira o e-mail de ativação, inclusive na caixa de spam.
-                Para recuperar seu acesso ou solicitar uma conta, entre em
-                contato com a administração do museu.
+                Use “Esqueci minha senha” para recuperar seu acesso. Para
+                solicitar uma conta, entre em contato com a administração do
+                museu.
               </p>
             </details>
           </>
