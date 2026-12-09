@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { withAdminReturn } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRef } from "react";
 import type { CollectionItemRecord } from "lib/admin/types";
@@ -20,6 +22,7 @@ export default function CollectionItemDetailsDialog({
   features: string[];
   onClose: () => void;
 }) {
+  const router = useRouter();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const collections = useCollections(
     !!item.collection_id && features.includes("read:collections"),
@@ -106,12 +109,18 @@ export default function CollectionItemDetailsDialog({
         </section>
       </div>
       <footer className={styles.itemDrawerFooter}>
-        <Link href={`/admin/pecas/${item.id}`} className={styles.primaryButton}>
+        <Link
+          href={withAdminReturn(`/admin/pecas/${item.id}`, router.asPath)}
+          className={styles.primaryButton}
+        >
           Abrir ficha completa <AdminIcon name="arrow" />
         </Link>
         {features.includes("update:collection_items") && (
           <Link
-            href={`/admin/pecas/${item.id}/editar`}
+            href={withAdminReturn(
+              `/admin/pecas/${item.id}/editar`,
+              router.asPath,
+            )}
             className={styles.secondaryButton}
           >
             Editar item

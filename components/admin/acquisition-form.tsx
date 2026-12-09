@@ -1,3 +1,4 @@
+import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -83,7 +84,12 @@ export default function AcquisitionForm({
       const saved: unknown = await response.json();
       if (!isAcquisition(saved)) throw new Error();
       await router.push(
-        `/admin/aquisicoes?${item ? "atualizada" : "criada"}=${encodeURIComponent(saved.id)}`,
+        savedAdminPath(
+          "/admin/aquisicoes",
+          saved.id,
+          router.query.retorno,
+          item ? "atualizada" : "criada",
+        ),
       );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
@@ -267,7 +273,10 @@ export default function AcquisitionForm({
               Voltar
             </button>
           ) : (
-            <Link href="/admin/aquisicoes" className={styles.secondaryButton}>
+            <Link
+              href={adminReturnPath(router.query.retorno, "/admin/aquisicoes")}
+              className={styles.secondaryButton}
+            >
               {uncertain ? "Consultar aquisições" : "Voltar"}
             </Link>
           )}

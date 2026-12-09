@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminReturnPath } from "lib/admin/navigation";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
@@ -10,9 +12,13 @@ import styles from "styles/admin.module.css";
 export const getServerSideProps = requireAdmin("create:loans");
 
 export default function NewLoanPage(props: AdminPageProps) {
+  const router = useRouter();
   return (
     <AdminLayout {...props} title="Novo empréstimo" section="loans">
-      <Link href="/admin/emprestimos" className={styles.backLink}>
+      <Link
+        href={adminReturnPath(router.query.retorno, "/admin/emprestimos")}
+        className={styles.backLink}
+      >
         <AdminIcon name="back" />
         Voltar para empréstimos
       </Link>

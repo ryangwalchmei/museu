@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminReturnPath } from "lib/admin/navigation";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -54,9 +56,13 @@ export const getServerSideProps: GetServerSideProps<EditLoanProps> = async (
 export default function EditLoanPage(props: EditLoanProps) {
   const editable =
     props.entry && props.entry.status === "draft" && !props.entry.voided_at;
+  const router = useRouter();
   return (
     <AdminLayout {...props} title="Editar empréstimo" section="loans">
-      <Link href="/admin/emprestimos" className={styles.backLink}>
+      <Link
+        href={adminReturnPath(router.query.retorno, "/admin/emprestimos")}
+        className={styles.backLink}
+      >
         <AdminIcon name="back" />
         Voltar para empréstimos
       </Link>
@@ -100,7 +106,10 @@ export default function EditLoanPage(props: EditLoanProps) {
               ? "Somente rascunhos não invalidados podem ser alterados. Consulte a listagem para verificar a situação atual do empréstimo."
               : "Verifique o endereço ou consulte a listagem para encontrar outro empréstimo."}
           </p>
-          <Link href="/admin/emprestimos" className={styles.primaryButton}>
+          <Link
+            href={adminReturnPath(router.query.retorno, "/admin/emprestimos")}
+            className={styles.primaryButton}
+          >
             Consultar empréstimos
           </Link>
         </section>

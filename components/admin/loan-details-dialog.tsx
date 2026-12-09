@@ -1,3 +1,4 @@
+import { withAdminReturn } from "lib/admin/navigation";
 import LoanItemsPanel from "./loan-items-panel";
 import type { LoanAction } from "lib/admin/loan-items";
 import Link from "next/link";
@@ -267,7 +268,10 @@ export default function LoanDetailsDialog({
               onClick={(event) => {
                 if (busy || editingItem) event.preventDefault();
               }}
-              href={`/admin/emprestimos/${encodeURIComponent(item.id)}/editar`}
+              href={withAdminReturn(
+                `/admin/emprestimos/${encodeURIComponent(item.id)}/editar`,
+                router.asPath,
+              )}
             >
               Editar rascunho
             </Link>

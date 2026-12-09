@@ -1,6 +1,8 @@
+import useAdminListNavigation from "hooks/use-admin-list-navigation";
+import { withAdminReturn, adminContextReturn } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import AcquisitionDetailsDialog from "components/admin/acquisition-details-dialog";
@@ -30,12 +32,23 @@ type Selection = {
 export default function AcquisitionsPage(props: AdminPageProps) {
   const router = useRouter();
   const canCreate = props.viewer.features.includes("create:acquisitions");
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [reason, setReason] = useState("");
-  const [page, setPage] = useState(1);
+  const [loadedSelection, setSelection] = useState<Selection | null>(null);
+  const selection =
+    loadedSelection?.item.id === router.query.consulta ? loadedSelection : null;
+  const navigation = useAdminListNavigation({
+    busca: "",
+    status: "",
+    reason: "",
+    pagina: 1,
+  });
+  const { busca: search, status, reason, pagina: page } = navigation.values;
+  const [draftQuery, setDraftQuery] = useState({ search, text: search });
+  const query = draftQuery.search === search ? draftQuery.text : search;
+  const setQuery = (text: string) => setDraftQuery({ search, text });
+  const setSearch = (value: string) => navigation.set("busca", value);
+  const setStatus = (value: string) => navigation.set("status", value);
+  const setReason = (value: string) => navigation.set("reason", value);
+  const setPage = (value: number) => navigation.set("pagina", value);
   const [notice, setNotice] = useState(
     router.query.atualizada
       ? "Aquisição atualizada com sucesso."
@@ -45,11 +58,17 @@ export default function AcquisitionsPage(props: AdminPageProps) {
   );
   const [detailError, setDetailError] = useState("");
   const [opening, setOpening] = useState(false);
-  const openLock = useRef(false);
+  const openSequence = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const entries = useAcquisitions(props.allowed, search, status, reason, page);
 
   function close() {
+    const query = { ...router.query };
+    delete query.consulta;
+    void router.push({ pathname: router.pathname, query }, undefined, {
+      shallow: true,
+      scroll: false,
+    });
     setSelection(null);
     entries.reload();
     requestAnimationFrame(() => headingRef.current?.focus());
@@ -64,8 +83,7 @@ export default function AcquisitionsPage(props: AdminPageProps) {
   }
 
   async function open(id: string) {
-    if (openLock.current) return;
-    openLock.current = true;
+    const sequence = ++openSequence.current;
     setOpening(true);
     setDetailError("");
     try {
@@ -78,8 +96,10 @@ export default function AcquisitionsPage(props: AdminPageProps) {
       if (!response.ok) throw await entryResponseError(response);
       const item: unknown = await response.json();
       if (!isAcquisition(item)) throw new Error();
-      setSelection({ item, mode: "view" });
+      if (sequence === openSequence.current)
+        setSelection({ item, mode: "view" });
     } catch (failure) {
+      if (sequence !== openSequence.current) return;
       if (failure instanceof AdminRequestError && failure.status === 401)
         void router.replace("/auth/login");
       else
@@ -89,13 +109,44 @@ export default function AcquisitionsPage(props: AdminPageProps) {
             : "Não foi possível abrir a aquisição. Tente novamente.",
         );
     } finally {
-      openLock.current = false;
-      setOpening(false);
+      if (sequence === openSequence.current) setOpening(false);
     }
+  }
+
+  function cancelOpen() {
+    ++openSequence.current;
+  }
+
+  const loadRef = useRef(open);
+  useEffect(() => {
+    loadRef.current = open;
+  });
+  const consultation =
+    typeof router.query.consulta === "string" ? router.query.consulta : "";
+  useEffect(() => {
+    if (!router.isReady || !props.allowed) return;
+    if (consultation) void loadRef.current(consultation);
+    return cancelOpen;
+  }, [consultation, router.isReady, props.allowed]);
+
+  function consult(id: string) {
+    void router.push(
+      { pathname: router.pathname, query: { ...router.query, consulta: id } },
+      undefined,
+      { shallow: true, scroll: false },
+    );
   }
 
   return (
     <AdminLayout {...props} title="Aquisições" section="acquisitions">
+      {router.query.retorno && (
+        <Link
+          className={styles.backLink}
+          href={adminContextReturn(router.query.retorno, "/admin/aquisicoes")}
+        >
+          Voltar à consulta anterior
+        </Link>
+      )}
       <div className={styles.pageHeading}>
         <div>
           <p className={styles.eyebrow}>PROCEDIMENTOS DO MUSEU</p>
@@ -108,7 +159,10 @@ export default function AcquisitionsPage(props: AdminPageProps) {
           </p>
         </div>
         {canCreate && (
-          <Link href="/admin/aquisicoes/nova" className={styles.primaryButton}>
+          <Link
+            href={withAdminReturn("/admin/aquisicoes/nova", router.asPath)}
+            className={styles.primaryButton}
+          >
             <AdminIcon name="plus" />
             Registrar aquisição
           </Link>
@@ -116,6 +170,7 @@ export default function AcquisitionsPage(props: AdminPageProps) {
       </div>
       {selection?.mode === "view" && (
         <AcquisitionDetailsDialog
+          key={selection.item.id}
           item={selection.item}
           features={props.viewer.features}
           onClose={close}
@@ -157,9 +212,19 @@ export default function AcquisitionsPage(props: AdminPageProps) {
       {detailError && (
         <div className={styles.errorNotice} role="alert">
           {detailError}
+          {consultation && (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={opening}
+              onClick={() => void open(consultation)}
+            >
+              Tentar abrir novamente
+            </button>
+          )}
         </div>
       )}
-      {opening && <p role="status">Abrindo aquisição…</p>}
+      {opening && consultation && <p role="status">Abrindo aquisição…</p>}
       <section className={styles.panel} aria-label="Gerenciar aquisições">
         <div className={styles.panelHeading}>
           <div>
@@ -290,7 +355,7 @@ export default function AcquisitionsPage(props: AdminPageProps) {
                       <button
                         className={styles.editLink}
                         disabled={opening}
-                        onClick={() => void open(item.id)}
+                        onClick={() => consult(item.id)}
                         aria-label={`Consultar aquisição ${item.acquisition_number}`}
                       >
                         {item.acquisition_number}

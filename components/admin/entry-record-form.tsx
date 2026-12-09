@@ -1,3 +1,4 @@
+import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -170,7 +171,12 @@ export default function EntryRecordForm({
       const saved: unknown = await response.json();
       if (!isEntryRecord(saved)) throw new Error();
       await router.push(
-        `/admin/entradas?${item ? "atualizado" : "criada"}=${encodeURIComponent(saved.id)}`,
+        savedAdminPath(
+          "/admin/entradas",
+          saved.id,
+          router.query.retorno,
+          item ? "atualizado" : "criada",
+        ),
       );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
@@ -496,7 +502,10 @@ export default function EntryRecordForm({
               Cancelar
             </button>
           ) : (
-            <Link href="/admin/entradas" className={styles.secondaryButton}>
+            <Link
+              href={adminReturnPath(router.query.retorno, "/admin/entradas")}
+              className={styles.secondaryButton}
+            >
               {uncertain ? "Voltar à listagem" : "Cancelar"}
             </Link>
           )}

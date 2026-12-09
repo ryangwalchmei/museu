@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminContextReturn } from "lib/admin/navigation";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -63,14 +65,18 @@ export const getServerSideProps: GetServerSideProps<
 };
 
 export default function ItemDetailsPage(props: ItemDetailsPageProps) {
+  const router = useRouter();
   return (
     <AdminLayout
       {...props}
       title={props.collectionItem?.title ?? "Consultar item"}
       section="collection_items"
     >
-      <Link href="/admin/pecas" className={styles.backLink}>
-        Voltar para itens do acervo
+      <Link
+        href={adminContextReturn(router.query.retorno, "/admin/pecas")}
+        className={styles.backLink}
+      >
+        Voltar à consulta anterior
       </Link>
       {props.collectionItem ? (
         <CollectionItemDetails

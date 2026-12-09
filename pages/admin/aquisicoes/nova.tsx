@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminReturnPath } from "lib/admin/navigation";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
@@ -10,9 +12,13 @@ import styles from "styles/admin.module.css";
 export const getServerSideProps = requireAdmin("create:acquisitions");
 
 export default function NewAcquisitionPage(props: AdminPageProps) {
+  const router = useRouter();
   return (
     <AdminLayout {...props} title="Nova aquisição" section="acquisitions">
-      <Link href="/admin/aquisicoes" className={styles.backLink}>
+      <Link
+        href={adminReturnPath(router.query.retorno, "/admin/aquisicoes")}
+        className={styles.backLink}
+      >
         <AdminIcon name="back" />
         Voltar para aquisições
       </Link>
