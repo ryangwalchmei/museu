@@ -21,14 +21,24 @@ export default function DocumentForm({
   item,
   canReadAgents,
   canReadLocations,
+  initialTitle = "",
+  embedded = false,
+  onSaved,
+  onCancel,
+  onBusyChange,
 }: {
   item?: DocumentRecord;
   canReadAgents: boolean;
   canReadLocations: boolean;
+  initialTitle?: string;
+  embedded?: boolean;
+  onSaved?: (document: DocumentRecord) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const router = useRouter();
   const options = useDocumentOptions(canReadAgents, canReadLocations);
-  const [title, setTitle] = useState(item?.title ?? "");
+  const [title, setTitle] = useState(item?.title ?? initialTitle);
   const [type, setType] = useState(item?.document_type ?? "");
   const [reference, setReference] = useState(item?.reference_number ?? "");
   const [date, setDate] = useState(item?.document_date?.slice(0, 10) ?? "");
@@ -72,6 +82,7 @@ export default function DocumentForm({
     }
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     let sent = false;
     try {
       const metadata: DocumentMetadata = {
@@ -95,10 +106,16 @@ export default function DocumentForm({
           ? { physical_location_id: location || null }
           : {}),
       };
-      await verifyAdminSession(
+      const feature = item ? "update:documents" : "create:documents";
+      const viewer = await verifyAdminSession(
         AbortSignal.timeout(15000),
-        item ? "update:documents" : "create:documents",
+        onSaved ? undefined : feature,
       );
+      if (onSaved && !viewer.features.includes(feature))
+        throw new AdminRequestError(
+          "Você não tem permissão para salvar documentos.",
+          403,
+        );
       const uploading = !item && source === "file";
       sent = true;
       const response = await fetch(
@@ -124,9 +141,11 @@ export default function DocumentForm({
         );
       const result: unknown = await response.json();
       if (!isDocumentRecord(result)) throw new Error();
-      await router.push(
-        `/admin/documentos?${item ? "atualizado" : "criada"}=${encodeURIComponent(result.id)}`,
-      );
+      if (onSaved) onSaved(result);
+      else
+        await router.push(
+          `/admin/documentos?${item ? "atualizado" : "criada"}=${encodeURIComponent(result.id)}`,
+        );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
         await router.replace("/auth/login");
@@ -147,17 +166,24 @@ export default function DocumentForm({
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
     }
   }
 
   return (
-    <form className={styles.panel} onSubmit={submit} aria-busy={saving}>
-      <div className={styles.panelHeading}>
-        <div>
-          <h2>Informações do documento</h2>
-          <p>Registre a identificação, a origem e as condições de acesso.</p>
+    <form
+      className={embedded ? styles.documentEmbeddedForm : styles.panel}
+      onSubmit={submit}
+      aria-busy={saving}
+    >
+      {!embedded && (
+        <div className={styles.panelHeading}>
+          <div>
+            <h2>Informações do documento</h2>
+            <p>Registre a identificação, a origem e as condições de acesso.</p>
+          </div>
         </div>
-      </div>
+      )}
       <div className={styles.formBody}>
         <p className={styles.requiredHint}>
           Os campos marcados com * são obrigatórios.
@@ -395,7 +421,16 @@ export default function DocumentForm({
         </div>
       </div>
       <div className={styles.formFooter}>
-        {saving ? (
+        {onCancel ? (
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            disabled={saving}
+            onClick={onCancel}
+          >
+            Cancelar
+          </button>
+        ) : saving ? (
           <button type="button" className={styles.secondaryButton} disabled>
             Cancelar
           </button>

@@ -35,6 +35,7 @@ export const auditEntityLabels: Record<string, string> = {
   media: "Mídias",
   users: "Permissões de usuários",
   item_identifiers: "Identificadores",
+  item_documents: "Documentos dos itens",
   item_media: "Mídias dos itens",
   item_agent_roles: "Participações e atribuições",
 };
