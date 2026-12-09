@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  HeadBucketCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
@@ -287,7 +288,15 @@ async function getTempUrlUpload(
   }
 }
 
+async function verify() {
+  await getClient().send(
+    new HeadBucketCommand({ Bucket: process.env.STORAGE_BUCKET }),
+    { abortSignal: AbortSignal.timeout(4000) },
+  );
+}
+
 const storage = {
+  verify,
   upload,
   download,
   delete: deleteObject,

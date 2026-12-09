@@ -598,19 +598,29 @@ function filterOutput(
   if (feature == "read:status:all") {
     const values = {
       updated_at: resource.updated_at,
-      dependencies: {
-        database: {
-          max_connections: resource.dependencies.database.max_connections,
-          opened_connections: resource.dependencies.database.opened_connections,
-          version: undefined,
-        },
-      },
+      status: resource.status,
+      dependencies: Object.fromEntries(
+        Object.entries(resource.dependencies).map(([name, dependency]) => {
+          const item = dependency as Record<string, unknown>;
+          return [
+            name,
+            {
+              status: item.status,
+              response_time_ms: item.response_time_ms,
+              ...(name === "database" && {
+                max_connections: item.max_connections,
+                opened_connections: item.opened_connections,
+              }),
+              ...(can(user, feature) && {
+                version: item.version,
+                protocol: item.protocol,
+                region: item.region,
+              }),
+            },
+          ];
+        }),
+      ),
     };
-
-    if (can(user, feature)) {
-      values.dependencies.database.version =
-        resource.dependencies.database.version;
-    }
 
     return values;
   }
