@@ -149,6 +149,15 @@ export default function AdminOverview(props: AdminPageProps) {
     {
       visible:
         props.allowed &&
+        features.includes("read:loans") &&
+        features.includes("create:loans"),
+      label: "Registrar empréstimo",
+      href: "/admin/emprestimos/novo",
+      icon: "documents" as const,
+    },
+    {
+      visible:
+        props.allowed &&
         features.includes("read:exhibitions") &&
         features.includes("create:exhibitions"),
       label: "Cadastrar exposição",
@@ -199,6 +208,11 @@ export default function AdminOverview(props: AdminPageProps) {
     },
   ].filter((item) => item.visible);
   const otherModules = [
+    {
+      visible: features.includes("read:loans"),
+      label: "Empréstimos",
+      href: "/admin/emprestimos",
+    },
     {
       visible: features.includes("read:exhibitions"),
       label: "Exposições",

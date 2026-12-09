@@ -86,6 +86,23 @@ const availableFeatures = new Set([
   "update:acquisition_items",
   "void:acquisition_items",
 
+  "create:loan_items",
+  "read:loan_items",
+  "update:loan_items",
+  "void:loan_items",
+  "cancel:loan_items",
+  "dispatch:loan_items",
+  "receive:loan_items",
+  "return:loan_items",
+
+  "approve:loans",
+  "activate:loans",
+  "close:loans",
+  "create:loans",
+  "read:loans",
+  "update:loans",
+  "cancel:loans",
+
   "create:exhibitions",
   "read:exhibitions",
   "read:exhibitions:public",

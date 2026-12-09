@@ -1,3 +1,5 @@
+import type { LoanItem } from "models/core/loan-item";
+import type { Loan } from "models/core/loan";
 import type { Exhibition } from "models/core/exhibition";
 import type { ItemDocument } from "models/core/item-document";
 import type { ItemMedia } from "models/core/item-media";
@@ -260,6 +262,39 @@ function filterInput(
       outcome: input.outcome,
       resolved_at: input.resolved_at,
       resolution_document_id: input.resolution_document_id,
+    };
+  }
+
+  if (
+    ["create:loan_items", "update:loan_items"].includes(feature) &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      ...(feature === "create:loan_items"
+        ? { loan_id: input.loan_id, item_id: input.item_id }
+        : {}),
+      agreed_value: input.agreed_value,
+      currency: input.currency,
+      special_conditions: input.special_conditions,
+    };
+  }
+
+  if (
+    ["create:loans", "update:loans"].includes(feature) &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      direction: input.direction,
+      counterparty_agent_id: input.counterparty_agent_id,
+      contact_agent_id: input.contact_agent_id,
+      purpose: input.purpose,
+      starts_on: input.starts_on,
+      due_on: input.due_on,
+      agreement_document_id: input.agreement_document_id,
+      insurance_document_id: input.insurance_document_id,
+      exhibition_id: input.exhibition_id,
+      terms: input.terms,
+      notes: input.notes,
     };
   }
 
@@ -943,6 +978,96 @@ function filterOutput(
     return Array.isArray(resource)
       ? resource.map(serializeEntryItem)
       : serializeEntryItem(resource);
+  }
+
+  if (
+    [
+      "create:loan_items",
+      "read:loan_items",
+      "update:loan_items",
+      "void:loan_items",
+      "cancel:loan_items",
+      "dispatch:loan_items",
+      "receive:loan_items",
+      "return:loan_items",
+    ].includes(feature)
+  ) {
+    function serializeLoanItem(item: LoanItem) {
+      return {
+        id: item.id,
+        loan_id: item.loan_id,
+        item_id: item.item_id,
+        status: item.status,
+        agreed_value: item.agreed_value,
+        currency: item.currency,
+        dispatched_at: item.dispatched_at,
+        received_at: item.received_at,
+        returned_at: item.returned_at,
+        special_conditions: item.special_conditions,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        created_by: item.created_by,
+        updated_by: item.updated_by,
+        voided_at: item.voided_at,
+        voided_by: item.voided_by,
+        void_reason: item.void_reason,
+        supersedes_id: item.supersedes_id,
+        cancelled_at: item.cancelled_at,
+        cancelled_by: item.cancelled_by,
+        cancellation_reason: item.cancellation_reason,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeLoanItem)
+      : serializeLoanItem(resource);
+  }
+
+  if (
+    [
+      "create:loans",
+      "read:loans",
+      "update:loans",
+      "cancel:loans",
+      "approve:loans",
+      "activate:loans",
+      "close:loans",
+    ].includes(feature)
+  ) {
+    function serializeLoan(item: Loan) {
+      return {
+        id: item.id,
+        loan_number: item.loan_number,
+        direction: item.direction,
+        counterparty_agent_id: item.counterparty_agent_id,
+        contact_agent_id: item.contact_agent_id,
+        purpose: item.purpose,
+        starts_on: item.starts_on,
+        due_on: item.due_on,
+        agreement_document_id: item.agreement_document_id,
+        insurance_document_id: item.insurance_document_id,
+        exhibition_id: item.exhibition_id,
+        terms: item.terms,
+        notes: item.notes,
+        status: item.status,
+        closed_at: item.closed_at,
+        approved_at: item.approved_at,
+        approved_by: item.approved_by,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        created_by: item.created_by,
+        updated_by: item.updated_by,
+        voided_at: item.voided_at,
+        voided_by: item.voided_by,
+        void_reason: item.void_reason,
+        supersedes_id: item.supersedes_id,
+        cancelled_at: item.cancelled_at,
+        cancelled_by: item.cancelled_by,
+        cancellation_reason: item.cancellation_reason,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeLoan)
+      : serializeLoan(resource);
   }
 
   if (

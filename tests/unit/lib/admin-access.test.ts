@@ -191,3 +191,18 @@ test("Exhibitions require independent action permissions and internal read acces
     );
   }
 });
+
+test("Loans require internal read access and independent action permissions", () => {
+  expect(canAccessAdmin(["read:loans"])).toBe(true);
+  expect(canAccessAdminFeature(["read:loans"], "read:loans")).toBe(true);
+  expect(canAccessAdminFeature(["read:exhibitions"], "read:loans")).toBe(false);
+  for (const feature of [
+    "create:loans",
+    "update:loans",
+    "cancel:loans",
+  ] as const) {
+    expect(canAccessAdminFeature(["read:loans"], feature)).toBe(false);
+    expect(canAccessAdminFeature([feature], feature)).toBe(false);
+    expect(canAccessAdminFeature(["read:loans", feature], feature)).toBe(true);
+  }
+});
