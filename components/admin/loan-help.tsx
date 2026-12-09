@@ -27,24 +27,39 @@ export default function LoanHelp() {
           <li>
             Informe o período previsto, a data de devolução e o contato para
             combinar os detalhes. Vincule a exposição e o termo que documenta as
-            condições, quando disponíveis.
+            condições e o documento de seguro.
           </li>
           <li>
-            A equipe poderá consultar as mesmas informações para acompanhar o
-            planejamento. Se a parceria não seguir adiante, cancele o rascunho
-            com o motivo, mantendo o histórico.
+            Abra a consulta, vincule as fotografias e confira suas condições.
+            Com datas, acordo e seguro preenchidos, aprove e ative o empréstimo.
+          </li>
+          <li>
+            Registre a expedição pela instituição parceira e o recebimento pelo
+            museu. Ao fim da mostra, registre a devolução de cada fotografia ao
+            cedente e encerre quando todas estiverem resolvidas.
           </li>
         </ol>
         <p>
           Se o Museu Flora emprestar seus itens à instituição parceira, registre
           um empréstimo cedido. A outra parte será quem receberá os itens.
         </p>
-        <h3>Disponível nesta etapa</h3>
+        <h3>Como acompanhar</h3>
         <p>
-          Cadastro, consulta, edição e cancelamento de rascunhos, conforme suas
-          permissões. A seleção dos itens, aprovação, ativação, devoluções e
-          encerramento ainda serão implementados. Salvar o rascunho não registra
-          uma movimentação física.
+          Cada item segue sua própria sequência: planejado, expedido, recebido
+          pelo tomador e devolvido ao cedente. Assim, você pode registrar
+          devoluções parciais sem encerrar o empréstimo antes da hora.
+        </p>
+        <p>
+          Cancele uma participação antes da expedição, informando o motivo. Para
+          corrigir um vínculo cadastrado por engano, invalide-o enquanto o
+          empréstimo estiver em rascunho. As ações disponíveis dependem das suas
+          permissões.
+        </p>
+        <p>
+          Acordo e seguro são obrigatórios para aprovar e ativar. As etapas do
+          empréstimo não alteram automaticamente a localização física: use o
+          módulo de movimentações para registrar o deslocamento. Perda ou não
+          devolução não devem ser registradas como devolução concluída.
         </p>
       </div>
     </details>

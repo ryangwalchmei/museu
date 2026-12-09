@@ -1,3 +1,4 @@
+import { loanActionLabels, type LoanAction } from "lib/admin/loan-items";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import AdminDialog from "./admin-dialog";
@@ -5,12 +6,14 @@ import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
 import { entryResponseError, isLoan, type LoanView } from "lib/admin/loans";
 import styles from "styles/admin.module.css";
 
-export default function LoanCancelDialog({
+export default function LoanActionDialog({
   item,
+  action,
   onClose,
   onSaved,
 }: {
   item: LoanView;
+  action: LoanAction;
   onClose: () => void;
   onSaved: (item: LoanView) => void;
 }) {
@@ -26,7 +29,7 @@ export default function LoanCancelDialog({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || uncertain) return;
-    if (!reason.trim()) {
+    if (action === "cancel" && !reason.trim()) {
       setError("Informe a justificativa do cancelamento.");
       requestAnimationFrame(() => errorRef.current?.focus());
       return;
@@ -36,15 +39,17 @@ export default function LoanCancelDialog({
     setError("");
     let sent = false;
     try {
-      await verifyAdminSession(AbortSignal.timeout(15000), "cancel:loans");
+      await verifyAdminSession(AbortSignal.timeout(15000), `${action}:loans`);
       sent = true;
       const response = await fetch(
-        `/api/v1/loans/${encodeURIComponent(item.id)}/cancel`,
+        `/api/v1/loans/${encodeURIComponent(item.id)}/${action}`,
         {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reason: reason.trim() }),
+          body: JSON.stringify(
+            action === "cancel" ? { reason: reason.trim() } : {},
+          ),
           signal: AbortSignal.timeout(20000),
         },
       );
@@ -60,7 +65,7 @@ export default function LoanCancelDialog({
       if (sent && !(failure instanceof AdminRequestError)) {
         setUncertain(true);
         setError(
-          "Não foi possível confirmar o resultado. Volte à listagem e atualize para conferir a situação antes de tentar novamente.",
+          "Não foi possível confirmar o resultado. Volte à consulta e atualize para conferir a situação antes de tentar novamente.",
         );
       } else
         setError(
@@ -86,11 +91,16 @@ export default function LoanCancelDialog({
       <form onSubmit={submit}>
         <div className={`${styles.formBody} ${styles.entryActionBody}`}>
           <h2 id="entry-action-title">
-            Cancelar empréstimo · {item.loan_number}
+            {loanActionLabels[action]} · {item.loan_number}
           </h2>
           <p id="entry-action-description">
-            O rascunho será cancelado e mantido para consulta e auditoria. Esta
-            ação não poderá ser desfeita.
+            {action === "approve"
+              ? "Confira os itens, datas, acordo e seguro. A aprovação fixa os dados e as condições dos vínculos; eles não poderão ser editados nesta tela. Depois, ative o empréstimo para registrar sua execução."
+              : action === "activate"
+                ? "O empréstimo ficará em andamento. Registre a expedição, o recebimento e a devolução de cada item conforme acontecerem. Nenhuma movimentação será registrada automaticamente."
+                : action === "close"
+                  ? "Confirme que todos os itens foram devolvidos ou cancelados. O empréstimo será encerrado e permanecerá disponível para consulta e auditoria."
+                  : "O empréstimo e seus itens ainda planejados serão cancelados. O histórico será preservado. Esta operação só é permitida antes da primeira expedição e não poderá ser desfeita."}
           </p>
           {error && (
             <div
@@ -102,19 +112,21 @@ export default function LoanCancelDialog({
               {error}
             </div>
           )}
-          <div className={styles.field}>
-            <label htmlFor="entry-cancellation-reason">Justificativa *</label>
-            <textarea
-              id="entry-cancellation-reason"
-              rows={4}
-              required
-              maxLength={2000}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              disabled={saving || uncertain}
-              placeholder="Explique por que este empréstimo precisa ser cancelado…"
-            />
-          </div>
+          {action === "cancel" && (
+            <div className={styles.field}>
+              <label htmlFor="entry-cancellation-reason">Justificativa *</label>
+              <textarea
+                id="entry-cancellation-reason"
+                rows={4}
+                required
+                maxLength={2000}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                disabled={saving || uncertain}
+                placeholder="Explique por que este empréstimo precisa ser cancelado…"
+              />
+            </div>
+          )}
         </div>
         <div className={styles.featuresDialogFooter}>
           <button
@@ -124,14 +136,16 @@ export default function LoanCancelDialog({
             onClick={onClose}
             disabled={saving}
           >
-            {uncertain ? "Voltar à listagem" : "Voltar"}
+            {uncertain ? "Voltar à consulta" : "Voltar"}
           </button>
           <button
             type="submit"
-            className={styles.dangerButton}
+            className={
+              action === "cancel" ? styles.dangerButton : styles.primaryButton
+            }
             disabled={saving || uncertain}
           >
-            {saving ? "Cancelando…" : "Cancelar empréstimo"}
+            {saving ? "Salvando…" : loanActionLabels[action]}
           </button>
         </div>
       </form>

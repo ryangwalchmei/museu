@@ -1,3 +1,4 @@
+import type { LoanAction } from "lib/admin/loan-items";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState } from "react";
@@ -5,7 +6,7 @@ import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import LoanDetailsDialog from "components/admin/loan-details-dialog";
 import LoanHelp from "components/admin/loan-help";
-import LoanCancelDialog from "components/admin/loan-cancel-dialog";
+import LoanActionDialog from "components/admin/loan-action-dialog";
 import useLoans from "hooks/use-loans";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
 import {
@@ -24,7 +25,7 @@ export const getServerSideProps = requireAdmin("read:loans");
 
 type Selection = {
   item: LoanView;
-  mode: "view" | "cancel";
+  mode: "view" | LoanAction;
 };
 
 export default function LoansPage(props: AdminPageProps) {
@@ -120,15 +121,18 @@ export default function LoansPage(props: AdminPageProps) {
           item={selection.item}
           features={props.viewer.features}
           onClose={close}
-          onCancel={() =>
-            setSelection({ item: selection.item, mode: "cancel" })
+          onAction={(action) =>
+            setSelection({ item: selection.item, mode: action })
           }
+          onRefresh={() => void open(selection.item.id)}
         />
       )}
       {selection && selection.mode !== "view" && (
-        <LoanCancelDialog
+        <LoanActionDialog
+          key={selection.mode}
           item={selection.item}
-          onClose={close}
+          action={selection.mode}
+          onClose={() => void open(selection.item.id)}
           onSaved={saved}
         />
       )}

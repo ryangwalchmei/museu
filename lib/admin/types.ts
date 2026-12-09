@@ -72,6 +72,17 @@ export function canAccessAdmin(features: string[]) {
 }
 
 export type AdminFeature =
+  | "read:loan_items"
+  | "create:loan_items"
+  | "update:loan_items"
+  | "void:loan_items"
+  | "cancel:loan_items"
+  | "dispatch:loan_items"
+  | "receive:loan_items"
+  | "return:loan_items"
+  | "approve:loans"
+  | "activate:loans"
+  | "close:loans"
   | "read:loans"
   | "create:loans"
   | "update:loans"
@@ -190,6 +201,9 @@ export function canAccessAdminFeature(
 
   if (feature.endsWith(":acquisition_items"))
     return features.includes("read:acquisitions") && features.includes(feature);
+
+  if (feature.endsWith(":loan_items"))
+    return features.includes("read:loans") && features.includes(feature);
 
   if (feature.endsWith(":loans"))
     return features.includes("read:loans") && features.includes(feature);

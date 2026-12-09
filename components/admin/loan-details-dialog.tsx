@@ -1,3 +1,5 @@
+import LoanItemsPanel from "./loan-items-panel";
+import type { LoanAction } from "lib/admin/loan-items";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/router";
@@ -22,17 +24,22 @@ export default function LoanDetailsDialog({
   item,
   features,
   onClose,
-  onCancel,
+  onAction,
+  onRefresh,
 }: {
   item: LoanView;
   features: string[];
   onClose: () => void;
-  onCancel: () => void;
+  onAction: (action: LoanAction) => void;
+  onRefresh: () => void;
 }) {
   const router = useRouter();
+  const [itemBusy, setItemBusy] = useState(false);
+  const [editingItem, setEditingItem] = useState(false);
   const [document, setDocument] = useState<DocumentRecord | null>(null);
   const [opening, setOpening] = useState(false);
   const [documentError, setDocumentError] = useState("");
+  const busy = opening || itemBusy;
   const openLock = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const options = useEntryOptions(
@@ -95,7 +102,7 @@ export default function LoanDetailsDialog({
     <AdminDialog
       titleId="loan-details-title"
       initialFocus={closeRef}
-      busy={opening}
+      busy={busy}
       onClose={onClose}
       className={styles.entryDialog}
     >
@@ -109,7 +116,7 @@ export default function LoanDetailsDialog({
           type="button"
           className={styles.iconButton}
           aria-label="Fechar empréstimo"
-          disabled={opening}
+          disabled={busy}
           onClick={onClose}
         >
           <AdminIcon name="close" />
@@ -128,103 +135,115 @@ export default function LoanDetailsDialog({
               allowed={features.includes("read:audit_events")}
             />
           </div>
-          {draft && (
-            <p>
-              Este registro documenta o planejamento. A seleção dos itens e a
-              aprovação ficarão disponíveis em uma próxima etapa.
-            </p>
-          )}
+          <p className={styles.entryText}>{item.purpose}</p>
+          <p>{loanDirectionLabels[item.direction]}</p>
         </div>
-        <dl>
-          <dt>Direção</dt>
-          <dd>{loanDirectionLabels[item.direction]}</dd>
-          <dt>Finalidade</dt>
-          <dd className={styles.entryText}>{item.purpose}</dd>
-          <dt>
-            {item.direction === "incoming"
-              ? "Quem empresta ao museu"
-              : "Quem recebe do museu"}
-          </dt>
-          <dd>{agentName(item.counterparty_agent_id)}</dd>
-          <dt>Contato da outra parte</dt>
-          <dd>{agentName(item.contact_agent_id)}</dd>
-          <dt>Início previsto</dt>
-          <dd>{formatEntryDate(item.starts_on, true)}</dd>
-          <dt>Devolução prevista</dt>
-          <dd>{formatEntryDate(item.due_on, true)}</dd>
-          <dt>Exposição relacionada</dt>
-          <dd>
-            {item.exhibition_id
-              ? (exhibitions.items.find(
-                  (exhibition) => exhibition.id === item.exhibition_id,
-                )?.title ?? "Exposição vinculada (consulta indisponível)")
-              : "Não informada"}
-          </dd>
-          <dt>Condições acordadas</dt>
-          <dd className={styles.entryText}>{item.terms || "Não informadas"}</dd>
-          <dt>Observações internas</dt>
-          <dd className={styles.entryText}>{item.notes || "Não informadas"}</dd>
-          <dt>Cadastrado em</dt>
-          <dd>{formatEntryDate(item.created_at)}</dd>
-          <dt>Atualizado em</dt>
-          <dd>{formatEntryDate(item.updated_at)}</dd>
-          {item.approved_at && (
-            <>
-              <dt>Aprovado em</dt>
-              <dd>{formatEntryDate(item.approved_at)}</dd>
-            </>
-          )}
-          {item.closed_at && (
-            <>
-              <dt>Encerrado em</dt>
-              <dd>{formatEntryDate(item.closed_at)}</dd>
-            </>
-          )}
-        </dl>
-        {(
-          [
-            ["agreement_document_id", "Termo de empréstimo"],
-            ["insurance_document_id", "Documento de seguro"],
-          ] as const
-        ).map(([field, label]) => (
-          <section
-            key={field}
-            className={styles.entryReceipt}
-            aria-label={label}
-          >
-            <h3>{label}</h3>
-            <p>
-              {item[field]
-                ? options.documents.find(
-                    (document) => document.id === item[field],
-                  )?.label || "Documento vinculado"
-                : "Nenhum documento vinculado."}
-            </p>
-            {item[field] &&
-              (features.includes("read:documents") ? (
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  disabled={opening}
-                  onClick={() => void openReceipt(item[field]!)}
-                >
-                  {opening ? "Abrindo…" : "Visualizar documento"}
-                </button>
-              ) : (
-                <p>Você não tem permissão para consultar o documento.</p>
-              ))}
-            {!item[field] && draft && features.includes("update:loans") && (
-              <p>
-                Use Editar rascunho para selecionar ou cadastrar o documento.
-              </p>
+        <LoanItemsPanel
+          loan={item}
+          features={features}
+          busy={busy}
+          onBusyChange={setItemBusy}
+          onEditingChange={setEditingItem}
+          onAction={onAction}
+          onRefresh={onRefresh}
+        />
+        <details className={styles.loanDetailsSection}>
+          <summary>Dados e documentos do empréstimo</summary>
+          <dl>
+            <dt>Direção</dt>
+            <dd>{loanDirectionLabels[item.direction]}</dd>
+            <dt>Finalidade</dt>
+            <dd className={styles.entryText}>{item.purpose}</dd>
+            <dt>
+              {item.direction === "incoming"
+                ? "Quem empresta ao museu"
+                : "Quem recebe do museu"}
+            </dt>
+            <dd>{agentName(item.counterparty_agent_id)}</dd>
+            <dt>Contato da outra parte</dt>
+            <dd>{agentName(item.contact_agent_id)}</dd>
+            <dt>Início previsto</dt>
+            <dd>{formatEntryDate(item.starts_on, true)}</dd>
+            <dt>Devolução prevista</dt>
+            <dd>{formatEntryDate(item.due_on, true)}</dd>
+            <dt>Exposição relacionada</dt>
+            <dd>
+              {item.exhibition_id
+                ? (exhibitions.items.find(
+                    (exhibition) => exhibition.id === item.exhibition_id,
+                  )?.title ?? "Exposição vinculada (consulta indisponível)")
+                : "Não informada"}
+            </dd>
+            <dt>Condições acordadas</dt>
+            <dd className={styles.entryText}>
+              {item.terms || "Não informadas"}
+            </dd>
+            <dt>Observações internas</dt>
+            <dd className={styles.entryText}>
+              {item.notes || "Não informadas"}
+            </dd>
+            <dt>Cadastrado em</dt>
+            <dd>{formatEntryDate(item.created_at)}</dd>
+            <dt>Atualizado em</dt>
+            <dd>{formatEntryDate(item.updated_at)}</dd>
+            {item.approved_at && (
+              <>
+                <dt>Aprovado em</dt>
+                <dd>{formatEntryDate(item.approved_at)}</dd>
+              </>
             )}
-          </section>
-        ))}
-        {documentError && (
-          <p role="alert" className={styles.errorNotice}>
-            {documentError}
-          </p>
-        )}
+            {item.closed_at && (
+              <>
+                <dt>Encerrado em</dt>
+                <dd>{formatEntryDate(item.closed_at)}</dd>
+              </>
+            )}
+          </dl>
+          {(
+            [
+              ["agreement_document_id", "Termo de empréstimo"],
+              ["insurance_document_id", "Documento de seguro"],
+            ] as const
+          ).map(([field, label]) => (
+            <section
+              key={field}
+              className={styles.entryReceipt}
+              aria-label={label}
+            >
+              <h3>{label}</h3>
+              <p>
+                {item[field]
+                  ? options.documents.find(
+                      (document) => document.id === item[field],
+                    )?.label || "Documento vinculado"
+                  : "Nenhum documento vinculado."}
+              </p>
+              {item[field] &&
+                (features.includes("read:documents") ? (
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    disabled={busy || editingItem}
+                    onClick={() => void openReceipt(item[field]!)}
+                  >
+                    {opening ? "Abrindo…" : "Visualizar documento"}
+                  </button>
+                ) : (
+                  <p>Você não tem permissão para consultar o documento.</p>
+                ))}
+              {!item[field] && draft && features.includes("update:loans") && (
+                <p>
+                  Use Editar rascunho para selecionar ou cadastrar o documento.
+                </p>
+              )}
+            </section>
+          ))}
+          {documentError && (
+            <p role="alert" className={styles.errorNotice}>
+              {documentError}
+            </p>
+          )}
+        </details>
         {item.cancelled_at && (
           <section className={styles.entryReceipt}>
             <h3>Cancelamento</h3>
@@ -241,23 +260,14 @@ export default function LoanDetailsDialog({
       </div>
       {draft && (
         <div className={styles.featuresDialogFooter}>
-          {features.includes("cancel:loans") && (
-            <button
-              className={styles.dangerButton}
-              disabled={opening}
-              onClick={onCancel}
-            >
-              Cancelar empréstimo
-            </button>
-          )}
           {features.includes("update:loans") && (
             <Link
               className={styles.primaryButton}
-              aria-disabled={opening}
+              aria-disabled={busy || editingItem}
               onClick={(event) => {
-                if (opening) event.preventDefault();
+                if (busy || editingItem) event.preventDefault();
               }}
-              href={`/admin/aquisicoes/${encodeURIComponent(item.id)}/editar`}
+              href={`/admin/emprestimos/${encodeURIComponent(item.id)}/editar`}
             >
               Editar rascunho
             </Link>

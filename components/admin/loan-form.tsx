@@ -309,7 +309,7 @@ export default function LoanForm({
                 key={field}
                 name={field}
                 label={label}
-                hint="Opcional. Selecione um documento existente ou cadastre um novo, conforme suas permissões. Documentos cadastrados permanecem salvos mesmo se você não concluir o empréstimo."
+                hint="Opcional no rascunho; obrigatório para aprovar e ativar. Selecione um documento existente ou cadastre um novo, conforme suas permissões. Documentos cadastrados permanecem salvos mesmo se você não concluir o empréstimo."
                 value={documents[field]}
                 options={[
                   ...options.documents,

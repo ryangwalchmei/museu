@@ -22,13 +22,14 @@ export default function LoanGuidance() {
           registros, mesmo se você não salvar o empréstimo.
         </p>
         <p>
-          Salvar registra o planejamento. A seleção dos itens, a aprovação, a
-          ativação e o encerramento serão disponibilizados na etapa dos vínculos
-          com o acervo.
+          Depois de salvar, abra a consulta para vincular os itens. Preencha as
+          datas, o acordo e o seguro antes de aprovar. Após a aprovação, ative o
+          empréstimo para registrar expedição, recebimento e devolução.
         </p>
         <p>
           Empréstimos não são excluídos. Se o procedimento não for acontecer,
-          cancele o rascunho com uma justificativa para preservar o histórico.
+          cancele antes da primeira expedição com uma justificativa para
+          preservar o histórico.
         </p>
       </div>
     </aside>
