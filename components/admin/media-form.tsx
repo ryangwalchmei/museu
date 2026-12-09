@@ -19,9 +19,15 @@ type Creator = { id: string; name: string };
 export default function MediaForm({
   media,
   canReadAgents,
+  onSaved,
+  onCancel,
+  onBusyChange,
 }: {
   media?: MediaRecord;
   canReadAgents: boolean;
+  onSaved?: (media: MediaRecord) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -138,12 +144,20 @@ export default function MediaForm({
     };
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     let sent = false;
     try {
-      await verifyAdminSession(
+      const feature = media ? "update:media" : "create:media";
+      const viewer = await verifyAdminSession(
         AbortSignal.timeout(15000),
-        media ? "update:media" : "create:media",
+        onSaved ? undefined : feature,
       );
+      if (onSaved && !viewer.features.includes(feature)) {
+        throw new AdminRequestError(
+          "Você não tem permissão para salvar mídias.",
+          403,
+        );
+      }
       sent = true;
       const response = await fetch(
         media
@@ -168,9 +182,11 @@ export default function MediaForm({
         );
       const result: unknown = await response.json();
       if (!isMediaRecord(result)) throw new Error();
-      await router.push(
-        `/admin/midias?${media ? "atualizada" : "criada"}=${encodeURIComponent(result.id)}`,
-      );
+      if (onSaved) onSaved(result);
+      else
+        await router.push(
+          `/admin/midias?${media ? "atualizada" : "criada"}=${encodeURIComponent(result.id)}`,
+        );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
         await router.replace("/auth/login");
@@ -191,6 +207,7 @@ export default function MediaForm({
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -440,6 +457,14 @@ export default function MediaForm({
       <div className={styles.formFooter}>
         {saving ? (
           <button type="button" className={styles.secondaryButton} disabled>
+            Cancelar
+          </button>
+        ) : onCancel ? (
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={onCancel}
+          >
             Cancelar
           </button>
         ) : (

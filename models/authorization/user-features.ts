@@ -97,6 +97,11 @@ const availableFeatures = new Set([
   "receive:entry_records",
   "cancel:entry_records",
 
+  "create:item_media",
+  "read:item_media",
+  "read:item_media:public",
+  "update:item_media",
+  "delete:item_media",
   "create:item_agent_roles",
   "read:item_agent_roles",
   "update:item_agent_roles",
