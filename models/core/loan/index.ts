@@ -1,3 +1,4 @@
+import type { LoanItem } from "models/core/loan-item";
 import type { Client } from "pg";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
@@ -172,7 +173,47 @@ async function cancel(id: string, reason: unknown, context: AuditContext) {
   auditEvent.validateReason(reason);
   return runTransaction(async (client) => {
     const current = await lockLoan(client, id);
-    requireDraft(current);
+    if (
+      current.voided_at ||
+      !["draft", "approved", "active"].includes(current.status)
+    )
+      invalid(
+        "status",
+        "Cancele apenas um empréstimo em rascunho, aprovado ou ativo, antes da primeira expedição.",
+      );
+    const items = (
+      await client.query<LoanItem>(
+        "SELECT * FROM loan_items WHERE loan_id=$1 ORDER BY id FOR UPDATE",
+        [id],
+      )
+    ).rows;
+    if (items.some((item) => item.dispatched_at !== null))
+      invalid(
+        "status",
+        "Um empréstimo com expedição registrada não pode ser cancelado.",
+      );
+    for (const item of items.filter(
+      (item) => !item.voided_at && item.status === "planned",
+    )) {
+      const cancelled = (
+        await client.query<LoanItem>(
+          `UPDATE loan_items SET status='cancelled', cancelled_at=now(), cancelled_by=$2, cancellation_reason=$3,
+         updated_by=$2, updated_at=now() WHERE id=$1 RETURNING *`,
+          [item.id, context.actor_user_id, (reason as string).trim()],
+        )
+      ).rows[0];
+      await auditEvent.record(
+        client,
+        {
+          entity_type: "loan_items",
+          entity_id: item.id,
+          action: "cancel",
+          before_data: item,
+          after_data: cancelled,
+        },
+        { ...context, reason: (reason as string).trim() },
+      );
+    }
     const result = await client.query<Loan>(
       `UPDATE loans SET status='cancelled', cancelled_at=now(), cancelled_by=$2, cancellation_reason=$3,
        updated_by=$2, updated_at=now() WHERE id=$1 RETURNING ${returning}`,
@@ -184,6 +225,113 @@ async function cancel(id: string, reason: unknown, context: AuditContext) {
     });
     return result.rows[0];
   });
+}
+
+async function approve(id: string, context: AuditContext) {
+  validateId(id, "id");
+  validateActor(context);
+  return runTransaction(async (client) => {
+    const current = await lockLoan(client, id);
+    requireDraft(current);
+    await validateReady(client, current);
+    const approved = (
+      await client.query<Loan>(
+        `UPDATE loans SET status='approved', approved_at=now(), approved_by=$2, updated_by=$2, updated_at=now()
+       WHERE id=$1 RETURNING ${returning}`,
+        [id, context.actor_user_id],
+      )
+    ).rows[0];
+    await record(client, "approve", current, approved, context);
+    return approved;
+  });
+}
+
+async function activate(id: string, context: AuditContext) {
+  validateId(id, "id");
+  validateActor(context);
+  return runTransaction(async (client) => {
+    const current = await lockLoan(client, id);
+    if (current.status !== "approved" || current.voided_at)
+      invalid(
+        "status",
+        "Ative apenas um empréstimo aprovado e não invalidado.",
+      );
+    await validateReady(client, current);
+    const active = (
+      await client.query<Loan>(
+        `UPDATE loans SET status='active', updated_by=$2, updated_at=now() WHERE id=$1 RETURNING ${returning}`,
+        [id, context.actor_user_id],
+      )
+    ).rows[0];
+    await record(client, "update", current, active, context);
+    return active;
+  });
+}
+
+async function close(id: string, context: AuditContext) {
+  validateId(id, "id");
+  validateActor(context);
+  return runTransaction(async (client) => {
+    const current = await lockLoan(client, id);
+    if (current.status !== "active" || current.voided_at)
+      invalid("status", "Encerre apenas um empréstimo ativo e não invalidado.");
+    const items = (
+      await client.query<LoanItem>(
+        "SELECT * FROM loan_items WHERE loan_id=$1 AND voided_at IS NULL ORDER BY id FOR UPDATE",
+        [id],
+      )
+    ).rows;
+    if (
+      !items.length ||
+      items.some((item) => !["returned", "cancelled"].includes(item.status))
+    )
+      invalid(
+        "status",
+        "Resolva todos os itens antes de encerrar o empréstimo.",
+      );
+    const closed = (
+      await client.query<Loan>(
+        `UPDATE loans SET status='closed', closed_at=now(), updated_by=$2, updated_at=now() WHERE id=$1 RETURNING ${returning}`,
+        [id, context.actor_user_id],
+      )
+    ).rows[0];
+    await record(client, "close", current, closed, context);
+    return closed;
+  });
+}
+
+async function validateReady(client: Client, current: Loan) {
+  // Validate before approval as well: approved terms cannot be edited in place.
+  if (!current.starts_on || !current.due_on)
+    invalid(
+      "starts_on",
+      "Informe as datas de início e devolução antes de aprovar ou ativar.",
+    );
+  if (!current.agreement_document_id || !current.insurance_document_id)
+    invalid(
+      "agreement_document_id",
+      "Vincule o acordo e o seguro antes de aprovar ou ativar.",
+    );
+  await validateLinks(client, current);
+  const items = (
+    await client.query<LoanItem>(
+      "SELECT * FROM loan_items WHERE loan_id=$1 AND voided_at IS NULL AND status <> 'cancelled' ORDER BY item_id FOR UPDATE",
+      [current.id],
+    )
+  ).rows;
+  if (!items.length)
+    invalid("items", "Vincule pelo menos um item não cancelado ao empréstimo.");
+  for (const item of items) {
+    const found = await client.query(
+      "SELECT id FROM collection_items WHERE id=$1 AND is_active=true AND deleted_at IS NULL FOR SHARE",
+      [item.item_id],
+    );
+    if (!found.rows.length)
+      invalid(
+        "items",
+        "Todos os itens do empréstimo devem estar ativos e não excluídos.",
+      );
+  }
 }
 
 function values(input: UpdateLoanInput) {
@@ -209,7 +357,7 @@ function requireDraft(current: Loan) {
 
 async function record(
   client: Client,
-  action: "create" | "update" | "cancel",
+  action: "create" | "update" | "cancel" | "approve" | "close",
   before: Loan | null,
   after: Loan,
   context: AuditContext,
@@ -395,6 +543,9 @@ const loan = {
   listAll,
   update,
   cancel,
+  approve,
+  activate,
+  close,
 };
 
 export default loan;

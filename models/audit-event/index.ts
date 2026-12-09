@@ -42,6 +42,26 @@ export interface AuditEvent {
 // Explicit snapshots: new model fields are not automatically copied to the log.
 // Free-text notes, credentials and user/session data are deliberately excluded.
 const snapshotFields = {
+  loan_items: [
+    "id",
+    "loan_id",
+    "item_id",
+    "status",
+    "agreed_value",
+    "currency",
+    "dispatched_at",
+    "received_at",
+    "returned_at",
+    "created_at",
+    "updated_at",
+    "created_by",
+    "updated_by",
+    "voided_at",
+    "voided_by",
+    "supersedes_id",
+    "cancelled_at",
+    "cancelled_by",
+  ],
   item_movements: [
     "id",
     "item_id",

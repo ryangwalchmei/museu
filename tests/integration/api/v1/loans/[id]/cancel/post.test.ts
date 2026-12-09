@@ -1,3 +1,5 @@
+import loan from "models/core/loan";
+import loanItem from "models/core/loan-item";
 import { beforeAll, describe, expect, test } from "@jest/globals";
 import { randomUUID } from "node:crypto";
 import database from "infra/database";
@@ -176,30 +178,99 @@ describe("POST /api/v1/loans/[id]/cancel", () => {
         name: "ValidationError",
         message: "O campo status é inválido.",
         action:
-          "Esta operação exige um empréstimo em rascunho e não invalidado.",
+          "Cancele apenas um empréstimo em rascunho, aprovado ou ativo, antes da primeira expedição.",
         status_code: 400,
       });
     });
 
-    test("Reject cancellation of an active loan", async () => {
+    test("Cancel an active loan before dispatch and cancel its planned items atomically", async () => {
       const { session, user } = await orchestrator.createAuthenticatedUser({
         features: ["cancel:loans"],
       });
-      const item = await orchestrator.createLoan({
-        starts_on: "2027-01-01",
-        due_on: "2027-02-01",
+      const document = await orchestrator.createDocument();
+      const parent = await orchestrator.createLoan({
+        starts_on: "2026-01-01",
+        due_on: "2026-12-31",
+        agreement_document_id: document.id,
+        insurance_document_id: document.id,
       });
-      await database.query({
-        text: "UPDATE loans SET status='active',approved_at=now(),approved_by=$2 WHERE id=$1",
-        values: [item.id, user.id],
-      });
+      const item = await orchestrator.createLoanItem({ loan_id: parent.id });
+      const context = { actor_type: "user" as const, actor_user_id: user.id };
+      await loan.approve(parent.id, context);
+      const before = await loan.activate(parent.id, context);
       const response = await fetch(
-        `${webserver.origin}/api/v1/loans/${item.id}/cancel`,
+        `${webserver.origin}/api/v1/loans/${parent.id}/cancel`,
         {
           method: "POST",
           headers: {
-            Cookie: `session_id=${session.token}`,
             "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ reason: "Transporte cancelado" }),
+        },
+      );
+      const responseBody = await response.json();
+      expect(response.status).toBe(200);
+      expect(responseBody).toEqual({
+        ...JSON.parse(JSON.stringify(before)),
+        status: "cancelled",
+        cancelled_at: expect.any(String),
+        cancelled_by: user.id,
+        cancellation_reason: "Transporte cancelado",
+        updated_at: expect.any(String),
+        updated_by: user.id,
+      });
+      const saved = await loanItem.findOneById(item.id);
+      expect(saved).toEqual({
+        ...item,
+        status: "cancelled",
+        cancelled_at: expect.any(Date),
+        cancelled_by: user.id,
+        cancellation_reason: "Transporte cancelado",
+        updated_at: expect.any(Date),
+        updated_by: user.id,
+      });
+      const audit = await database.query({
+        text: "SELECT entity_type,action,reason FROM audit_events WHERE entity_id=ANY($1::uuid[]) AND action='cancel' ORDER BY entity_type",
+        values: [[parent.id, item.id]],
+      });
+      expect(audit.rows).toEqual([
+        {
+          entity_type: "loan_items",
+          action: "cancel",
+          reason: "Transporte cancelado",
+        },
+        {
+          entity_type: "loans",
+          action: "cancel",
+          reason: "Transporte cancelado",
+        },
+      ]);
+    });
+
+    test("Reject cancellation after the first dispatch", async () => {
+      const { session, user } = await orchestrator.createAuthenticatedUser({
+        features: ["cancel:loans"],
+      });
+      const document = await orchestrator.createDocument();
+      const parent = await orchestrator.createLoan({
+        starts_on: "2026-01-01",
+        due_on: "2026-12-31",
+        agreement_document_id: document.id,
+        insurance_document_id: document.id,
+      });
+      const item = await orchestrator.createLoanItem({ loan_id: parent.id });
+      const context = { actor_type: "user" as const, actor_user_id: user.id };
+      await loan.approve(parent.id, context);
+      await loan.activate(parent.id, context);
+      await loanItem.dispatch(item.id, "2026-01-02T10:00:00Z", context);
+      const response = await fetch(
+        `${webserver.origin}/api/v1/loans/${parent.id}/cancel`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
           },
           body: JSON.stringify({ reason: "Cancelamento" }),
         },
@@ -210,7 +281,7 @@ describe("POST /api/v1/loans/[id]/cancel", () => {
         name: "ValidationError",
         message: "O campo status é inválido.",
         action:
-          "Esta operação exige um empréstimo em rascunho e não invalidado.",
+          "Um empréstimo com expedição registrada não pode ser cancelado.",
         status_code: 400,
       });
     });
@@ -255,7 +326,7 @@ describe("POST /api/v1/loans/[id]/cancel", () => {
         name: "ValidationError",
         message: "O campo status é inválido.",
         action:
-          "Esta operação exige um empréstimo em rascunho e não invalidado.",
+          "Cancele apenas um empréstimo em rascunho, aprovado ou ativo, antes da primeira expedição.",
         status_code: 400,
       });
       const audit = await database.query({
@@ -345,6 +416,7 @@ describe("POST /api/v1/loans/[id]/cancel", () => {
         features: ["cancel:loans"],
       });
       const item = await orchestrator.createLoan();
+      const link = await orchestrator.createLoanItem({ loan_id: item.id });
       await database.query(
         "ALTER TABLE audit_events ADD CONSTRAINT loans_test_audit_failure CHECK (NOT (entity_type='loans' AND action='cancel')) NOT VALID",
       );
@@ -373,6 +445,7 @@ describe("POST /api/v1/loans/[id]/cancel", () => {
           values: [item.id],
         });
         expect(saved.rows).toEqual([item]);
+        expect(await loanItem.findOneById(link.id)).toEqual(link);
         const audit = await database.query({
           text: "SELECT action FROM audit_events WHERE entity_id=$1 ORDER BY occurred_at",
           values: [item.id],
