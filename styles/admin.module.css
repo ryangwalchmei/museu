@@ -3758,3 +3758,24 @@ button.itemMediaThumbnail {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.pausedDialog {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  z-index: 1000;
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #172033;
+  box-shadow: 0 8px 32px #0003;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.pausedDialog p {
+  margin: 0;
+  width: 100%;
+}
