@@ -1,3 +1,4 @@
+import loans from "./domains/loans.orchestrator";
 import exhibitions from "./domains/exhibitions.orchestrator";
 import itemDocuments from "./domains/item-documents.orchestrator";
 import itemMedia from "./domains/item-media.orchestrator";
@@ -24,6 +25,7 @@ import infra from "tests/orchestrator/infra.orchestrator";
 import utils from "tests/orchestrator/utils.orchestrator";
 
 const orchestrator = {
+  ...loans,
   ...exhibitions,
   ...itemDocuments,
   ...acquisitionItems,
