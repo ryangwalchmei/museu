@@ -602,7 +602,7 @@ function filterOutput(
     }
   }
 
-  if (feature === "ban:user") {
+  if (feature === "ban:user" || feature === "unban:user") {
     if (can(user, feature)) {
       return {
         id: resource.id,

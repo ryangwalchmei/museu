@@ -586,8 +586,116 @@ async function ban(username: string, context: AuditContext) {
   }
 }
 
+async function unban(username: string, context: AuditContext) {
+  if (typeof username !== "string" || !/^[a-zA-Z0-9_]+$/.test(username)) {
+    throw new ValidationError({
+      message: "O username informado é inválido.",
+      action: "Informe um username válido para realizar esta operação.",
+    });
+  }
+
+  auditEvent.validateReason(context.reason);
+
+  const unbannedUser = await runUpdateQuery(username);
+  return unbannedUser;
+
+  async function runUpdateQuery(username: string) {
+    const client = await database.getNewClient();
+
+    try {
+      await client.query("BEGIN");
+      const results = await client.query<User>({
+        text: `
+          SELECT
+            *
+          FROM
+            users
+          WHERE
+            LOWER(username) = LOWER($1)
+          FOR UPDATE
+          ;`,
+        values: [username],
+      });
+      const currentUser = results.rows[0];
+
+      if (!currentUser) {
+        throw new NotFoundError({
+          message: "O username informado não foi encontrado no sistema.",
+          action: "Verifique se o username está digitado corretamente.",
+        });
+      }
+
+      if (!currentUser.banned_at && !currentUser.features.includes("banned")) {
+        throw new ConflictError({
+          message: "Este usuário não está banido.",
+          action: "Consulte a situação atual do usuário.",
+        });
+      }
+
+      const updated = await client.query<User>({
+        text: `
+          UPDATE
+            users
+          SET
+            features = array_remove(features, 'banned'),
+            banned_at = NULL,
+            banned_by = NULL,
+            banned_reason = NULL,
+            updated_at = clock_timestamp()
+          WHERE
+            id = $1
+          RETURNING
+            *
+          ;`,
+        values: [currentUser.id],
+      });
+      const unbannedUser = updated.rows[0];
+
+      await client.query({
+        text: `
+          DELETE FROM
+            sessions
+          WHERE
+            user_id = $1
+          ;`,
+        values: [unbannedUser.id],
+      });
+      await client.query({
+        text: `
+          DELETE FROM
+            password_reset_tokens
+          WHERE
+            user_id = $1
+          ;`,
+        values: [unbannedUser.id],
+      });
+
+      await auditEvent.record(
+        client,
+        {
+          entity_type: "users",
+          entity_id: unbannedUser.id,
+          action: "update",
+          before_data: currentUser,
+          after_data: unbannedUser,
+        },
+        context,
+      );
+      await client.query("COMMIT");
+
+      return unbannedUser;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      await client.end();
+    }
+  }
+}
+
 const user = {
   ban,
+  unban,
   create,
   findOneById,
   findOneByUsername,
