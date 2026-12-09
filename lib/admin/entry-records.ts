@@ -1,3 +1,4 @@
+import { adminErrorMessage } from "./error-message";
 import type { EntryRecord } from "models/core/entry-record";
 import { AdminRequestError } from "./client";
 
@@ -81,7 +82,10 @@ export async function entryResponseError(response: Response) {
   const body = await response.json().catch(() => null);
   return new AdminRequestError(
     typeof body?.message === "string"
-      ? `${body.message} ${typeof body.action === "string" ? body.action : ""}`.trim()
+      ? adminErrorMessage(
+          body.message,
+          typeof body.action === "string" ? body.action : "",
+        )
       : "Não foi possível concluir a operação.",
     response.status,
   );

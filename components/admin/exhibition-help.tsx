@@ -63,7 +63,7 @@ export default function ExhibitionHelp() {
           Você já pode registrar e consultar o planejamento, editar, agendar e
           cancelar exposições, conforme suas permissões. Agendar não inicia a
           mostra automaticamente. A seleção dos itens do acervo, o início e o
-          encerramento serão disponibilizados em uma próxima etapa.
+          encerramento não estão disponíveis neste módulo.
         </p>
       </div>
     </details>

@@ -19,8 +19,8 @@ export default function CollectionItemGuidance() {
           internas ficam restritas à equipe.
         </p>
         <p>
-          Um item só pode receber destaque quando publicado. A baixa formal será
-          disponibilizada em outra etapa.
+          Um item só pode receber destaque quando publicado. A baixa formal não
+          está disponível neste módulo.
         </p>
       </div>
     </aside>
