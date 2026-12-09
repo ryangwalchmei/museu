@@ -86,6 +86,14 @@ const availableFeatures = new Set([
   "update:acquisition_items",
   "void:acquisition_items",
 
+  "create:exhibitions",
+  "read:exhibitions",
+  "read:exhibitions:public",
+  "update:exhibitions",
+  "schedule:exhibitions",
+  "cancel:exhibitions",
+  "delete:exhibitions",
+
   "create:acquisitions",
   "read:acquisitions",
   "update:acquisitions",

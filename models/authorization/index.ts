@@ -1,3 +1,4 @@
+import type { Exhibition } from "models/core/exhibition";
 import type { ItemDocument } from "models/core/item-document";
 import type { ItemMedia } from "models/core/item-media";
 import type { ItemAgentRole } from "models/core/item-agent-role";
@@ -259,6 +260,24 @@ function filterInput(
       outcome: input.outcome,
       resolved_at: input.resolved_at,
       resolution_document_id: input.resolution_document_id,
+    };
+  }
+
+  if (
+    ["create:exhibitions", "update:exhibitions"].includes(feature) &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      title: input.title,
+      exhibition_type: input.exhibition_type,
+      description: input.description,
+      organizer_agent_id: input.organizer_agent_id,
+      curator_agent_id: input.curator_agent_id,
+      location_id: input.location_id,
+      starts_on: input.starts_on,
+      ends_on: input.ends_on,
+      is_public: input.is_public,
+      internal_notes: input.internal_notes,
     };
   }
 
@@ -924,6 +943,51 @@ function filterOutput(
     return Array.isArray(resource)
       ? resource.map(serializeEntryItem)
       : serializeEntryItem(resource);
+  }
+
+  if (
+    [
+      "create:exhibitions",
+      "read:exhibitions",
+      "read:exhibitions:public",
+      "update:exhibitions",
+      "schedule:exhibitions",
+      "cancel:exhibitions",
+    ].includes(feature)
+  ) {
+    function serializeExhibition(item: Exhibition) {
+      const publicValues = {
+        id: item.id,
+        code: item.code,
+        title: item.title,
+        description: item.description,
+        exhibition_type: item.exhibition_type,
+        starts_on: item.starts_on,
+        ends_on: item.ends_on,
+        status: item.status,
+      };
+      if (feature === "read:exhibitions:public") return publicValues;
+      return {
+        ...publicValues,
+        organizer_agent_id: item.organizer_agent_id,
+        curator_agent_id: item.curator_agent_id,
+        location_id: item.location_id,
+        is_public: item.is_public,
+        internal_notes: item.internal_notes,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        created_by: item.created_by,
+        updated_by: item.updated_by,
+        deleted_at: item.deleted_at,
+        deleted_by: item.deleted_by,
+        cancelled_at: item.cancelled_at,
+        cancelled_by: item.cancelled_by,
+        cancellation_reason: item.cancellation_reason,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeExhibition)
+      : serializeExhibition(resource);
   }
 
   if (
