@@ -54,6 +54,7 @@ export function canViewEntryRecords(features: string[]) {
 
 export function canAccessAdmin(features: string[]) {
   return (
+    features.includes("read:loans") ||
     features.includes("read:exhibitions") ||
     features.includes("read:acquisitions") ||
     canViewEntryRecords(features) ||
@@ -71,6 +72,10 @@ export function canAccessAdmin(features: string[]) {
 }
 
 export type AdminFeature =
+  | "read:loans"
+  | "create:loans"
+  | "update:loans"
+  | "cancel:loans"
   | "read:exhibitions"
   | "create:exhibitions"
   | "update:exhibitions"
@@ -185,6 +190,9 @@ export function canAccessAdminFeature(
 
   if (feature.endsWith(":acquisition_items"))
     return features.includes("read:acquisitions") && features.includes(feature);
+
+  if (feature.endsWith(":loans"))
+    return features.includes("read:loans") && features.includes(feature);
 
   if (feature.endsWith(":exhibitions"))
     return features.includes("read:exhibitions") && features.includes(feature);

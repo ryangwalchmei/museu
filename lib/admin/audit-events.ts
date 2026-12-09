@@ -24,6 +24,7 @@ export const auditEntityLabels: Record<string, string> = {
   acquisition_items: "Itens das aquisições",
   acquisitions: "Aquisições",
   exhibitions: "Exposições",
+  loans: "Empréstimos",
   entry_records: "Entradas",
   entry_items: "Itens das entradas",
   collection_items: "Itens do acervo",
@@ -42,6 +43,15 @@ export const auditEntityLabels: Record<string, string> = {
 };
 
 export const auditFieldLabels: Record<string, string> = {
+  loan_number: "Número do empréstimo",
+  direction: "Direção do empréstimo",
+  counterparty_agent_id: "Outra parte envolvida",
+  contact_agent_id: "Contato",
+  purpose: "Finalidade",
+  due_on: "Devolução prevista",
+  agreement_document_id: "Termo de empréstimo",
+  insurance_document_id: "Documento de seguro",
+  exhibition_id: "Exposição",
   exhibition_type: "Tipo de exposição",
   organizer_agent_id: "Organizador",
   curator_agent_id: "Curador",
