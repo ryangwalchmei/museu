@@ -181,6 +181,15 @@ export default function LoanForm({
           )}
           {(options.error || exhibitions.error) && (
             <p className={styles.errorNotice} role="alert">
+              {options.error && (
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={options.reload}
+                >
+                  Tentar carregar opções novamente
+                </button>
+              )}
               {options.error || exhibitions.error} Os vínculos atuais serão
               preservados.
             </p>
@@ -376,7 +385,7 @@ export default function LoanForm({
               href={adminReturnPath(router.query.retorno, "/admin/emprestimos")}
               className={styles.secondaryButton}
             >
-              {uncertain ? "Consultar exposições" : "Voltar"}
+              {uncertain ? "Consultar empréstimos" : "Voltar"}
             </Link>
           )}
           <button

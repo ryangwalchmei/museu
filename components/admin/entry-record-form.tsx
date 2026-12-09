@@ -239,6 +239,15 @@ export default function EntryRecordForm({
             </div>
           )}
           {options.error && (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={options.reload}
+            >
+              Tentar carregar opções novamente
+            </button>
+          )}
+          {options.error && (
             <p role="alert" className={styles.fieldError}>
               {options.error}
             </p>

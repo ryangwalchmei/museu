@@ -143,6 +143,15 @@ export default function ExhibitionForm({
           )}
           {(options.error || locations.error) && (
             <p className={styles.errorNotice} role="alert">
+              {options.error && (
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={options.reload}
+                >
+                  Tentar carregar opções novamente
+                </button>
+              )}
               {options.error || locations.error} Os vínculos atuais serão
               preservados.
             </p>

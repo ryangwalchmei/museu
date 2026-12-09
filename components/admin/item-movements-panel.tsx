@@ -164,6 +164,15 @@ export default function ItemMovementsPanel({
             {current && <p>Desde {formatEntryDate(current.moved_at)}</p>}
           </div>
           {places.error && <p role="alert">{places.error}</p>}
+          {options.error && (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={options.reload}
+            >
+              Tentar carregar opções novamente
+            </button>
+          )}
           {options.error && <p role="alert">{options.error}</p>}
           {notice && (
             <p className={styles.successNotice} role="status">
