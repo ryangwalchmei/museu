@@ -122,20 +122,15 @@ describe("POST /api/v1/loans/[id]/approve", () => {
       });
     });
 
-    test("Reject approval without insurance", async () => {
+    test("Approve without an agreement or insurance", async () => {
       const { session, user } = await orchestrator.createAuthenticatedUser({
         features: ["approve:loans"],
       });
-      const document = await orchestrator.createDocument();
       const parent = await orchestrator.createLoan({
         starts_on: "2026-01-01",
         due_on: "2026-12-31",
-        agreement_document_id: document.id,
-        insurance_document_id: document.id,
       });
       await orchestrator.createLoanItem({ loan_id: parent.id });
-      const context = { actor_type: "user" as const, actor_user_id: user.id };
-      await loan.update(parent.id, { insurance_document_id: null }, context);
       const response = await fetch(
         `${webserver.origin}/api/v1/loans/${parent.id}/approve`,
         {
@@ -148,12 +143,14 @@ describe("POST /api/v1/loans/[id]/approve", () => {
         },
       );
       const responseBody = await response.json();
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(200);
       expect(responseBody).toEqual({
-        name: "ValidationError",
-        message: "O campo agreement_document_id é inválido.",
-        action: "Vincule o acordo e o seguro antes de aprovar ou ativar.",
-        status_code: 400,
+        ...JSON.parse(JSON.stringify(parent)),
+        status: "approved",
+        approved_at: expect.any(String),
+        approved_by: user.id,
+        updated_at: expect.any(String),
+        updated_by: user.id,
       });
     });
 

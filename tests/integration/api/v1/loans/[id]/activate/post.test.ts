@@ -59,16 +59,13 @@ describe("POST /api/v1/loans/[id]/activate", () => {
   });
 
   describe("Privileged user", () => {
-    test("Complete the operation with server-controlled fields", async () => {
+    test("Activate without an agreement or insurance", async () => {
       const { session, user } = await orchestrator.createAuthenticatedUser({
         features: ["activate:loans"],
       });
-      const document = await orchestrator.createDocument();
       const parent = await orchestrator.createLoan({
         starts_on: "2026-01-01",
         due_on: "2026-12-31",
-        agreement_document_id: document.id,
-        insurance_document_id: document.id,
       });
       await orchestrator.createLoanItem({ loan_id: parent.id });
       const context = { actor_type: "user" as const, actor_user_id: user.id };

@@ -95,7 +95,7 @@ export default function LoanActionDialog({
           </h2>
           <p id="entry-action-description">
             {action === "approve"
-              ? "Confira os itens, datas, acordo e seguro. A aprovação fixa os dados e as condições dos vínculos; eles não poderão ser editados nesta tela. Depois, ative o empréstimo para registrar sua execução."
+              ? "Confira os itens e as datas. Termo e seguro são opcionais. A aprovação fixa os dados e as condições dos vínculos; eles não poderão ser editados nesta tela. Depois, ative o empréstimo para registrar sua execução."
               : action === "activate"
                 ? "O empréstimo ficará em andamento. Registre a expedição, o recebimento e a devolução de cada item conforme acontecerem. Nenhuma movimentação será registrada automaticamente."
                 : action === "close"

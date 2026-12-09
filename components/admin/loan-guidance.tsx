@@ -23,8 +23,9 @@ export default function LoanGuidance() {
         </p>
         <p>
           Depois de salvar, abra a consulta para vincular os itens. Preencha as
-          datas, o acordo e o seguro antes de aprovar. Após a aprovação, ative o
-          empréstimo para registrar expedição, recebimento e devolução.
+          datas antes de aprovar. Termo e seguro são opcionais. Após a
+          aprovação, ative o empréstimo para registrar expedição, recebimento e
+          devolução.
         </p>
         <p>
           Empréstimos não são excluídos. Se o procedimento não for acontecer,

@@ -307,11 +307,6 @@ async function validateReady(client: Client, current: Loan) {
       "starts_on",
       "Informe as datas de início e devolução antes de aprovar ou ativar.",
     );
-  if (!current.agreement_document_id || !current.insurance_document_id)
-    invalid(
-      "agreement_document_id",
-      "Vincule o acordo e o seguro antes de aprovar ou ativar.",
-    );
   await validateLinks(client, current);
   const items = (
     await client.query<LoanItem>(

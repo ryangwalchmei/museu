@@ -64,10 +64,7 @@ export default function LoanItemsPanel({
   const ready =
     nextAction === "close"
       ? readiness.canClose
-      : readiness.hasItems &&
-        readiness.hasDates &&
-        readiness.hasAgreement &&
-        readiness.hasInsurance;
+      : readiness.hasItems && readiness.hasDates;
 
   function edit(action: LoanItemAction, item?: LoanItemView) {
     setNotice("");
@@ -314,17 +311,21 @@ export default function LoanItemsPanel({
                           início e devolução
                         </li>
                         <li>
-                          {readiness.hasAgreement ? "✓" : "Pendente:"} termo de
-                          empréstimo
+                          Termo de empréstimo (opcional):{" "}
+                          {readiness.hasAgreement
+                            ? "vinculado"
+                            : "não informado"}
                         </li>
                         <li>
-                          {readiness.hasInsurance ? "✓" : "Pendente:"} documento
-                          de seguro
+                          Seguro (opcional):{" "}
+                          {readiness.hasInsurance
+                            ? "vinculado"
+                            : "não informado"}
                         </li>
                       </ul>
                       <p>
                         {nextAction === "approve"
-                          ? "Confira os dados e as condições dos itens. Após a aprovação, o rascunho e os vínculos não poderão ser editados. Complete datas e documentos em Editar rascunho."
+                          ? "Confira os dados e as condições dos itens. Após a aprovação, o rascunho e os vínculos não poderão ser editados. Complete as datas em Editar rascunho. Termo e seguro são opcionais."
                           : "A ativação permite registrar expedição, recebimento e devolução de cada item. Ela não registra essas etapas automaticamente."}
                       </p>
                     </>

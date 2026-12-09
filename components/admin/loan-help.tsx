@@ -27,11 +27,11 @@ export default function LoanHelp() {
           <li>
             Informe o período previsto, a data de devolução e o contato para
             combinar os detalhes. Vincule a exposição e o termo que documenta as
-            condições e o documento de seguro.
+            condições e o documento de seguro, se disponíveis.
           </li>
           <li>
             Abra a consulta, vincule as fotografias e confira suas condições.
-            Com datas, acordo e seguro preenchidos, aprove e ative o empréstimo.
+            Com os itens e as datas preenchidos, aprove e ative o empréstimo.
           </li>
           <li>
             Registre a expedição pela instituição parceira e o recebimento pelo
@@ -56,10 +56,10 @@ export default function LoanHelp() {
           permissões.
         </p>
         <p>
-          Acordo e seguro são obrigatórios para aprovar e ativar. As etapas do
-          empréstimo não alteram automaticamente a localização física: use o
-          módulo de movimentações para registrar o deslocamento. Perda ou não
-          devolução não devem ser registradas como devolução concluída.
+          Termo e seguro são opcionais, inclusive na aprovação e na ativação. As
+          etapas do empréstimo não alteram automaticamente a localização física:
+          use o módulo de movimentações para registrar o deslocamento. Perda ou
+          não devolução não devem ser registradas como devolução concluída.
         </p>
       </div>
     </details>
