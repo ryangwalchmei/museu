@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { withAdminReturn } from "lib/admin/navigation";
+import useAcquisitionReadiness from "hooks/use-acquisition-readiness";
 import { useRef, useState } from "react";
 import useAcquisitionItems from "hooks/use-acquisition-items";
 import type {
@@ -22,6 +26,7 @@ export default function AcquisitionItemsPanel({
   onBusyChange: (value: boolean) => void;
   onApprove: () => void;
 }) {
+  const router = useRouter();
   const canRead = features.includes("read:acquisition_items");
   const canReadCatalog = features.includes("read:collection_items");
   const data = useAcquisitionItems(acquisition.id, canRead, canReadCatalog);
@@ -40,6 +45,37 @@ export default function AcquisitionItemsPanel({
       item.accession_status === "not_accessioned" &&
       !active.some((link) => link.item_id === item.id),
   );
+
+  const canCheckEntries =
+    features.includes("read:entry_items") &&
+    features.includes("read:entry_records");
+  const readiness = useAcquisitionReadiness(
+    active,
+    editable && canCheckEntries,
+  );
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Fortaleza",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const problems = active.flatMap((link) => {
+    const item = data.catalog.items.find((item) => item.id === link.item_id);
+    const label = item?.title ?? "Item vinculado";
+    const messages: string[] = [];
+    if (
+      data.catalog.ready &&
+      (!item || !item.is_active || item.accession_status !== "not_accessioned")
+    )
+      messages.push(
+        `${label}: selecione um item ativo e ainda não incorporado em Editar vínculo.`,
+      );
+    if (link.accessioned_on && link.accessioned_on > today)
+      messages.push(
+        `${label}: corrija a data futura de incorporação em Editar vínculo.`,
+      );
+    return messages;
+  });
 
   function back(saved = false) {
     setEditor(null);
@@ -245,10 +281,73 @@ export default function AcquisitionItemsPanel({
                       ? "Confira os itens e os dados da aquisição. Ao aprovar, todos os itens válidos serão incorporados ao acervo."
                       : "Vincule pelo menos um item antes de aprovar a aquisição."}
                   </p>
+                  <h4>Conferência para aprovação</h4>
+                  <ul>
+                    <li>
+                      {active.length
+                        ? "Há itens vinculados."
+                        : "Vincule pelo menos um item."}
+                    </li>
+                    {problems.map((message) => (
+                      <li key={message}>{message}</li>
+                    ))}
+                    {readiness.checks.map((check) => (
+                      <li key={check.linkId}>
+                        {check.message}{" "}
+                        {check.entryId && (
+                          <Link
+                            href={withAdminReturn(
+                              `/admin/entradas?consulta=${check.entryId}`,
+                              router.asPath,
+                            )}
+                          >
+                            Consultar entrada
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                    {!canCheckEntries &&
+                      active.some((link) => link.entry_item_id) && (
+                        <li>
+                          As entradas serão verificadas ao aprovar. Você não tem
+                          acesso à consulta completa delas.
+                        </li>
+                      )}
+                    {!data.catalog.ready && (
+                      <li>
+                        O catálogo será verificado ao aprovar; a consulta prévia
+                        não está disponível.
+                      </li>
+                    )}
+                  </ul>
+                  {readiness.loading && (
+                    <p role="status">Conferindo recebimentos…</p>
+                  )}
+                  <p>
+                    A aprovação verifica novamente os vínculos, os documentos e
+                    a situação atual dos itens.
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    disabled={busy || readiness.loading}
+                    onClick={() => {
+                      readiness.reload();
+                      data.reload();
+                    }}
+                  >
+                    Atualizar conferência
+                  </button>
                   <button
                     type="button"
                     className={styles.primaryButton}
-                    disabled={busy || !active.length}
+                    disabled={
+                      busy ||
+                      !active.length ||
+                      readiness.loading ||
+                      problems.length > 0 ||
+                      readiness.checks.some((check) => check.blocked)
+                    }
                     onClick={onApprove}
                   >
                     Aprovar aquisição
