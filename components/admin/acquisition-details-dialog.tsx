@@ -1,3 +1,4 @@
+import { withAdminReturn } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/router";
@@ -245,7 +246,10 @@ export default function AcquisitionDetailsDialog({
               onClick={(event) => {
                 if (opening || savingItems) event.preventDefault();
               }}
-              href={`/admin/aquisicoes/${encodeURIComponent(item.id)}/editar`}
+              href={withAdminReturn(
+                `/admin/aquisicoes/${encodeURIComponent(item.id)}/editar`,
+                router.asPath,
+              )}
             >
               Editar rascunho
             </Link>

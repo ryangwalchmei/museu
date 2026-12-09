@@ -1,3 +1,4 @@
+import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -130,7 +131,12 @@ export default function LoanForm({
       const saved: unknown = await response.json();
       if (!isLoan(saved)) throw new Error();
       await router.push(
-        `/admin/emprestimos?${item ? "atualizado" : "criado"}=${encodeURIComponent(saved.id)}`,
+        savedAdminPath(
+          "/admin/emprestimos",
+          saved.id,
+          router.query.retorno,
+          item ? "atualizado" : "criado",
+        ),
       );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
@@ -175,6 +181,15 @@ export default function LoanForm({
           )}
           {(options.error || exhibitions.error) && (
             <p className={styles.errorNotice} role="alert">
+              {options.error && (
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={options.reload}
+                >
+                  Tentar carregar opções novamente
+                </button>
+              )}
               {options.error || exhibitions.error} Os vínculos atuais serão
               preservados.
             </p>
@@ -366,8 +381,11 @@ export default function LoanForm({
               Voltar
             </button>
           ) : (
-            <Link href="/admin/emprestimos" className={styles.secondaryButton}>
-              {uncertain ? "Consultar exposições" : "Voltar"}
+            <Link
+              href={adminReturnPath(router.query.retorno, "/admin/emprestimos")}
+              className={styles.secondaryButton}
+            >
+              {uncertain ? "Consultar empréstimos" : "Voltar"}
             </Link>
           )}
           <button

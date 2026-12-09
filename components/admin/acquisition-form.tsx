@@ -1,3 +1,7 @@
+import AdminDialog from "./admin-dialog";
+import DocumentForm from "./document-form";
+import type { DocumentRecord } from "lib/admin/types";
+import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -33,6 +37,12 @@ export default function AcquisitionForm({
   const [createdAgents, setCreatedAgents] = useState<
     { id: string; label: string }[]
   >([]);
+  const [newDocument, setNewDocument] = useState<string | null>(null);
+  const [createdDocuments, setCreatedDocuments] = useState<DocumentRecord[]>(
+    [],
+  );
+  const [savingDocument, setSavingDocument] = useState(false);
+  const documentHeading = useRef<HTMLHeadingElement>(null);
   const canReadAgents = features.includes("read:agents");
   const canReadDocuments = features.includes("read:documents");
   const options = useEntryOptions(canReadAgents, canReadDocuments);
@@ -56,7 +66,11 @@ export default function AcquisitionForm({
       createdAgents.some((agent) => agent.id === sourceId)
     )
       input.source_agent_id = sourceId || null;
-    if (options.documentsReady) input.title_document_id = documentId || null;
+    if (
+      options.documentsReady ||
+      createdDocuments.some((document) => document.id === documentId)
+    )
+      input.title_document_id = documentId || null;
     lock.current = true;
     setSaving(true);
     setError("");
@@ -83,7 +97,12 @@ export default function AcquisitionForm({
       const saved: unknown = await response.json();
       if (!isAcquisition(saved)) throw new Error();
       await router.push(
-        `/admin/aquisicoes?${item ? "atualizada" : "criada"}=${encodeURIComponent(saved.id)}`,
+        savedAdminPath(
+          "/admin/aquisicoes",
+          saved.id,
+          router.query.retorno,
+          item ? "atualizada" : "criada",
+        ),
       );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
@@ -127,6 +146,15 @@ export default function AcquisitionForm({
             >
               {error}
             </div>
+          )}
+          {options.error && (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={options.reload}
+            >
+              Tentar carregar opções novamente
+            </button>
           )}
           {options.error && <p role="alert">{options.error}</p>}
           <fieldset
@@ -200,13 +228,31 @@ export default function AcquisitionForm({
               label="Documento de transferência de propriedade"
               hint={
                 canReadDocuments
-                  ? "Opcional. Selecione um documento já cadastrado que comprove a transferência."
+                  ? "Opcional. Selecione ou cadastre um documento que comprove a transferência. Documentos cadastrados permanecem salvos mesmo sem concluir a aquisição."
                   : "Você não tem permissão para consultar documentos. O vínculo atual será preservado."
               }
               value={documentId}
-              options={options.documents}
+              options={[
+                ...options.documents,
+                ...createdDocuments.map((document) => ({
+                  id: document.id,
+                  label: document.title,
+                })),
+              ]}
               onChange={setDocumentId}
-              disabled={saving || uncertain || !options.documentsReady}
+              disabled={
+                saving ||
+                uncertain ||
+                (!options.documentsReady &&
+                  !createdDocuments.length &&
+                  !features.includes("create:documents"))
+              }
+              onCreate={
+                features.includes("create:documents")
+                  ? setNewDocument
+                  : undefined
+              }
+              createLabel="Cadastrar novo documento"
             />
             <div className={styles.field}>
               <label htmlFor="acquisition-amount">Valor total</label>
@@ -267,7 +313,10 @@ export default function AcquisitionForm({
               Voltar
             </button>
           ) : (
-            <Link href="/admin/aquisicoes" className={styles.secondaryButton}>
+            <Link
+              href={adminReturnPath(router.query.retorno, "/admin/aquisicoes")}
+              className={styles.secondaryButton}
+            >
               {uncertain ? "Consultar aquisições" : "Voltar"}
             </Link>
           )}
@@ -298,6 +347,42 @@ export default function AcquisitionForm({
             setAgentName(null);
           }}
         />
+      )}
+      {newDocument !== null && (
+        <AdminDialog
+          titleId="acquisition-document-title"
+          initialFocus={documentHeading}
+          busy={savingDocument}
+          onClose={() => setNewDocument(null)}
+          className={styles.documentCreateDialog}
+        >
+          <div className={styles.documentCreateHeader}>
+            <h2
+              id="acquisition-document-title"
+              ref={documentHeading}
+              tabIndex={-1}
+            >
+              Cadastrar documento
+            </h2>
+            <p>
+              O documento será selecionado no formulário. Salve a aquisição para
+              confirmar o vínculo.
+            </p>
+          </div>
+          <DocumentForm
+            embedded
+            initialTitle={newDocument}
+            canReadAgents={canReadAgents}
+            canReadLocations={features.includes("read:locations")}
+            onBusyChange={setSavingDocument}
+            onCancel={() => setNewDocument(null)}
+            onSaved={(document) => {
+              setCreatedDocuments((current) => [...current, document]);
+              setDocumentId(document.id);
+              setNewDocument(null);
+            }}
+          />
+        </AdminDialog>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { withAdminReturn } from "lib/admin/navigation";
 import EntryItemsPanel from "./entry-items-panel";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -138,7 +139,10 @@ export default function EntryRecordDetailsDialog({
           !item.voided_at &&
           features.includes("update:entry_records") && (
             <Link
-              href={`/admin/entradas/${encodeURIComponent(item.id)}/editar`}
+              href={withAdminReturn(
+                `/admin/entradas/${encodeURIComponent(item.id)}/editar`,
+                router.asPath,
+              )}
               className={styles.secondaryButton}
             >
               Preencher título
@@ -199,7 +203,10 @@ export default function EntryRecordDetailsDialog({
               (features.includes("create:documents") ||
                 features.includes("read:documents")) ? (
                 <Link
-                  href={`/admin/entradas/${encodeURIComponent(item.id)}/comprovante`}
+                  href={withAdminReturn(
+                    `/admin/entradas/${encodeURIComponent(item.id)}/comprovante`,
+                    router.asPath,
+                  )}
                   className={styles.secondaryButton}
                 >
                   <AdminIcon name="upload" />
@@ -283,7 +290,10 @@ export default function EntryRecordDetailsDialog({
           )}
           {features.includes("update:entry_records") && (
             <Link
-              href={`/admin/entradas/${encodeURIComponent(item.id)}/editar`}
+              href={withAdminReturn(
+                `/admin/entradas/${encodeURIComponent(item.id)}/editar`,
+                router.asPath,
+              )}
               className={styles.secondaryButton}
             >
               Editar rascunho

@@ -1,3 +1,5 @@
+import useAdminListNavigation from "hooks/use-admin-list-navigation";
+import { withAdminReturn } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState } from "react";
@@ -38,12 +40,38 @@ export default function CollectionItemsPage(props: AdminPageProps) {
     reload();
     requestAnimationFrame(() => headingRef.current?.focus());
   }
-  const [selected, setSelected] = useState<CollectionItemRecord | null>(null);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [view, setView] = useState<"list" | "grid">("list");
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [page, setPage] = useState(1);
+  const navigation = useAdminListNavigation({
+    busca: "",
+    publicacao: "all",
+    visualizacao: "list",
+    ativos: "all",
+    pagina: 1,
+  });
+  const {
+    busca: query,
+    publicacao: filter,
+    ativos: activeFilter,
+    pagina: page,
+  } = navigation.values;
+  const view = navigation.values.visualizacao === "grid" ? "grid" : "list";
+  const setQuery = (value: string) => navigation.set("busca", value);
+  const setFilter = (value: string) => navigation.set("publicacao", value);
+  const setView = (value: string) => navigation.set("visualizacao", value);
+  const setActiveFilter = (value: string) => navigation.set("ativos", value);
+  const setPage = (value: number) => navigation.set("pagina", value);
+  const consultation = router.query.consulta;
+  const selected =
+    collectionItems.find((item) => item.id === consultation) ?? null;
+
+  function consult(item: CollectionItemRecord | null) {
+    const query = { ...router.query };
+    if (item) query.consulta = item.id;
+    else delete query.consulta;
+    void router.push({ pathname: router.pathname, query }, undefined, {
+      shallow: true,
+      scroll: false,
+    });
+  }
   const [dismissed, setDismissed] = useState(false);
   const canCreate = props.viewer.features.includes("create:collection_items");
   const filtered = collectionItems.filter(
@@ -91,7 +119,10 @@ export default function CollectionItemsPage(props: AdminPageProps) {
           </p>
         </div>
         {canCreate && (
-          <Link href="/admin/pecas/novo" className={styles.primaryButton}>
+          <Link
+            href={withAdminReturn("/admin/pecas/novo", router.asPath)}
+            className={styles.primaryButton}
+          >
             <AdminIcon name="plus" />
             Cadastrar item
           </Link>
@@ -102,7 +133,7 @@ export default function CollectionItemsPage(props: AdminPageProps) {
           items={collectionItems}
           item={selected}
           features={props.viewer.features}
-          onClose={() => setSelected(null)}
+          onClose={() => consult(null)}
         />
       )}
       {deletingItem && (
@@ -256,7 +287,10 @@ export default function CollectionItemsPage(props: AdminPageProps) {
             <h2>Nenhum item cadastrado</h2>
             <p>Comece a registrar os itens do acervo.</p>
             {canCreate && (
-              <Link href="/admin/pecas/novo" className={styles.primaryButton}>
+              <Link
+                href={withAdminReturn("/admin/pecas/novo", router.asPath)}
+                className={styles.primaryButton}
+              >
                 Cadastrar primeiro item
               </Link>
             )}
@@ -284,7 +318,7 @@ export default function CollectionItemsPage(props: AdminPageProps) {
           <CollectionItemList
             canReadAudit={props.viewer.features.includes("read:audit_events")}
             view={view}
-            onView={setSelected}
+            onView={consult}
             onDelete={
               props.viewer.features.includes("delete:collection_items")
                 ? setDeletingItem

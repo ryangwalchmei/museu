@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { withAdminReturn } from "lib/admin/navigation";
 import { useRef, useState } from "react";
 import useLoanItems from "hooks/use-loan-items";
 import {
@@ -33,6 +36,7 @@ export default function LoanItemsPanel({
   onAction: (action: LoanAction) => void;
   onRefresh: () => void;
 }) {
+  const router = useRouter();
   const canRead = features.includes("read:loan_items");
   const canReadCatalog = features.includes("read:collection_items");
   const data = useLoanItems(loan.id, canRead, canReadCatalog);
@@ -220,6 +224,23 @@ export default function LoanItemsPanel({
                                     : `Justificativa: ${item.cancellation_reason}`}
                           </p>
                         )}
+                        {canReadCatalog &&
+                          features.includes("read:item_movements") && (
+                            <p>
+                              <Link
+                                className={styles.editLink}
+                                href={withAdminReturn(
+                                  `/admin/pecas/${item.item_id}#vinculos`,
+                                  router.asPath,
+                                )}
+                              >
+                                Consultar localização e movimentações
+                              </Link>
+                              <br />
+                              Acompanhe ou registre a movimentação física na
+                              ficha do item, conforme suas permissões.
+                            </p>
+                          )}
                         <details>
                           <summary>Condições e histórico do item</summary>
                           <dl>

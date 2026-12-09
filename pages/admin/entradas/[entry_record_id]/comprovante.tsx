@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminReturnPath } from "lib/admin/navigation";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -57,13 +59,17 @@ export default function EntryReceiptPage(props: EditEntryProps) {
     ["draft", "open"].includes(props.entry.status) &&
     !props.entry.voided_at &&
     !props.entry.receipt_document_id;
+  const router = useRouter();
   return (
     <AdminLayout
       {...props}
       title="Adicionar comprovante"
       section="entry_records"
     >
-      <Link href="/admin/entradas" className={styles.backLink}>
+      <Link
+        href={adminReturnPath(router.query.retorno, "/admin/entradas")}
+        className={styles.backLink}
+      >
         <AdminIcon name="back" />
         Voltar para entradas
       </Link>
@@ -122,7 +128,10 @@ export default function EntryReceiptPage(props: EditEntryProps) {
               ? "O comprovante pode ser adicionado a entradas em rascunho ou abertas, sem documento vinculado. Consulte a situação atual na listagem."
               : "Verifique o endereço ou consulte a listagem para encontrar outra entrada."}
           </p>
-          <Link href="/admin/entradas" className={styles.primaryButton}>
+          <Link
+            href={adminReturnPath(router.query.retorno, "/admin/entradas")}
+            className={styles.primaryButton}
+          >
             Consultar entradas
           </Link>
         </section>

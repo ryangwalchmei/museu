@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminReturnPath } from "lib/admin/navigation";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
@@ -9,9 +11,13 @@ import styles from "styles/admin.module.css";
 
 export const getServerSideProps = requireAdmin("create:collection_items");
 export default function NewCollectionItemPage(props: AdminPageProps) {
+  const router = useRouter();
   return (
     <AdminLayout {...props} title="Novo item" section="collection_items">
-      <Link href="/admin/pecas" className={styles.backLink}>
+      <Link
+        href={adminReturnPath(router.query.retorno, "/admin/pecas")}
+        className={styles.backLink}
+      >
         <AdminIcon name="back" />
         Voltar para itens
       </Link>

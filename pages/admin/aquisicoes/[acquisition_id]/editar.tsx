@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminReturnPath } from "lib/admin/navigation";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -53,9 +55,13 @@ export const getServerSideProps: GetServerSideProps<
 export default function EditAcquisitionPage(props: EditAcquisitionProps) {
   const editable =
     props.entry && props.entry.status === "draft" && !props.entry.voided_at;
+  const router = useRouter();
   return (
     <AdminLayout {...props} title="Editar aquisição" section="acquisitions">
-      <Link href="/admin/aquisicoes" className={styles.backLink}>
+      <Link
+        href={adminReturnPath(router.query.retorno, "/admin/aquisicoes")}
+        className={styles.backLink}
+      >
         <AdminIcon name="back" />
         Voltar para aquisições
       </Link>
@@ -100,7 +106,10 @@ export default function EditAcquisitionPage(props: EditAcquisitionProps) {
               ? "Somente rascunhos podem ser alterados. Consulte a listagem para verificar a situação atual da aquisição."
               : "Verifique o endereço ou consulte a listagem para encontrar outra aquisição."}
           </p>
-          <Link href="/admin/aquisicoes" className={styles.primaryButton}>
+          <Link
+            href={adminReturnPath(router.query.retorno, "/admin/aquisicoes")}
+            className={styles.primaryButton}
+          >
             Consultar aquisições
           </Link>
         </section>

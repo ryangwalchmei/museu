@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminReturnPath } from "lib/admin/navigation";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
@@ -10,9 +12,13 @@ import styles from "styles/admin.module.css";
 export const getServerSideProps = requireAdmin("create:entry_records");
 
 export default function NewEntryRecordPage(props: AdminPageProps) {
+  const router = useRouter();
   return (
     <AdminLayout {...props} title="Nova entrada" section="entry_records">
-      <Link href="/admin/entradas" className={styles.backLink}>
+      <Link
+        href={adminReturnPath(router.query.retorno, "/admin/entradas")}
+        className={styles.backLink}
+      >
         <AdminIcon name="back" />
         Voltar para entradas
       </Link>

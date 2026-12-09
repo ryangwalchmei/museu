@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminReturnPath } from "lib/admin/navigation";
 import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
@@ -50,9 +52,13 @@ export const getServerSideProps: GetServerSideProps<
 };
 
 export default function EditCollectionItemPage(props: EditCollectionItemProps) {
+  const router = useRouter();
   return (
     <AdminLayout {...props} title="Editar item" section="collection_items">
-      <Link href="/admin/pecas" className={styles.backLink}>
+      <Link
+        href={adminReturnPath(router.query.retorno, "/admin/pecas")}
+        className={styles.backLink}
+      >
         <AdminIcon name="back" />
         Voltar para itens
       </Link>
@@ -112,7 +118,10 @@ export default function EditCollectionItemPage(props: EditCollectionItemProps) {
           <p>
             Este item não existe ou foi removido. Consulte a listagem do acervo.
           </p>
-          <Link href="/admin/pecas" className={styles.primaryButton}>
+          <Link
+            href={adminReturnPath(router.query.retorno, "/admin/pecas")}
+            className={styles.primaryButton}
+          >
             Consultar itens
           </Link>
         </section>

@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { adminReturnPath } from "lib/admin/navigation";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
@@ -56,9 +58,13 @@ export default function EditEntryRecordPage(props: EditEntryProps) {
     props.entry &&
     (props.entry.status === "draft" || !props.entry.title) &&
     !props.entry.voided_at;
+  const router = useRouter();
   return (
     <AdminLayout {...props} title="Editar entrada" section="entry_records">
-      <Link href="/admin/entradas" className={styles.backLink}>
+      <Link
+        href={adminReturnPath(router.query.retorno, "/admin/entradas")}
+        className={styles.backLink}
+      >
         <AdminIcon name="back" />
         Voltar para entradas
       </Link>
@@ -105,7 +111,10 @@ export default function EditEntryRecordPage(props: EditEntryProps) {
               ? "Somente rascunhos podem ser alterados. Consulte a listagem para verificar a situação atual da entrada."
               : "Verifique o endereço ou consulte a listagem para encontrar outra entrada."}
           </p>
-          <Link href="/admin/entradas" className={styles.primaryButton}>
+          <Link
+            href={adminReturnPath(router.query.retorno, "/admin/entradas")}
+            className={styles.primaryButton}
+          >
             Consultar entradas
           </Link>
         </section>

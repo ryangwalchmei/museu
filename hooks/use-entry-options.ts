@@ -12,6 +12,8 @@ export default function useEntryOptions(
   const [documentsReady, setDocumentsReady] = useState(false);
   const [error, setError] = useState("");
 
+  const [version, setVersion] = useState(0);
+
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([
@@ -50,7 +52,7 @@ export default function useEntryOptions(
         .catch(() => {
           if (!controller.signal.aborted)
             setError(
-              "Não foi possível carregar as opções. Os vínculos atuais serão preservados; feche e reabra para tentar novamente.",
+              "Não foi possível carregar as opções. Os vínculos atuais foram preservados. Tente carregar as opções novamente.",
             );
         });
     if (canReadDocuments)
@@ -64,11 +66,21 @@ export default function useEntryOptions(
         .catch(() => {
           if (!controller.signal.aborted)
             setError(
-              "Não foi possível carregar as opções. Os vínculos atuais serão preservados; feche e reabra para tentar novamente.",
+              "Não foi possível carregar as opções. Os vínculos atuais foram preservados. Tente carregar as opções novamente.",
             );
         });
     return () => controller.abort();
-  }, [canReadAgents, canReadDocuments]);
+  }, [canReadAgents, canReadDocuments, version]);
 
-  return { agents, documents, agentsReady, documentsReady, error };
+  return {
+    agents,
+    documents,
+    agentsReady,
+    documentsReady,
+    error,
+    reload: () => {
+      setError("");
+      setVersion((value) => value + 1);
+    },
+  };
 }

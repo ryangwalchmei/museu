@@ -1,3 +1,4 @@
+import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -130,7 +131,12 @@ export default function CollectionItemForm({
       const saved: unknown = await response.json();
       if (!isCollectionItemRecord(saved)) throw new Error();
       await router.push(
-        `/admin/pecas?${item ? "atualizado" : "criada"}=${encodeURIComponent(saved.id)}`,
+        savedAdminPath(
+          "/admin/pecas",
+          saved.id,
+          router.query.retorno,
+          item ? "atualizado" : "criada",
+        ),
       );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
@@ -504,7 +510,10 @@ export default function CollectionItemForm({
             Cancelar
           </button>
         ) : (
-          <Link href="/admin/pecas" className={styles.secondaryButton}>
+          <Link
+            href={adminReturnPath(router.query.retorno, "/admin/pecas")}
+            className={styles.secondaryButton}
+          >
             {uncertain ? "Consultar itens" : "Cancelar"}
           </Link>
         )}

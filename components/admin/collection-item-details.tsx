@@ -1,3 +1,4 @@
+import { withAdminReturn } from "lib/admin/navigation";
 import ItemDocumentsPanel from "./item-documents-panel";
 import ItemMediaGallery from "./item-media-gallery";
 import { useRouter } from "next/router";
@@ -140,7 +141,10 @@ export default function CollectionItemDetails({
         </div>
         {features.includes("update:collection_items") && (
           <Link
-            href={`/admin/pecas/${item.id}/editar`}
+            href={withAdminReturn(
+              `/admin/pecas/${item.id}/editar`,
+              router.asPath,
+            )}
             className={styles.primaryButton}
             aria-disabled={busy}
             onClick={(event) => {

@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import { withAdminReturn } from "lib/admin/navigation";
 import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import type { CollectionItemRecord } from "lib/admin/types";
@@ -75,6 +77,8 @@ export function CollectionItemList({
   onDelete,
   view,
 }: ItemsProps) {
+  const router = useRouter();
+
   function actions(item: CollectionItemRecord) {
     return (
       <div className={`${styles.collectionActions} ${styles.itemActions}`}>
@@ -94,7 +98,10 @@ export function CollectionItemList({
         {canEdit && (
           <Link
             className={styles.editLink}
-            href={`/admin/pecas/${item.id}/editar`}
+            href={withAdminReturn(
+              `/admin/pecas/${item.id}/editar`,
+              router.asPath,
+            )}
             aria-label={`Editar item ${item.title}`}
           >
             Editar
