@@ -23,6 +23,7 @@ export const auditEntityLabels: Record<string, string> = {
   item_movements: "Movimentações",
   acquisition_items: "Itens das aquisições",
   acquisitions: "Aquisições",
+  exhibitions: "Exposições",
   entry_records: "Entradas",
   entry_items: "Itens das entradas",
   collection_items: "Itens do acervo",
@@ -41,6 +42,11 @@ export const auditEntityLabels: Record<string, string> = {
 };
 
 export const auditFieldLabels: Record<string, string> = {
+  exhibition_type: "Tipo de exposição",
+  organizer_agent_id: "Organizador",
+  curator_agent_id: "Curador",
+  starts_on: "Início previsto",
+  ends_on: "Término previsto",
   media_asset_id: "Mídia",
   caption: "Legenda",
   alt_text: "Descrição acessível",

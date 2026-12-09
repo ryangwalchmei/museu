@@ -35,6 +35,7 @@ type Props = AdminPageProps & {
     | "materials"
     | "media"
     | "entry_records"
+    | "exhibitions"
     | "acquisitions"
     | "documents"
     | "users";
@@ -173,6 +174,7 @@ export default function AdminLayout({
           </Link>
         )}
         {(canViewEntryRecords(viewer.features) ||
+          viewer.features.includes("read:exhibitions") ||
           viewer.features.includes("read:acquisitions")) && (
           <p className={styles.navLabel}>PROCEDIMENTOS</p>
         )}
@@ -184,6 +186,16 @@ export default function AdminLayout({
           >
             <AdminIcon name="documents" />
             <span className={styles.navText}>Aquisições</span>
+          </Link>
+        )}
+        {viewer.features.includes("read:exhibitions") && (
+          <Link
+            href="/admin/exposicoes"
+            onClick={closeMenu}
+            aria-current={section === "exhibitions" ? "page" : undefined}
+          >
+            <AdminIcon name="documents" />
+            <span className={styles.navText}>Exposições</span>
           </Link>
         )}
         {canViewEntryRecords(viewer.features) && (

@@ -163,3 +163,31 @@ test("Entry receipt requires its own permission and panel read access", () => {
     ),
   ).toBe(true);
 });
+
+test("Exhibitions require independent action permissions and internal read access", () => {
+  expect(canAccessAdmin(["read:exhibitions"])).toBe(true);
+  expect(canAccessAdminFeature(["read:exhibitions"], "read:exhibitions")).toBe(
+    true,
+  );
+  expect(canAccessAdmin(["read:exhibitions:public"])).toBe(false);
+  expect(
+    canAccessAdminFeature(["read:exhibitions:public"], "read:exhibitions"),
+  ).toBe(false);
+
+  for (const feature of [
+    "create:exhibitions",
+    "update:exhibitions",
+    "schedule:exhibitions",
+    "cancel:exhibitions",
+    "delete:exhibitions",
+  ] as const) {
+    expect(canAccessAdminFeature(["read:exhibitions"], feature)).toBe(false);
+    expect(canAccessAdminFeature([feature], feature)).toBe(false);
+    expect(
+      canAccessAdminFeature(["read:exhibitions:public", feature], feature),
+    ).toBe(false);
+    expect(canAccessAdminFeature(["read:exhibitions", feature], feature)).toBe(
+      true,
+    );
+  }
+});

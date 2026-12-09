@@ -149,6 +149,15 @@ export default function AdminOverview(props: AdminPageProps) {
     {
       visible:
         props.allowed &&
+        features.includes("read:exhibitions") &&
+        features.includes("create:exhibitions"),
+      label: "Cadastrar exposição",
+      href: "/admin/exposicoes/nova",
+      icon: "documents" as const,
+    },
+    {
+      visible:
+        props.allowed &&
         features.includes("read:acquisitions") &&
         features.includes("create:acquisitions"),
       label: "Registrar aquisição",
@@ -190,6 +199,11 @@ export default function AdminOverview(props: AdminPageProps) {
     },
   ].filter((item) => item.visible);
   const otherModules = [
+    {
+      visible: features.includes("read:exhibitions"),
+      label: "Exposições",
+      href: "/admin/exposicoes",
+    },
     {
       visible: features.includes("read:entry_records"),
       label: "Entradas",
