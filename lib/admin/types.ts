@@ -168,13 +168,16 @@ export type AdminFeature =
   | "update:collections"
   | "remove:collections"
   | "read:user:others"
-  | "update:user:others";
+  | "update:user:others"
+  | "ban:user";
 
 export function canAccessAdminFeature(
   features: string[],
   feature?: AdminFeature,
 ) {
+  if (features.includes("banned")) return false;
   if (!feature) return canAccessAdmin(features);
+  if (feature === "ban:user") return features.includes(feature);
   if (feature === "read:audit_events") return features.includes(feature);
   if (feature === "read:user:others") return canViewUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);

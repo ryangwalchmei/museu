@@ -14,12 +14,16 @@ async function findOneValidByToken(sessionToken: Session["token"] | undefined) {
     const results = await database.query({
       text: `
         SELECT
-          *
+          sessions.*
         FROM
           sessions
+        JOIN
+          users ON users.id = sessions.user_id
         WHERE
-          token = $1
-          AND expires_at > NOW()
+          sessions.token = $1
+          AND sessions.expires_at > NOW()
+          AND users.banned_at IS NULL
+          AND NOT ('banned' = ANY(users.features))
         LIMIT
           1
       ;`,

@@ -42,6 +42,13 @@ export function can(
   validateUser(user);
   validateFeature(feature);
 
+  if (
+    user.features.includes("banned") ||
+    ("banned_at" in user && user.banned_at)
+  ) {
+    return false;
+  }
+
   const [action, entity] = feature.split(":");
 
   if (!user.features.includes(feature)) {
@@ -591,6 +598,20 @@ function filterOutput(
         notes: resource.notes,
         password_changed_at: resource.password_changed_at,
         phone: resource.phone,
+      };
+    }
+  }
+
+  if (feature === "ban:user") {
+    if (can(user, feature)) {
+      return {
+        id: resource.id,
+        username: resource.username,
+        features: resource.features,
+        banned_at: resource.banned_at,
+        banned_by: resource.banned_by,
+        banned_reason: resource.banned_reason,
+        updated_at: resource.updated_at,
       };
     }
   }

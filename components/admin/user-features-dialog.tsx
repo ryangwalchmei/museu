@@ -7,6 +7,10 @@ import AdminDialog from "./admin-dialog";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
 
+const editableFeatures = [...availableFeatures].filter(
+  (feature) => feature !== "banned",
+);
+
 const parse = (text: string) => [
   ...new Set(text.split(/[,\s]+/).filter(Boolean)),
 ];
@@ -39,6 +43,14 @@ export default function UserFeaturesDialog({
     event.preventDefault();
     if (lock.current || needsRefresh) return;
     setError("");
+    if (features.includes("banned")) {
+      setInvalid(true);
+      setError(
+        "Use a ação Banir usuário na listagem para registrar o banimento com justificativa.",
+      );
+      inputRef.current?.focus();
+      return;
+    }
     const unknown = features.filter(
       (feature) => !availableFeatures.has(feature),
     );
@@ -179,9 +191,9 @@ export default function UserFeaturesDialog({
             </p>
           )}
           <details className={styles.featureOptions}>
-            <summary>Features disponíveis ({availableFeatures.size})</summary>
+            <summary>Features disponíveis ({editableFeatures.length})</summary>
             <div>
-              {[...availableFeatures].map((feature) => (
+              {editableFeatures.map((feature) => (
                 <button
                   key={feature}
                   type="button"

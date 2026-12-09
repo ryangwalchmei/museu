@@ -1,5 +1,7 @@
 const availableFeatures = new Set([
   "dev",
+  "banned",
+  "ban:user",
   // USER
   "create:user",
   "read:user",

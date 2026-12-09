@@ -4,14 +4,14 @@ export const userStatusLabels = {
   active: "Ativo",
   pending: "Ativação pendente",
   inactive: "Inativo",
-  blocked: "Bloqueado",
+  blocked: "Banido",
   no_access: "Sem acesso",
 } as const;
 
 export function getUserStatus(
   user: AdminUserRecord,
 ): keyof typeof userStatusLabels {
-  if (user.banned_at) return "blocked";
+  if (user.banned_at || user.features.includes("banned")) return "blocked";
   if (user.deactivated_at) return "inactive";
   if (user.features.includes("read:activation_token")) return "pending";
   return user.features.includes("create:session") ? "active" : "no_access";
@@ -29,5 +29,49 @@ export function isAdminUserRecord(value: unknown): value is AdminUserRecord {
     ) &&
     Array.isArray(item.features) &&
     item.features.every((feature) => typeof feature === "string")
+  );
+}
+
+export function canBanUser(
+  features: string[],
+  viewerUsername: string,
+  target: AdminUserRecord,
+) {
+  return (
+    features.includes("ban:user") &&
+    !features.includes("banned") &&
+    viewerUsername !== target.username &&
+    !target.features.includes("dev") &&
+    getUserStatus(target) !== "blocked"
+  );
+}
+
+export interface BannedUserRecord {
+  id: string;
+  username: string;
+  features: string[];
+  banned_at: string;
+  banned_by: string;
+  banned_reason: string;
+  updated_at: string;
+}
+
+export function isBannedUserRecord(value: unknown): value is BannedUserRecord {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+
+  return (
+    [
+      "id",
+      "username",
+      "banned_at",
+      "banned_by",
+      "banned_reason",
+      "updated_at",
+    ].every((field) => typeof item[field] === "string") &&
+    Array.isArray(item.features) &&
+    item.features.every((feature) => typeof feature === "string") &&
+    item.features.includes("banned") &&
+    !Number.isNaN(Date.parse(item.banned_at as string))
   );
 }

@@ -206,7 +206,7 @@ const snapshotFields = {
     "created_at",
     "updated_at",
   ],
-  users: ["id", "username", "features"],
+  users: ["id", "username", "features", "banned_at", "banned_by"],
   collections: [
     "id",
     "created_at",

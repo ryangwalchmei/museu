@@ -1,3 +1,4 @@
+import AdminIcon from "./icons";
 import AuditHistoryLink from "./audit-history-link";
 import type { AdminUserRecord } from "lib/admin/types";
 import { formatCollectionDate } from "lib/admin/client";
@@ -8,8 +9,12 @@ export default function UsersTable({
   users,
   onEditFeatures,
   canReadAudit = false,
+  onBan,
+  canBan,
 }: {
   users: AdminUserRecord[];
+  onBan?: (user: AdminUserRecord) => void;
+  canBan?: (user: AdminUserRecord) => boolean;
   canReadAudit?: boolean;
   onEditFeatures?: (user: AdminUserRecord) => void;
 }) {
@@ -64,7 +69,7 @@ export default function UsersTable({
                       {user.username.slice(0, 2).toUpperCase()}
                     </span>
                     <div>
-                      {onEditFeatures ? (
+                      {onEditFeatures && status !== "blocked" ? (
                         <button
                           type="button"
                           className={styles.userNameButton}
@@ -106,6 +111,23 @@ export default function UsersTable({
                     <span />
                     {userStatusLabels[status]}
                   </span>
+                  {status === "blocked" && user.banned_at && (
+                    <small className={styles.userBanDate}>
+                      Desde {formatCollectionDate(user.banned_at)}
+                    </small>
+                  )}
+                  {onBan && canBan?.(user) && (
+                    <button
+                      type="button"
+                      className={styles.userBanAction}
+                      aria-label={`Banir ${user.username}`}
+                      aria-haspopup="dialog"
+                      onClick={() => onBan(user)}
+                    >
+                      <AdminIcon name="ban" />
+                      Banir usuário
+                    </button>
+                  )}
                 </td>
                 <td>
                   <time dateTime={user.created_at}>

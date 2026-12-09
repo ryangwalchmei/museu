@@ -1,7 +1,12 @@
 import auditEvent, { type AuditContext } from "models/audit-event";
 import { cpfValidator } from "cpf-cnpj-validator";
 import database from "infra/database";
-import { NotFoundError, ValidationError } from "infra/errors";
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "infra/errors";
 import password from "models/password";
 import validateFeatures from "./validate-features";
 
@@ -326,6 +331,18 @@ async function update(
 
   const currentUser = await findOneByUsername(username);
 
+  if (
+    features &&
+    (features.includes("banned") ||
+      currentUser.features.includes("banned") ||
+      currentUser.banned_at)
+  ) {
+    throw new ValidationError({
+      message: "O banimento não pode ser alterado pela edição de features.",
+      action: "Utilize a operação específica de banimento de usuários.",
+    });
+  }
+
   if ("username" in userInputValues) {
     await validateUniqueUsername(userInputValues.username);
   }
@@ -462,7 +479,115 @@ async function addFeatures(
   }
 }
 
+async function ban(username: string, context: AuditContext) {
+  if (typeof username !== "string" || !/^[a-zA-Z0-9_]+$/.test(username)) {
+    throw new ValidationError({
+      message: "O username informado é inválido.",
+      action: "Informe um username válido para realizar esta operação.",
+    });
+  }
+
+  auditEvent.validateReason(context.reason);
+
+  const bannedUser = await runUpdateQuery(username);
+  return bannedUser;
+
+  async function runUpdateQuery(username: string) {
+    const client = await database.getNewClient();
+
+    try {
+      await client.query("BEGIN");
+      const results = await client.query<User>({
+        text: `
+          SELECT
+            *
+          FROM
+            users
+          WHERE
+            LOWER(username) = LOWER($1)
+          FOR UPDATE
+          ;`,
+        values: [username],
+      });
+      const currentUser = results.rows[0];
+
+      if (!currentUser) {
+        throw new NotFoundError({
+          message: "O username informado não foi encontrado no sistema.",
+          action: "Verifique se o username está digitado corretamente.",
+        });
+      }
+
+      if (
+        currentUser.id === context.actor_user_id ||
+        currentUser.features.includes("dev")
+      ) {
+        throw new ForbiddenError({
+          message: "Não é permitido banir este usuário.",
+          action: "Escolha outra conta que não possua a feature dev.",
+        });
+      }
+
+      if (currentUser.banned_at || currentUser.features.includes("banned")) {
+        throw new ConflictError({
+          message: "Este usuário já está banido.",
+          action: "Consulte a situação atual do usuário.",
+        });
+      }
+
+      const updated = await client.query<User>({
+        text: `
+          UPDATE
+            users
+          SET
+            features = array_append(features, 'banned'),
+            banned_at = clock_timestamp(),
+            banned_by = $2,
+            banned_reason = $3,
+            updated_at = clock_timestamp()
+          WHERE
+            id = $1
+          RETURNING
+            *
+          ;`,
+        values: [currentUser.id, context.actor_user_id, context.reason!.trim()],
+      });
+      const bannedUser = updated.rows[0];
+
+      await client.query({
+        text: `
+          DELETE FROM
+            sessions
+          WHERE
+            user_id = $1
+          ;`,
+        values: [bannedUser.id],
+      });
+      await auditEvent.record(
+        client,
+        {
+          entity_type: "users",
+          entity_id: bannedUser.id,
+          action: "update",
+          before_data: currentUser,
+          after_data: bannedUser,
+        },
+        context,
+      );
+      await client.query("COMMIT");
+
+      return bannedUser;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      await client.end();
+    }
+  }
+}
+
 const user = {
+  ban,
   create,
   findOneById,
   findOneByUsername,

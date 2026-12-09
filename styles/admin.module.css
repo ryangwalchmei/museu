@@ -3779,3 +3779,39 @@ button.itemMediaThumbnail {
   margin: 0;
   width: 100%;
 }
+
+.userBanAction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--danger);
+  font-size: 12px;
+  text-align: left;
+}
+.userBanAction svg {
+  width: 16px;
+  height: 16px;
+}
+.userBanAction:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.userBanAction:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.userBanDate {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.userBanReason {
+  margin-top: 20px;
+}

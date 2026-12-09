@@ -143,6 +143,7 @@ async function findViewer(sessionToken?: string) {
             sessions.token = $1
             AND sessions.expires_at > NOW()
             AND users.banned_at IS NULL
+            AND NOT ('banned' = ANY(users.features))
             AND users.deactivated_at IS NULL
           LIMIT
             1
