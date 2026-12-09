@@ -248,6 +248,17 @@ const snapshotFields = {
     "deleted_at",
     "deleted_by",
   ],
+  item_documents: [
+    "id",
+    "item_id",
+    "document_id",
+    "relationship_type",
+    "notes",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "deleted_by",
+  ],
   item_media: [
     "id",
     "item_id",

@@ -1,3 +1,4 @@
+import type { ItemDocument } from "models/core/item-document";
 import type { ItemMedia } from "models/core/item-media";
 import type { ItemAgentRole } from "models/core/item-agent-role";
 import type { ItemMovement } from "models/core/item-movement";
@@ -291,6 +292,20 @@ function filterInput(
       expected_return_date: input.expected_return_date,
       terms: input.terms,
       receipt_document_id: input.receipt_document_id,
+      notes: input.notes,
+    };
+  }
+
+  if (
+    (feature === "create:item_documents" ||
+      feature === "update:item_documents") &&
+    can(user, feature, target)
+  ) {
+    filteredInputValues = {
+      ...(feature === "create:item_documents"
+        ? { item_id: input.item_id, document_id: input.document_id }
+        : {}),
+      relationship_type: input.relationship_type,
       notes: input.notes,
     };
   }
@@ -1017,6 +1032,36 @@ function filterOutput(
     return Array.isArray(resource)
       ? resource.map(serializeAuditEvent)
       : serializeAuditEvent(resource);
+  }
+
+  if (
+    [
+      "create:item_documents",
+      "read:item_documents",
+      "read:item_documents:public",
+      "update:item_documents",
+    ].includes(feature)
+  ) {
+    function serializeItemDocument(row: ItemDocument) {
+      const publicValues = {
+        id: row.id,
+        item_id: row.item_id,
+        document_id: row.document_id,
+        relationship_type: row.relationship_type,
+      };
+      if (feature === "read:item_documents:public") return publicValues;
+      return {
+        ...publicValues,
+        notes: row.notes,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        deleted_at: row.deleted_at,
+        deleted_by: row.deleted_by,
+      };
+    }
+    return Array.isArray(resource)
+      ? resource.map(serializeItemDocument)
+      : serializeItemDocument(resource);
   }
 
   if (

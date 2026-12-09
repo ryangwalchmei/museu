@@ -1,3 +1,4 @@
+import itemDocuments from "./domains/item-documents.orchestrator";
 import itemMedia from "./domains/item-media.orchestrator";
 import itemAgentRoles from "./domains/item-agent-roles.orchestrator";
 import itemMovements from "./domains/item-movements.orchestrator";
@@ -22,6 +23,7 @@ import infra from "tests/orchestrator/infra.orchestrator";
 import utils from "tests/orchestrator/utils.orchestrator";
 
 const orchestrator = {
+  ...itemDocuments,
   ...acquisitionItems,
   ...itemMovements,
   ...acquisitions,

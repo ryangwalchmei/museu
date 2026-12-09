@@ -1,3 +1,4 @@
+import ItemDocumentsPanel from "./item-documents-panel";
 import ItemMediaGallery from "./item-media-gallery";
 import { useRouter } from "next/router";
 import ItemMediaPanel from "./item-media-panel";
@@ -40,9 +41,11 @@ export default function CollectionItemDetails({
   const activeTab =
     hash === "#midias"
       ? "midias"
-      : hash === "#vinculos"
-        ? "vinculos"
-        : "informacoes";
+      : hash === "#documentos"
+        ? "documentos"
+        : hash === "#vinculos"
+          ? "vinculos"
+          : "informacoes";
   function selectTab(tab: string) {
     if (busy) return;
     void router.replace(`${router.asPath.split("#")[0]}#${tab}`, undefined, {
@@ -123,6 +126,7 @@ export default function CollectionItemDetails({
   const tabs = [
     { id: "informacoes", label: "Informações" },
     { id: "midias", label: "Mídias" },
+    { id: "documentos", label: "Documentos" },
     { id: "vinculos", label: "Histórico e vínculos" },
   ];
 
@@ -257,6 +261,29 @@ export default function CollectionItemDetails({
           ) && (
             <p>
               Você não tem permissão para consultar ou adicionar mídias deste
+              item.
+            </p>
+          )}
+        </div>
+        <div
+          role="tabpanel"
+          id="panel-documentos"
+          aria-labelledby="tab-documentos"
+          hidden={activeTab !== "documentos"}
+          tabIndex={0}
+        >
+          <ItemDocumentsPanel
+            key={`documents:${item.id}`}
+            itemId={item.id}
+            features={features}
+            busy={busy}
+            onBusyChange={setBusy}
+          />
+          {!features.some((feature) =>
+            ["read:item_documents", "create:item_documents"].includes(feature),
+          ) && (
+            <p>
+              Você não tem permissão para consultar ou vincular documentos deste
               item.
             </p>
           )}

@@ -97,6 +97,11 @@ const availableFeatures = new Set([
   "receive:entry_records",
   "cancel:entry_records",
 
+  "create:item_documents",
+  "read:item_documents",
+  "read:item_documents:public",
+  "update:item_documents",
+  "delete:item_documents",
   "create:item_media",
   "read:item_media",
   "read:item_media:public",

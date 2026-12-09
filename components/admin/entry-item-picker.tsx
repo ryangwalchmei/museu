@@ -10,6 +10,7 @@ export default function EntryItemPicker({
   disabled,
   onChange,
   onCreate,
+  createLabel = "Cadastrar novo item",
   placeholder = "Pesquisar por título ou código…",
   emptyMessage = "Nenhum item disponível para esta pesquisa.",
 }: {
@@ -21,6 +22,7 @@ export default function EntryItemPicker({
   disabled: boolean;
   onChange: (value: string) => void;
   onCreate?: (title: string) => void;
+  createLabel?: string;
   placeholder?: string;
   emptyMessage?: string;
 }) {
@@ -208,7 +210,7 @@ export default function EntryItemPicker({
                   +{" "}
                   {search?.trim() && matches.length === 0
                     ? `Cadastrar “${search.trim()}”`
-                    : "Cadastrar novo item"}
+                    : createLabel}
                 </li>
               )}
             </ul>
