@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import ExhibitionDetailsDialog from "components/admin/exhibition-details-dialog";
+import ExhibitionHelp from "components/admin/exhibition-help";
 import ExhibitionActionDialog from "components/admin/exhibition-action-dialog";
 import useExhibitions from "hooks/use-exhibitions";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
@@ -162,6 +163,7 @@ export default function ExhibitionsPage(props: AdminPageProps) {
         </div>
       )}
       {opening && <p role="status">Abrindo exposição…</p>}
+      <ExhibitionHelp />
       <section className={styles.panel} aria-label="Gerenciar exposições">
         <div className={styles.panelHeading}>
           <div>
