@@ -2853,6 +2853,48 @@
   display: none;
 }
 
+.exhibitionHelp {
+  margin-bottom: 24px;
+}
+
+.exhibitionHelp > summary {
+  padding: 20px 24px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.exhibitionHelp > summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
+.exhibitionHelpBody {
+  display: grid;
+  gap: 16px;
+  padding: 0 24px 24px;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.exhibitionHelpBody h3,
+.exhibitionHelpBody p,
+.exhibitionHelpBody ol {
+  margin: 0;
+}
+
+.exhibitionHelpBody h3 {
+  font-size: 14px;
+}
+
+.exhibitionHelpBody ol {
+  display: grid;
+  gap: 12px;
+  padding-left: 24px;
+}
+
 .entryDialog {
   width: min(760px, calc(100vw - 32px));
 }
