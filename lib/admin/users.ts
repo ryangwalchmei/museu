@@ -113,3 +113,20 @@ export function isUnbannedUserRecord(
     !Number.isNaN(Date.parse(item.updated_at as string))
   );
 }
+
+export function formatUserPhone(phone: string | null) {
+  if (!phone?.trim()) return "Telefone não informado";
+
+  const digits = phone.replace(/\D/g, "");
+  const hasCountryCode =
+    digits.startsWith("55") && (digits.length === 12 || digits.length === 13);
+  const national = hasCountryCode ? digits.slice(2) : digits;
+
+  if (phone.trim().startsWith("+") && !hasCountryCode) return phone;
+  if (national.length !== 10 && national.length !== 11) return phone;
+
+  const area = national.slice(0, 2);
+  const number = national.slice(2, -4);
+  const ending = national.slice(-4);
+  return `${hasCountryCode ? "+55 " : ""}(${area}) ${number}-${ending}`;
+}

@@ -1,7 +1,11 @@
 import UserActionsMenu from "./user-actions-menu";
 import type { AdminUserRecord } from "lib/admin/types";
 import { formatCollectionDate } from "lib/admin/client";
-import { getUserStatus, userStatusLabels } from "lib/admin/users";
+import {
+  formatUserPhone,
+  getUserStatus,
+  userStatusLabels,
+} from "lib/admin/users";
 import styles from "styles/admin.module.css";
 
 export default function UsersTable({
@@ -77,7 +81,7 @@ export default function UsersTable({
                       <span className={styles.mobileUserContact}>
                         {user.email}
                         <br />
-                        {user.phone || "Telefone não informado"}
+                        {formatUserPhone(user.phone)}
                       </span>
                     </div>
                   </div>
@@ -85,7 +89,7 @@ export default function UsersTable({
                 <td>
                   <div className={styles.userContact}>
                     <span>{user.email}</span>
-                    <small>{user.phone || "Telefone não informado"}</small>
+                    <small>{formatUserPhone(user.phone)}</small>
                   </div>
                 </td>
                 <td>
