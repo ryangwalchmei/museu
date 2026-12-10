@@ -4006,3 +4006,180 @@ button.itemMediaThumbnail {
   padding: 12px;
   font-size: 12px;
 }
+
+/* Role management reuses the administrative form and dialog layout. */
+.rolesPanel {
+  margin-top: 24px;
+}
+.roleDialog {
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
+}
+.roleActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.roleDescription {
+  max-width: 50ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+.permissionList,
+.userRoleForm {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.permissionGroup {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 16px 16px;
+  margin: 0;
+}
+.permissionGroup legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.permissionOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+.permissionOption:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.permissionOption input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--green);
+}
+.permissionOption > span {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  line-height: 1.5;
+}
+.permissionOption code,
+.dormantExclusions code,
+.accessSummary code {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.permissionOption small {
+  color: var(--muted);
+}
+.accessSummary {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.accessSummary h3,
+.accessSummary p {
+  margin: 0;
+}
+.dormantExclusions {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.dormantExclusions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .roleActions > * {
+    flex: 1;
+    text-align: center;
+  }
+  .permissionGroup {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+.roleIntro,
+.roleFormBody {
+  display: grid;
+  gap: 20px;
+}
+.roleIntro > h2,
+.roleIntro > p,
+.roleFormBody > p,
+.permissionList > p,
+.userRoleForm p {
+  margin: 0;
+}
+.roleFormBody > .field,
+.permissionList > .field,
+.userRoleForm > .field {
+  margin-bottom: 0;
+}
+.roleFormBody section > h3,
+.userRoleForm section > h3 {
+  margin: 0 0 12px;
+}
+.roleFormBody section > .featuresHelp,
+.userRoleForm section > .featuresHelp {
+  margin: 0 0 16px;
+}
+.roleDialog .featuresDialogBody > p {
+  margin-bottom: 20px;
+}
+.roleDialog .field input {
+  font-family: inherit;
+  font-size: 14px;
+}
+.permissionOption {
+  cursor: default;
+}
+.permissionOption:has(input:not(:disabled)) {
+  cursor: pointer;
+}
+.table.rolesTable th:first-child {
+  width: 40%;
+}
+.table.rolesTable th:nth-child(2) {
+  width: 18%;
+}
+.table.rolesTable th:last-child {
+  width: 28%;
+}
+.rolesTable td:first-child {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .table.rolesTable th:first-child {
+    width: 62%;
+  }
+  .table.rolesTable th:last-child,
+  .table.rolesTable td:last-child {
+    display: table-cell;
+    width: 38%;
+  }
+  .table.rolesTable th:nth-child(3),
+  .table.rolesTable td:nth-child(3) {
+    display: none;
+  }
+  .rolesTable .roleActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

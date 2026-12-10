@@ -102,7 +102,7 @@ export default function UserActionsMenu({
               onEditFeatures();
             }}
           >
-            <AdminIcon name="edit" /> Editar permissões
+            <AdminIcon name="edit" /> Papel e permissões
           </button>
         )}
         {canReadAudit && (

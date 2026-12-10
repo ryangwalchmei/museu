@@ -2,17 +2,14 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/router";
 import UserUnbanDialog from "components/admin/user-unban-dialog";
 import UserBanDialog from "components/admin/user-ban-dialog";
-import UserFeaturesDialog from "components/admin/user-features-dialog";
+import UserRoleDialog from "components/admin/user-role-dialog";
+import { canManageUserRole } from "lib/admin/roles";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import UsersTable from "components/admin/users-table";
 import useUsers from "hooks/use-users";
 import requireAdmin from "lib/require-admin";
-import {
-  canEditUserFeatures,
-  type AdminPageProps,
-  type AdminUserRecord,
-} from "lib/admin/types";
+import { type AdminPageProps, type AdminUserRecord } from "lib/admin/types";
 import {
   canBanUser,
   canUnbanUser,
@@ -113,7 +110,7 @@ export default function UsersPage(props: AdminPageProps) {
         </div>
       </div>
       {editingUser && (
-        <UserFeaturesDialog
+        <UserRoleDialog
           key={editingUser.id}
           user={editingUser}
           isSelf={editingUser.username === props.viewer.username}
@@ -121,7 +118,7 @@ export default function UsersPage(props: AdminPageProps) {
           onRefresh={refreshAfterEditing}
           onSaved={() => {
             setNotice(
-              `Features de ${editingUser.username} atualizadas com sucesso.`,
+              `Papel e permissões de ${editingUser.username} atualizados com sucesso.`,
             );
             refreshAfterEditing();
           }}
@@ -290,7 +287,7 @@ export default function UsersPage(props: AdminPageProps) {
               canBanUser(props.viewer.features, props.viewer.username, target)
             }
             onEditFeatures={
-              canEditUserFeatures(props.viewer.features)
+              canManageUserRole(props.viewer.features)
                 ? setEditingUser
                 : undefined
             }

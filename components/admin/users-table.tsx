@@ -140,7 +140,9 @@ export default function UsersTable({
                     user={user}
                     canReadAudit={canReadAudit}
                     onEditFeatures={
-                      onEditFeatures && status !== "blocked"
+                      onEditFeatures &&
+                      status !== "pending" &&
+                      status !== "inactive"
                         ? () => onEditFeatures(user)
                         : undefined
                     }
