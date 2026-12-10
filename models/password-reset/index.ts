@@ -64,7 +64,7 @@ async function requestReset(input: RequestResetInput) {
       const result = await client.query<User>({
         text: `
           SELECT
-            *
+            users.*, effective_user_features(users) AS features
           FROM
             users
           WHERE
@@ -146,7 +146,7 @@ async function validate(token: unknown) {
           AND users.banned_at IS NULL
           AND NOT ('banned' = ANY(users.features))
           AND users.deactivated_at IS NULL
-          AND 'create:session' = ANY(users.features)
+          AND 'create:session' = ANY(effective_user_features(users))
         ;`,
       values: [tokenHash],
     });
@@ -206,7 +206,7 @@ async function reset(input: ResetPasswordInput) {
       const users = await client.query<User>({
         text: `
           SELECT
-            *
+            users.*, effective_user_features(users) AS features
           FROM
             users
           WHERE

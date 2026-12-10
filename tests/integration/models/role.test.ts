@@ -48,12 +48,7 @@ describe("Role transaction and delegation rules", () => {
 
   test("Does not allow internal features even when a developer possesses them", async () => {
     const { user } = await orchestrator.createAuthenticatedUser({
-      features: [
-        "dev",
-        "create:roles",
-        "read:activation_token",
-        "read:user:self",
-      ],
+      features: ["dev", "create:roles", "read:user:self"],
     });
     for (const feature of ["read:activation_token", "read:user:self"]) {
       await expect(

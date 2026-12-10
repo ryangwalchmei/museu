@@ -7,6 +7,13 @@ export interface FeatureDefinition {
 }
 
 export const featureCatalog = {
+  "assign:roles": {
+    name: "Atribuir papéis e ajustar permissões individuais",
+    description:
+      "Permite atribuir um papel e retirar ou restaurar features herdadas, com justificativa. Respeita os limites de delegação, as contas protegidas e as restrições do usuário.",
+    module: "Papéis e permissões",
+    kind: "permission",
+  },
   "read:roles": {
     name: "Consultar papéis e permissões",
     description:

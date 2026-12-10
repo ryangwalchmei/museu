@@ -1,3 +1,4 @@
+import { lockAccessChanges } from "models/authorization/access-control";
 import auditEvent, { type AuditContext } from "models/audit-event";
 import { cpfValidator } from "cpf-cnpj-validator";
 import database from "infra/database";
@@ -20,7 +21,7 @@ async function listAll() {
     const results = await database.query({
       text: `
         SELECT
-          id, username, email, phone, features,
+          id, username, email, phone, effective_user_features(users) AS features,
           banned_at, deactivated_at, created_at, updated_at
         FROM
           users
@@ -43,7 +44,7 @@ async function findOneById(id: string) {
     const results = await database.query({
       text: `
         SELECT
-          *
+          users.*, effective_user_features(users) AS features
         FROM
           users
         WHERE
@@ -74,7 +75,7 @@ async function findOneByUsername(username: CreateUserInput["username"]) {
     const results = await database.query({
       text: `
         SELECT
-          *
+          users.*, effective_user_features(users) AS features
         FROM
           users
         WHERE
@@ -105,7 +106,7 @@ async function findOneByEmail(email: CreateUserInput["email"]) {
     const results = await database.query({
       text: `
         SELECT
-          *
+          users.*, effective_user_features(users) AS features
         FROM
           users
         WHERE
@@ -343,6 +344,14 @@ async function update(
     });
   }
 
+  if (features && currentUser.role_id) {
+    throw new ValidationError({
+      message: "As permissões deste usuário são controladas pelo papel.",
+      action:
+        "Altere o papel ou as exclusões individuais pela operação de papéis.",
+    });
+  }
+
   if ("username" in userInputValues) {
     await validateUniqueUsername(userInputValues.username);
   }
@@ -497,10 +506,11 @@ async function ban(username: string, context: AuditContext) {
 
     try {
       await client.query("BEGIN");
+      await lockAccessChanges(client);
       const results = await client.query<User>({
         text: `
           SELECT
-            *
+            users.*, effective_user_features(users) AS features
           FROM
             users
           WHERE
@@ -518,9 +528,18 @@ async function ban(username: string, context: AuditContext) {
         });
       }
 
+      const developerRole = currentUser.role_id
+        ? (
+            await client.query(
+              "SELECT id FROM roles WHERE id = $1 AND 'dev' = ANY(features);",
+              [currentUser.role_id],
+            )
+          ).rows[0]
+        : null;
       if (
         currentUser.id === context.actor_user_id ||
-        currentUser.features.includes("dev")
+        currentUser.features.includes("dev") ||
+        developerRole
       ) {
         throw new ForbiddenError({
           message: "Não é permitido banir este usuário.",
@@ -552,7 +571,13 @@ async function ban(username: string, context: AuditContext) {
           ;`,
         values: [currentUser.id, context.actor_user_id, context.reason!.trim()],
       });
-      const bannedUser = updated.rows[0];
+      const bannedUser = {
+        ...updated.rows[0],
+        features: [
+          ...currentUser.features.filter((feature) => feature !== "banned"),
+          "banned",
+        ],
+      };
 
       await client.query({
         text: `
@@ -604,10 +629,11 @@ async function unban(username: string, context: AuditContext) {
 
     try {
       await client.query("BEGIN");
+      await lockAccessChanges(client);
       const results = await client.query<User>({
         text: `
           SELECT
-            *
+            users.*, effective_user_features(users) AS features
           FROM
             users
           WHERE
@@ -649,7 +675,12 @@ async function unban(username: string, context: AuditContext) {
           ;`,
         values: [currentUser.id],
       });
-      const unbannedUser = updated.rows[0];
+      const unbannedUser = {
+        ...updated.rows[0],
+        features: currentUser.features.filter(
+          (feature) => feature !== "banned",
+        ),
+      };
 
       await client.query({
         text: `

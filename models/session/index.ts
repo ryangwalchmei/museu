@@ -23,6 +23,8 @@ async function findOneValidByToken(sessionToken: Session["token"] | undefined) {
           sessions.token = $1
           AND sessions.expires_at > NOW()
           AND users.banned_at IS NULL
+          AND users.deactivated_at IS NULL
+          AND NOT ('read:activation_token' = ANY(users.features))
           AND NOT ('banned' = ANY(users.features))
         LIMIT
           1

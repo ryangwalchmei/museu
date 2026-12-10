@@ -126,6 +126,13 @@ function filterInput(
     }
   }
 
+  if (feature === "assign:roles" && can(user, feature)) {
+    filteredInputValues = {
+      role_id: input?.role_id,
+      excluded_features: input?.excluded_features,
+    };
+  }
+
   if (
     ["create:roles", "update:roles"].includes(feature) &&
     can(user, feature)
@@ -564,6 +571,18 @@ function filterOutput(
   validateUser(user);
   validateFeature(feature);
   validateResource(resource);
+
+  if (feature === "assign:roles") {
+    if (!can(user, feature)) return;
+    return {
+      id: resource.id,
+      username: resource.username,
+      role_id: resource.role_id,
+      excluded_features: resource.excluded_features,
+      features: resource.features,
+      updated_at: resource.updated_at,
+    };
+  }
 
   if (["read:roles", "create:roles", "update:roles"].includes(feature)) {
     if (!can(user, feature)) return;

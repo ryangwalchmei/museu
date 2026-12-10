@@ -1,3 +1,8 @@
+import {
+  lockAccessChanges,
+  countAccessManagers,
+  ensureAccessManagerRemains,
+} from "models/authorization/access-control";
 import type { Client } from "pg";
 import database from "infra/database";
 import {
@@ -35,21 +40,50 @@ export interface CreateRoleInput {
 export type UpdateRoleInput = Partial<CreateRoleInput>;
 
 async function listAll() {
-  const results = await database.query<Role>({
-    text: "SELECT * FROM roles ORDER BY is_system DESC, name ASC, id ASC;",
-    values: [],
-  });
-  return results.rows;
+  const rolesFound = await runSelectAllQuery();
+  return rolesFound;
+
+  async function runSelectAllQuery() {
+    const results = await database.query<Role>({
+      text: `
+        SELECT
+          *
+        FROM
+          roles
+        ORDER BY
+          is_system DESC, name ASC, id ASC
+        ;`,
+      values: [],
+    });
+    return results.rows;
+  }
 }
 
 async function findOneById(id: string) {
   validateId(id);
-  const results = await database.query<Role>({
-    text: "SELECT * FROM roles WHERE id = $1;",
-    values: [id],
-  });
-  if (!results.rows[0]) throw roleNotFound();
-  return results.rows[0];
+
+  const roleFound = await runSelectQuery(id);
+  return roleFound;
+
+  async function runSelectQuery(id: string) {
+    const results = await database.query<Role>({
+      text: `
+        SELECT
+          *
+        FROM
+          roles
+        WHERE
+          id = $1
+        ;`,
+      values: [id],
+    });
+
+    if (results.rowCount === 0) {
+      throw roleNotFound();
+    }
+
+    return results.rows[0];
+  }
 }
 
 async function create(input: CreateRoleInput, context: AuditContext) {
@@ -63,12 +97,19 @@ async function create(input: CreateRoleInput, context: AuditContext) {
     const client = await database.getNewClient();
     try {
       await client.query("BEGIN");
+      await lockAccessChanges(client);
       const actor = await findActor(client, context, "create:roles");
       const features = validateFeatures(input.features);
       validateDelegation(actor, features);
       const result = await client.query<Role>({
-        text: `INSERT INTO roles (name, description, features)
-          VALUES ($1, $2, $3) RETURNING *;`,
+        text: `
+          INSERT INTO
+            roles (name, description, features)
+          VALUES
+            ($1, $2, $3)
+          RETURNING
+            *
+          ;`,
         values: [
           input.name.trim(),
           input.description?.trim() || null,
@@ -113,9 +154,33 @@ async function update(
     const client = await database.getNewClient();
     try {
       await client.query("BEGIN");
+      await lockAccessChanges(client);
       const actor = await findActor(client, context, "update:roles");
+      const managerCount = await countAccessManagers(client);
+      const assignedUsers = await client.query<User>({
+        text: `
+          SELECT
+            users.*, effective_user_features(users) AS features
+          FROM
+            users
+          WHERE
+            role_id = $1
+          ORDER BY
+            id
+          FOR UPDATE
+          ;`,
+        values: [id],
+      });
       const result = await client.query<Role>({
-        text: "SELECT * FROM roles WHERE id = $1 FOR UPDATE;",
+        text: `
+          SELECT
+            *
+          FROM
+            roles
+          WHERE
+            id = $1
+          FOR UPDATE
+          ;`,
         values: [id],
       });
       const current = result.rows[0];
@@ -135,14 +200,21 @@ async function update(
       validateDelegation(actor, features);
       if (
         current.code === "developer" &&
-        !["dev", "read:roles", "create:roles", "update:roles"].every(
-          (feature) => features.includes(feature),
-        )
+        ![
+          "dev",
+          "read:roles",
+          "create:roles",
+          "update:roles",
+          "assign:roles",
+          "create:session",
+          "read:session",
+        ].every((feature) => features.includes(feature))
       ) {
         throw new ValidationError({
           message:
             "O papel Desenvolvedor deve preservar suas permissões de gerenciamento.",
-          action: "Mantenha dev, read:roles, create:roles e update:roles.",
+          action:
+            "Mantenha dev, read:roles, create:roles, update:roles, assign:roles, create:session e read:session.",
         });
       }
       if (
@@ -160,8 +232,19 @@ async function update(
         });
       }
       const updated = await client.query<Role>({
-        text: `UPDATE roles SET name = $2, description = $3, features = $4,
-          updated_at = clock_timestamp() WHERE id = $1 RETURNING *;`,
+        text: `
+          UPDATE
+            roles
+          SET
+            name = $2,
+            description = $3,
+            features = $4,
+            updated_at = clock_timestamp()
+          WHERE
+            id = $1
+          RETURNING
+            *
+          ;`,
         values: [
           id,
           input.name?.trim() ?? current.name,
@@ -182,6 +265,45 @@ async function update(
         },
         context,
       );
+      for (const before of assignedUsers.rows) {
+        const userResults = await client.query<User>({
+          text: `
+            SELECT
+              users.*, effective_user_features(users) AS features
+            FROM
+              users
+            WHERE
+              id = $1
+            ;`,
+          values: [before.id],
+        });
+        const after = userResults.rows[0];
+        if (JSON.stringify(before.features) === JSON.stringify(after.features))
+          continue;
+        await client.query({
+          text: `
+            UPDATE
+              users
+            SET
+              updated_at = clock_timestamp()
+            WHERE
+              id = $1
+            ;`,
+          values: [before.id],
+        });
+        await auditEvent.record(
+          client,
+          {
+            entity_type: "users",
+            entity_id: before.id,
+            action: "update",
+            before_data: before,
+            after_data: after,
+          },
+          context,
+        );
+      }
+      await ensureAccessManagerRemains(client, managerCount);
       await client.query("COMMIT");
       return updated.rows[0];
     } catch (error) {
@@ -193,7 +315,7 @@ async function update(
   }
 }
 
-async function findActor(
+export async function findActor(
   client: Client,
   context: AuditContext,
   feature: string,
@@ -205,11 +327,24 @@ async function findActor(
     });
   }
   const result = await client.query<User>({
-    text: "SELECT * FROM users WHERE id = $1 FOR SHARE;",
+    text: `
+      SELECT
+        users.*, effective_user_features(users) AS features
+      FROM
+        users
+      WHERE
+        id = $1
+      FOR SHARE
+      ;`,
     values: [context.actor_user_id],
   });
   const actor = result.rows[0];
-  if (!actor || !authorization.can(actor, feature)) {
+  if (
+    !actor ||
+    actor.deactivated_at ||
+    actor.features.includes("read:activation_token") ||
+    !authorization.can(actor, feature)
+  ) {
     throw new ForbiddenError({
       message: "Você não possui permissão para executar essa ação",
       action: `Verifique se seu usuário possui a feature "${feature}".`,
@@ -218,7 +353,7 @@ async function findActor(
   return actor;
 }
 
-function validateDelegation(actor: User, features: string[]) {
+export function validateDelegation(actor: User, features: string[]) {
   for (const feature of features) {
     const definition = featureCatalog[feature as FeatureCode];
     if (!definition || definition.kind === "system") {
@@ -287,7 +422,7 @@ function validateInput(input: UpdateRoleInput, creating: boolean) {
   }
 }
 
-function validateId(id: string) {
+export function validateId(id: string) {
   if (
     typeof id !== "string" ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)

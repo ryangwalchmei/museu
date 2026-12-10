@@ -1,3 +1,8 @@
+import {
+  lockAccessChanges,
+  countAccessManagers,
+  ensureAccessManagerRemains,
+} from "models/authorization/access-control";
 import type { Client, QueryConfig, QueryResultRow } from "pg";
 import database from "infra/database";
 import { NotFoundError, ValidationError } from "infra/errors";
@@ -216,7 +221,15 @@ const snapshotFields = {
     "created_at",
     "updated_at",
   ],
-  users: ["id", "username", "features", "banned_at", "banned_by"],
+  users: [
+    "id",
+    "username",
+    "features",
+    "role_id",
+    "excluded_features",
+    "banned_at",
+    "banned_by",
+  ],
   collections: [
     "id",
     "created_at",
@@ -489,6 +502,9 @@ async function runMutation<T extends QueryResultRow>(
   const client = await database.getNewClient();
   try {
     await client.query("BEGIN");
+    if (entity === "users") await lockAccessChanges(client);
+    const managerCount =
+      entity === "users" ? await countAccessManagers(client) : 0;
     const before = id
       ? (
           await client.query(
@@ -498,7 +514,32 @@ async function runMutation<T extends QueryResultRow>(
         ).rows[0]
       : null;
     const result = await client.query<T>(query);
-    const after = result.rows[0];
+    let after = result.rows[0];
+    if (entity === "users" && before?.role_id) {
+      if (JSON.stringify(before.features) !== JSON.stringify(after?.features)) {
+        throw new ValidationError({
+          message: "As permissões deste usuário são controladas pelo papel.",
+          action:
+            "Altere o papel ou as exclusões individuais pela operação de papéis.",
+        });
+      }
+      const userResults = await client.query<T>({
+        text: `
+          SELECT
+            users.*, effective_user_features(users) AS features
+          FROM
+            users
+          WHERE
+            id = $1
+          ;`,
+        values: [id],
+      });
+      after = userResults.rows[0];
+      before.features = after.features;
+      result.rows[0] = after;
+    }
+    if (entity === "users")
+      await ensureAccessManagerRemains(client, managerCount);
     const permissionsChanged =
       entity !== "users" ||
       JSON.stringify([...(before?.features ?? [])].sort()) !==
