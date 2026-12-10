@@ -7,6 +7,27 @@ export interface FeatureDefinition {
 }
 
 export const featureCatalog = {
+  "read:roles": {
+    name: "Consultar papéis e permissões",
+    description:
+      "Permite consultar os papéis e o catálogo de features. Não permite criar, editar ou atribuir papéis a usuários.",
+    module: "Papéis e permissões",
+    kind: "permission",
+  },
+  "create:roles": {
+    name: "Cadastrar papéis",
+    description:
+      "Permite criar papéis personalizados com features que o responsável pode delegar. Não permite criar papéis protegidos nem atribuí-los a usuários.",
+    module: "Papéis e permissões",
+    kind: "permission",
+  },
+  "update:roles": {
+    name: "Editar papéis",
+    description:
+      "Permite editar papéis dentro dos limites de delegação do responsável. Papéis do sistema e permissões técnicas exigem também dev. Não permite atribuir papéis a usuários.",
+    module: "Papéis e permissões",
+    kind: "permission",
+  },
   dev: {
     name: "Desenvolvedor",
     description:

@@ -126,6 +126,17 @@ function filterInput(
     }
   }
 
+  if (
+    ["create:roles", "update:roles"].includes(feature) &&
+    can(user, feature)
+  ) {
+    filteredInputValues = {
+      name: input?.name,
+      description: input?.description,
+      features: input?.features,
+    };
+  }
+
   if (feature === "create:collections" && can(user, feature, target)) {
     const collectionsInput: CreateCollectionInput = input;
 
@@ -553,6 +564,23 @@ function filterOutput(
   validateUser(user);
   validateFeature(feature);
   validateResource(resource);
+
+  if (["read:roles", "create:roles", "update:roles"].includes(feature)) {
+    if (!can(user, feature)) return;
+    const filterRole = (entry: any) => ({
+      id: entry.id,
+      code: entry.code,
+      name: entry.name,
+      description: entry.description,
+      features: entry.features,
+      is_system: entry.is_system,
+      created_at: entry.created_at,
+      updated_at: entry.updated_at,
+    });
+    return Array.isArray(resource)
+      ? resource.map(filterRole)
+      : filterRole(resource);
+  }
 
   if (feature === "read:user:others") {
     if (!can(user, "read:user") || !can(user, feature)) return;
