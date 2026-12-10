@@ -8,6 +8,8 @@ export interface User {
   phone: string | null;
   avatar_url: string | null;
   features: string[];
+  role_id?: string | null;
+  excluded_features?: string[];
   cpf: string | null;
   address: string | null;
   notes: string | null;

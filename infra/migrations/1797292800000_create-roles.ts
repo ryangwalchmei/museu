@@ -1,0 +1,203 @@
+import type { ColumnDefinitions, MigrationBuilder } from "node-pg-migrate";
+
+export const shorthands: ColumnDefinitions | undefined = undefined;
+
+export async function up(pgm: MigrationBuilder): Promise<void> {
+  pgm.createTable("roles", {
+    id: {
+      type: "uuid",
+      primaryKey: true,
+      default: pgm.func("gen_random_uuid()"),
+    },
+    code: { type: "text", unique: true },
+    name: { type: "varchar(100)", notNull: true },
+    description: { type: "text" },
+    features: {
+      type: "text[]",
+      notNull: true,
+      default: pgm.func("ARRAY[]::text[]"),
+    },
+    is_system: { type: "boolean", notNull: true, default: false },
+    created_at: {
+      type: "timestamptz",
+      notNull: true,
+      default: pgm.func("now()"),
+    },
+    updated_at: {
+      type: "timestamptz",
+      notNull: true,
+      default: pgm.func("now()"),
+    },
+  });
+  pgm.addConstraint("roles", "roles_name_check", {
+    check: "length(trim(name)) > 0",
+  });
+  pgm.addConstraint("roles", "roles_system_code_check", {
+    check:
+      "(is_system AND code IN ('standard', 'administrator', 'developer') AND code IS NOT NULL) OR (NOT is_system AND code IS NULL)",
+  });
+  pgm.sql("CREATE UNIQUE INDEX roles_name_unique ON roles (lower(name));");
+  const standardFeatures = [
+    "create:session",
+    "read:session",
+    "read:collections",
+    "read:categories:public",
+    "read:materials:public",
+  ];
+  // Explicit seed snapshot: adding a feature to the application does not grant it to a role.
+  const administratorFeatures = [
+    "read:roles",
+    "create:roles",
+    "update:roles",
+    "ban:user",
+    "unban:user",
+    "create:user",
+    "read:user",
+    "read:user:others",
+    "update:user",
+    "update:user:others",
+    "create:session",
+    "read:session",
+    "create:collections",
+    "read:collections",
+    "update:collections",
+    "remove:collections",
+    "create:categories",
+    "read:categories",
+    "read:categories:public",
+    "update:categories",
+    "remove:categories",
+    "create:locations",
+    "read:locations",
+    "update:locations",
+    "delete:locations",
+    "create:agents",
+    "read:agents",
+    "read:agents:public",
+    "update:agents",
+    "delete:agents",
+    "create:materials",
+    "read:materials",
+    "read:materials:public",
+    "update:materials",
+    "delete:materials",
+    "create:media",
+    "read:media",
+    "read:media:public",
+    "update:media",
+    "delete:media",
+    "create:documents",
+    "read:documents",
+    "read:documents:public",
+    "update:documents",
+    "delete:documents",
+    "create:collection_items",
+    "read:collection_items",
+    "read:collection_items:public",
+    "update:collection_items",
+    "delete:collection_items",
+    "read:audit_events",
+    "create:entry_items",
+    "read:entry_items",
+    "update:entry_items",
+    "resolve:entry_items",
+    "void:entry_items",
+    "supersede:entry_items",
+    "close:entry_records",
+    "approve:acquisitions",
+    "create:item_movements",
+    "read:item_movements",
+    "void:item_movements",
+    "supersede:item_movements",
+    "create:acquisition_items",
+    "read:acquisition_items",
+    "update:acquisition_items",
+    "void:acquisition_items",
+    "create:loan_items",
+    "read:loan_items",
+    "update:loan_items",
+    "void:loan_items",
+    "cancel:loan_items",
+    "dispatch:loan_items",
+    "receive:loan_items",
+    "return:loan_items",
+    "approve:loans",
+    "activate:loans",
+    "close:loans",
+    "create:loans",
+    "read:loans",
+    "update:loans",
+    "cancel:loans",
+    "create:exhibitions",
+    "read:exhibitions",
+    "read:exhibitions:public",
+    "update:exhibitions",
+    "schedule:exhibitions",
+    "cancel:exhibitions",
+    "delete:exhibitions",
+    "create:acquisitions",
+    "read:acquisitions",
+    "update:acquisitions",
+    "cancel:acquisitions",
+    "create:entry_records",
+    "read:entry_records",
+    "update:entry_records",
+    "receive:entry_records",
+    "cancel:entry_records",
+    "create:item_documents",
+    "read:item_documents",
+    "read:item_documents:public",
+    "update:item_documents",
+    "delete:item_documents",
+    "create:item_media",
+    "read:item_media",
+    "read:item_media:public",
+    "update:item_media",
+    "delete:item_media",
+    "create:item_agent_roles",
+    "read:item_agent_roles",
+    "update:item_agent_roles",
+    "delete:item_agent_roles",
+    "create:item_identifiers",
+    "read:item_identifiers",
+    "update:item_identifiers",
+    "delete:item_identifiers",
+  ];
+  const developerFeatures = [
+    ...administratorFeatures,
+    "dev",
+    "read:status:all",
+    "read:migrations",
+    "create:migrations",
+  ];
+  const initialRoles = [
+    {
+      code: "standard",
+      name: "Usuário padrão",
+      description: "Consulta os conteúdos disponibilizados às contas ativas.",
+      features: standardFeatures,
+    },
+    {
+      code: "administrator",
+      name: "Administrador",
+      description: "Administra os módulos do museu, sem permissões técnicas.",
+      features: administratorFeatures,
+    },
+    {
+      code: "developer",
+      name: "Desenvolvedor",
+      description:
+        "Administra o museu e executa operações técnicas de manutenção.",
+      features: developerFeatures,
+    },
+  ];
+  for (const role of initialRoles) {
+    pgm.sql(`INSERT INTO roles (code, name, description, features, is_system)
+      VALUES ('${role.code}', '${role.name}', '${role.description}',
+        ARRAY['${role.features.join("', '")}']::text[], true);`);
+  }
+}
+
+export async function down(pgm: MigrationBuilder): Promise<void> {
+  pgm.dropTable("roles");
+}

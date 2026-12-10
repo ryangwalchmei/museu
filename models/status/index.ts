@@ -134,7 +134,7 @@ async function findViewer(sessionToken?: string) {
       const results = await client.query({
         text: `
           SELECT
-            users.features
+            effective_user_features(users) AS features
           FROM
             sessions
           JOIN
@@ -143,6 +143,8 @@ async function findViewer(sessionToken?: string) {
             sessions.token = $1
             AND sessions.expires_at > NOW()
             AND users.banned_at IS NULL
+            AND NOT ('banned' = ANY(users.features))
+            AND NOT ('read:activation_token' = ANY(users.features))
             AND users.deactivated_at IS NULL
           LIMIT
             1

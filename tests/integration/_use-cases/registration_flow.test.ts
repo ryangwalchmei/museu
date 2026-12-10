@@ -185,15 +185,14 @@ describe("Use case: Registration Flow", () => {
         }),
       });
 
-      expect(response.status).toBe(403);
-
       const responseBody = await response.json();
 
+      expect(response.status).toBe(401);
       expect(responseBody).toEqual({
-        action: "Contate o suporte caso você acredite que isto seja um engano.",
-        message: "Você não possui permissão para fazer login.",
-        name: "ForbiddenError",
-        status_code: 403,
+        name: "UnauthorizedError",
+        message: "Dados de autenticação não conferem.",
+        action: "Verifique se os dados enviados estão corretos.",
+        status_code: 401,
       });
     });
   });

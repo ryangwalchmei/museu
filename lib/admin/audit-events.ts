@@ -180,6 +180,7 @@ export function formatAuditDate(value: string) {
 export function formatAuditValue(field: string, value: unknown): string {
   if (value === null) return "Não informado";
   if (value === undefined) return "Campo ausente";
+  if (value === "") return "Texto vazio";
   if (typeof value === "boolean") return value ? "Sim" : "Não";
   if (typeof value === "string" && field.endsWith("_at"))
     return formatAuditDate(value);

@@ -42,6 +42,13 @@ export function can(
   validateUser(user);
   validateFeature(feature);
 
+  if (
+    user.features.includes("banned") ||
+    ("banned_at" in user && user.banned_at)
+  ) {
+    return false;
+  }
+
   const [action, entity] = feature.split(":");
 
   if (!user.features.includes(feature)) {
@@ -117,6 +124,24 @@ function filterInput(
         avatar_url: userInput?.avatar_url,
       };
     }
+  }
+
+  if (feature === "assign:roles" && can(user, feature)) {
+    filteredInputValues = {
+      role_id: input?.role_id,
+      excluded_features: input?.excluded_features,
+    };
+  }
+
+  if (
+    ["create:roles", "update:roles"].includes(feature) &&
+    can(user, feature)
+  ) {
+    filteredInputValues = {
+      name: input?.name,
+      description: input?.description,
+      features: input?.features,
+    };
   }
 
   if (feature === "create:collections" && can(user, feature, target)) {
@@ -547,6 +572,35 @@ function filterOutput(
   validateFeature(feature);
   validateResource(resource);
 
+  if (feature === "assign:roles") {
+    if (!can(user, feature)) return;
+    return {
+      id: resource.id,
+      username: resource.username,
+      role_id: resource.role_id,
+      excluded_features: resource.excluded_features,
+      features: resource.features,
+      updated_at: resource.updated_at,
+    };
+  }
+
+  if (["read:roles", "create:roles", "update:roles"].includes(feature)) {
+    if (!can(user, feature)) return;
+    const filterRole = (entry: any) => ({
+      id: entry.id,
+      code: entry.code,
+      name: entry.name,
+      description: entry.description,
+      features: entry.features,
+      is_system: entry.is_system,
+      created_at: entry.created_at,
+      updated_at: entry.updated_at,
+    });
+    return Array.isArray(resource)
+      ? resource.map(filterRole)
+      : filterRole(resource);
+  }
+
   if (feature === "read:user:others") {
     if (!can(user, "read:user") || !can(user, feature)) return;
     return resource.map((entry: User) => ({
@@ -591,6 +645,20 @@ function filterOutput(
         notes: resource.notes,
         password_changed_at: resource.password_changed_at,
         phone: resource.phone,
+      };
+    }
+  }
+
+  if (feature === "ban:user" || feature === "unban:user") {
+    if (can(user, feature)) {
+      return {
+        id: resource.id,
+        username: resource.username,
+        features: resource.features,
+        banned_at: resource.banned_at,
+        banned_by: resource.banned_by,
+        banned_reason: resource.banned_reason,
+        updated_at: resource.updated_at,
       };
     }
   }

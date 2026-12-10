@@ -54,6 +54,7 @@ export function canViewEntryRecords(features: string[]) {
 
 export function canAccessAdmin(features: string[]) {
   return (
+    features.includes("read:roles") ||
     features.includes("read:loans") ||
     features.includes("read:exhibitions") ||
     features.includes("read:acquisitions") ||
@@ -72,6 +73,10 @@ export function canAccessAdmin(features: string[]) {
 }
 
 export type AdminFeature =
+  | "read:roles"
+  | "create:roles"
+  | "update:roles"
+  | "assign:roles"
   | "read:loan_items"
   | "create:loan_items"
   | "update:loan_items"
@@ -168,13 +173,20 @@ export type AdminFeature =
   | "update:collections"
   | "remove:collections"
   | "read:user:others"
-  | "update:user:others";
+  | "update:user:others"
+  | "ban:user"
+  | "unban:user";
 
 export function canAccessAdminFeature(
   features: string[],
   feature?: AdminFeature,
 ) {
+  if (features.includes("banned")) return false;
   if (!feature) return canAccessAdmin(features);
+  if (feature.endsWith(":roles"))
+    return features.includes("read:roles") && features.includes(feature);
+  if (feature === "ban:user" || feature === "unban:user")
+    return features.includes(feature);
   if (feature === "read:audit_events") return features.includes(feature);
   if (feature === "read:user:others") return canViewUsers(features);
   if (feature === "update:user:others") return canEditUserFeatures(features);

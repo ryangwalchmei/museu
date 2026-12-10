@@ -20,6 +20,7 @@ describe("Audit history access and presentation", () => {
   test("Distinguish absent values, null, false and zero", () => {
     expect(formatAuditValue("title", undefined)).toBe("Campo ausente");
     expect(formatAuditValue("title", null)).toBe("Não informado");
+    expect(formatAuditValue("title", "")).toBe("Texto vazio");
     expect(formatAuditValue("is_active", false)).toBe("Não");
     expect(formatAuditValue("production_start_year", 0)).toBe("0");
   });

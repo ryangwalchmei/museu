@@ -98,6 +98,13 @@ async function injectAnonymousOrUser(
     const sessionObject = await session.findOneValidByToken(sessionToken);
     const userObject = await user.findOneById(sessionObject.user_id);
 
+    if (userObject.banned_at || userObject.features.includes("banned")) {
+      throw new UnauthorizedError({
+        message: "Usuário não possui sessão ativa.",
+        action: "Verifique se este usuário está logado e tente novamente.",
+      });
+    }
+
     request.context = {
       ...request.context,
       user: userObject,

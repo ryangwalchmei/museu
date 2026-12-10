@@ -11,6 +11,15 @@ async function getUser(
     const storedUser = await findUserByEmail(providedEmail);
     await validatePassword(providedPassword, storedUser.password);
 
+    if (
+      storedUser.banned_at ||
+      storedUser.deactivated_at ||
+      storedUser.features.includes("banned") ||
+      storedUser.features.includes("read:activation_token")
+    ) {
+      throw new UnauthorizedError();
+    }
+
     return storedUser as User;
   } catch (error) {
     if (error instanceof UnauthorizedError) {

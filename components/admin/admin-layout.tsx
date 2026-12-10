@@ -25,6 +25,7 @@ import useDialogBackdrop from "hooks/use-dialog-backdrop";
 type Props = AdminPageProps & {
   title: string;
   section:
+    | "roles"
     | "audit_events"
     | "overview"
     | "collections"
@@ -292,7 +293,8 @@ export default function AdminLayout({
             <span className={styles.navText}>Materiais</span>
           </Link>
         )}
-        {(canViewUsers(viewer.features) ||
+        {(viewer.features.includes("read:roles") ||
+          canViewUsers(viewer.features) ||
           viewer.features.includes("read:audit_events")) && (
           <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
         )}
@@ -304,6 +306,16 @@ export default function AdminLayout({
           >
             <AdminIcon name="users" />
             <span className={styles.navText}>Usuários</span>
+          </Link>
+        )}
+        {viewer.features.includes("read:roles") && (
+          <Link
+            href="/admin/papeis"
+            onClick={closeMenu}
+            aria-current={section === "roles" ? "page" : undefined}
+          >
+            <AdminIcon name="users" />
+            <span className={styles.navText}>Papéis e permissões</span>
           </Link>
         )}
         {viewer.features.includes("read:audit_events") && (

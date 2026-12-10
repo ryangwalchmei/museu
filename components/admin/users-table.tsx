@@ -1,15 +1,28 @@
-import AuditHistoryLink from "./audit-history-link";
-import type { AdminUserRecord } from "lib/admin/types";
 import { formatCollectionDate } from "lib/admin/client";
-import { getUserStatus, userStatusLabels } from "lib/admin/users";
+import type { AdminUserRecord } from "lib/admin/types";
+import {
+  formatUserPhone,
+  getUserStatus,
+  unformatUserPhone,
+  userStatusLabels,
+} from "lib/admin/users";
 import styles from "styles/admin.module.css";
+import UserActionsMenu from "./user-actions-menu";
 
 export default function UsersTable({
   users,
   onEditFeatures,
   canReadAudit = false,
+  onBan,
+  canBan,
+  onUnban,
+  canUnban,
 }: {
   users: AdminUserRecord[];
+  onUnban?: (user: AdminUserRecord) => void;
+  canUnban?: (user: AdminUserRecord) => boolean;
+  onBan?: (user: AdminUserRecord) => void;
+  canBan?: (user: AdminUserRecord) => boolean;
   canReadAudit?: boolean;
   onEditFeatures?: (user: AdminUserRecord) => void;
 }) {
@@ -23,11 +36,36 @@ export default function UsersTable({
             <th scope="col">Contato</th>
             <th scope="col">Situação</th>
             <th scope="col">Cadastrado em</th>
+            <th scope="col">Ações</th>
           </tr>
         </thead>
         <tbody>
           {users.map((user) => {
             const status = getUserStatus(user);
+            const whatsappNumber = unformatUserPhone(user.phone);
+            const emailContact = (
+              <a
+                href={`mailto:${encodeURIComponent(user.email)}`}
+                className={styles.userContactLink}
+                aria-label={`Enviar e-mail para ${user.email}`}
+              >
+                {user.email}
+              </a>
+            );
+            const phoneContact = whatsappNumber ? (
+              <a
+                href={`https://wa.me/${whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.userContactLink}
+                aria-label={`Conversar com ${user.username} no WhatsApp (abre em nova aba)`}
+                title="Abrir no WhatsApp"
+              >
+                {formatUserPhone(user.phone)}
+              </a>
+            ) : (
+              formatUserPhone(user.phone)
+            );
             const name = (
               <span className={styles.userNameRow}>
                 <span>{user.username}</span>
@@ -64,39 +102,19 @@ export default function UsersTable({
                       {user.username.slice(0, 2).toUpperCase()}
                     </span>
                     <div>
-                      {onEditFeatures ? (
-                        <button
-                          type="button"
-                          className={styles.userNameButton}
-                          aria-label={`Editar features de ${user.username}${user.features.includes("dev") ? " (DEV)" : ""}`}
-                          aria-haspopup="dialog"
-                          onClick={() => onEditFeatures(user)}
-                        >
-                          {name}
-                          <span className={styles.userEditHint}>
-                            Editar features
-                          </span>
-                        </button>
-                      ) : (
-                        <strong>{name}</strong>
-                      )}
-                      <AuditHistoryLink
-                        entity="users"
-                        id={user.id}
-                        allowed={canReadAudit}
-                      />
+                      <strong>{name}</strong>
                       <span className={styles.mobileUserContact}>
-                        {user.email}
+                        {emailContact}
                         <br />
-                        {user.phone || "Telefone não informado"}
+                        {phoneContact}
                       </span>
                     </div>
                   </div>
                 </td>
                 <td>
                   <div className={styles.userContact}>
-                    <span>{user.email}</span>
-                    <small>{user.phone || "Telefone não informado"}</small>
+                    <span>{emailContact}</span>
+                    <small>{phoneContact}</small>
                   </div>
                 </td>
                 <td>
@@ -106,11 +124,37 @@ export default function UsersTable({
                     <span />
                     {userStatusLabels[status]}
                   </span>
+                  {status === "blocked" && user.banned_at && (
+                    <small className={styles.userBanDate}>
+                      Desde {formatCollectionDate(user.banned_at)}
+                    </small>
+                  )}
                 </td>
                 <td>
                   <time dateTime={user.created_at}>
                     {formatCollectionDate(user.created_at)}
                   </time>
+                </td>
+                <td>
+                  <UserActionsMenu
+                    user={user}
+                    canReadAudit={canReadAudit}
+                    onEditFeatures={
+                      onEditFeatures &&
+                      status !== "pending" &&
+                      status !== "inactive"
+                        ? () => onEditFeatures(user)
+                        : undefined
+                    }
+                    onBan={
+                      onBan && canBan?.(user) ? () => onBan(user) : undefined
+                    }
+                    onUnban={
+                      onUnban && canUnban?.(user)
+                        ? () => onUnban(user)
+                        : undefined
+                    }
+                  />
                 </td>
               </tr>
             );

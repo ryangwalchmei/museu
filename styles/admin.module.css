@@ -1575,16 +1575,16 @@
   outline-offset: 3px;
 }
 .table.usersTable th:first-child {
-  width: 27%;
+  width: 25%;
 }
 .table.usersTable th:nth-child(2) {
-  width: 33%;
+  width: 29%;
 }
 .table.usersTable th:nth-child(3) {
-  width: 21%;
+  width: 20%;
 }
 .table.usersTable th:nth-child(4) {
-  width: 19%;
+  width: 18%;
 }
 .userIdentity {
   display: flex;
@@ -3778,4 +3778,408 @@ button.itemMediaThumbnail {
 .pausedDialog p {
   margin: 0;
   width: 100%;
+}
+
+.userBanAction,
+.userUnbanAction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--danger);
+  font-size: 12px;
+  text-align: left;
+}
+.userBanAction svg,
+.userUnbanAction svg {
+  width: 16px;
+  height: 16px;
+}
+.userBanAction:hover,
+.userUnbanAction:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.userBanAction:focus-visible,
+.userUnbanAction:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.userUnbanAction {
+  color: var(--text);
+}
+
+.userBanDate {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.userBanReason {
+  margin-top: 20px;
+}
+
+.table.usersTable th:nth-child(5) {
+  width: 8%;
+}
+.usersTable td:last-child,
+.usersTable th:last-child {
+  text-align: center;
+}
+.userActionsMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 200px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 24px #0002;
+}
+.userActionsMenu button,
+.userActionsMenu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.userActionsMenu svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.userActionsMenu button:hover,
+.userActionsMenu a:hover,
+.userActionsMenu button:focus-visible,
+.userActionsMenu a:focus-visible {
+  background: var(--green-tint);
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.userActionsMenu .userDangerAction {
+  color: var(--danger);
+}
+@media (max-width: 650px) {
+  .table.usersTable th:first-child {
+    width: 50%;
+  }
+  .table.usersTable th:nth-child(3) {
+    width: 32%;
+  }
+  .table.usersTable th:nth-child(5) {
+    width: 18%;
+  }
+}
+
+@media (max-width: 650px) {
+  .table.usersTable th:last-child,
+  .table.usersTable td:last-child {
+    display: table-cell;
+  }
+  .table.usersTable th:nth-child(4),
+  .table.usersTable td:nth-child(4) {
+    display: none;
+  }
+}
+
+.userContactLink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+.userContactLink:hover {
+  text-decoration-color: currentColor;
+}
+.userContactLink:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 2px;
+  text-decoration-color: currentColor;
+}
+
+.auditCodeDiff {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.auditCodeHeader {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.auditCodeScroll {
+  overflow-x: auto;
+  padding: 4px 0;
+}
+.auditCodeScroll:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.auditCodeLine {
+  display: grid;
+  grid-template-columns: 4ch 4ch 2ch minmax(0, 1fr);
+  width: max-content;
+  min-width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  line-height: 22px;
+}
+.auditCodeLine code {
+  padding: 0 12px 0 4px;
+  white-space: pre;
+  font: inherit;
+}
+.auditLineNumber {
+  text-align: right;
+  padding-right: 8px;
+  color: var(--muted);
+  user-select: none;
+  border-right: 1px solid var(--border);
+}
+.auditCodeLine > span:nth-child(3) {
+  text-align: center;
+  user-select: none;
+}
+.auditDiffRemoved {
+  background: #ffebe9;
+  color: #82071e;
+}
+.auditDiffAdded {
+  background: #dafbe1;
+  color: #116329;
+}
+.shell[data-theme="dark"] .auditDiffRemoved {
+  background: #44262b;
+  color: #ffdcd7;
+}
+.shell[data-theme="dark"] .auditDiffAdded {
+  background: #233e2e;
+  color: #aff5b4;
+}
+.auditExpandLines {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-block: 1px solid var(--border);
+  background: var(--green-tint);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.auditExpandLines:hover {
+  text-decoration: underline;
+}
+.auditExpandLines:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.auditCodeNotice {
+  padding: 12px;
+  font-size: 12px;
+}
+
+/* Role management reuses the administrative form and dialog layout. */
+.rolesPanel {
+  margin-top: 24px;
+}
+.roleDialog {
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
+}
+.roleActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.roleDescription {
+  max-width: 50ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+.permissionList,
+.userRoleForm {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.permissionGroup {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 16px 16px;
+  margin: 0;
+}
+.permissionGroup legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.permissionOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+.permissionOption:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.permissionOption input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--green);
+}
+.permissionOption > span {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  line-height: 1.5;
+}
+.permissionOption code,
+.dormantExclusions code,
+.accessSummary code {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.permissionOption small {
+  color: var(--muted);
+}
+.accessSummary {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.accessSummary h3,
+.accessSummary p {
+  margin: 0;
+}
+.dormantExclusions {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.dormantExclusions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .roleActions > * {
+    flex: 1;
+    text-align: center;
+  }
+  .permissionGroup {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+.roleIntro,
+.roleFormBody {
+  display: grid;
+  gap: 20px;
+}
+.roleIntro > h2,
+.roleIntro > p,
+.roleFormBody > p,
+.permissionList > p,
+.userRoleForm p {
+  margin: 0;
+}
+.roleFormBody > .field,
+.permissionList > .field,
+.userRoleForm > .field {
+  margin-bottom: 0;
+}
+.roleFormBody section > h3,
+.userRoleForm section > h3 {
+  margin: 0 0 12px;
+}
+.roleFormBody section > .featuresHelp,
+.userRoleForm section > .featuresHelp {
+  margin: 0 0 16px;
+}
+.roleDialog .featuresDialogBody > p {
+  margin-bottom: 20px;
+}
+.roleDialog .field input {
+  font-family: inherit;
+  font-size: 14px;
+}
+.permissionOption {
+  cursor: default;
+}
+.permissionOption:has(input:not(:disabled)) {
+  cursor: pointer;
+}
+.table.rolesTable th:first-child {
+  width: 40%;
+}
+.table.rolesTable th:nth-child(2) {
+  width: 18%;
+}
+.table.rolesTable th:last-child {
+  width: 28%;
+}
+.rolesTable td:first-child {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .table.rolesTable th:first-child {
+    width: 62%;
+  }
+  .table.rolesTable th:last-child,
+  .table.rolesTable td:last-child {
+    display: table-cell;
+    width: 38%;
+  }
+  .table.rolesTable th:nth-child(3),
+  .table.rolesTable td:nth-child(3) {
+    display: none;
+  }
+  .rolesTable .roleActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

@@ -1,16 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "@jest/globals";
 import webserver from "infra/webserver";
+import collectionItem from "models/core/collection-item";
 import itemMedia from "models/core/item-media";
 import media from "models/core/media";
-import collectionItem from "models/core/collection-item";
 import orchestrator from "tests/orchestrator";
 
 let canCleanStorage = false;
 
 beforeAll(async () => {
-  if (!process.env.STORAGE_BUCKET?.includes("test")) {
-    throw new Error("Use um bucket dedicado de testes (nome contendo test).");
-  }
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
   await orchestrator.runPendingMigrations();

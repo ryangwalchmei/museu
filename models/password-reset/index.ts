@@ -64,7 +64,7 @@ async function requestReset(input: RequestResetInput) {
       const result = await client.query<User>({
         text: `
           SELECT
-            *
+            users.*, effective_user_features(users) AS features
           FROM
             users
           WHERE
@@ -144,8 +144,9 @@ async function validate(token: unknown) {
           AND tokens.expires_at > now()
           AND tokens.created_at >= users.password_changed_at
           AND users.banned_at IS NULL
+          AND NOT ('banned' = ANY(users.features))
           AND users.deactivated_at IS NULL
-          AND 'create:session' = ANY(users.features)
+          AND 'create:session' = ANY(effective_user_features(users))
         ;`,
       values: [tokenHash],
     });
@@ -205,7 +206,7 @@ async function reset(input: ResetPasswordInput) {
       const users = await client.query<User>({
         text: `
           SELECT
-            *
+            users.*, effective_user_features(users) AS features
           FROM
             users
           WHERE
@@ -302,6 +303,7 @@ function hashToken(token: unknown) {
 function eligible(user: User) {
   return (
     !user.banned_at &&
+    !user.features.includes("banned") &&
     !user.deactivated_at &&
     user.features.includes("create:session")
   );

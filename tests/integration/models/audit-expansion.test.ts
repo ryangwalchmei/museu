@@ -18,7 +18,7 @@ beforeAll(async () => {
 });
 
 test("Roll back changes in every new module when audit insertion fails", async () => {
-  const { user } = await orchestrator.createAuthenticatedUser();
+  const { user } = await orchestrator.createAuthenticatedUser({ features: [] });
   const context = {
     actor_type: "user" as const,
     actor_user_id: user.id,
@@ -140,10 +140,18 @@ test("Record system permission changes and ignore unchanged permission sets", as
     id: target.id,
     username: target.username,
     features: ["read:audit_events"],
+    role_id: null,
+    excluded_features: [],
+    banned_at: null,
+    banned_by: null,
   });
   expect(events[0].after_data).toEqual({
     id: target.id,
     username: target.username,
     features: ["read:audit_events", "read:materials"],
+    role_id: null,
+    excluded_features: [],
+    banned_at: null,
+    banned_by: null,
   });
 });
