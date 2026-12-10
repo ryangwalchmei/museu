@@ -3900,3 +3900,19 @@ button.itemMediaThumbnail {
     display: none;
   }
 }
+
+.userContactLink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+.userContactLink:hover {
+  text-decoration-color: currentColor;
+}
+.userContactLink:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 2px;
+  text-decoration-color: currentColor;
+}

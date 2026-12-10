@@ -130,3 +130,16 @@ export function formatUserPhone(phone: string | null) {
   const ending = national.slice(-4);
   return `${hasCountryCode ? "+55 " : ""}(${area}) ${number}-${ending}`;
 }
+
+export function unformatUserPhone(phone: string | null) {
+  if (!phone?.trim()) return "Telefone não informado";
+  const phoneDigits = phone?.replace(/\D/g, "") || "";
+
+  const unformatedPhone =
+    !phone?.trim().startsWith("+") &&
+    (phoneDigits.length === 10 || phoneDigits.length === 11)
+      ? `55${phoneDigits}`
+      : phoneDigits;
+
+  return unformatedPhone;
+}
