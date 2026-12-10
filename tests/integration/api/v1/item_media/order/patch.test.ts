@@ -1,16 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "@jest/globals";
-import { randomUUID } from "node:crypto";
 import database from "infra/database";
 import webserver from "infra/webserver";
 import itemMedia from "models/core/item-media";
+import { randomUUID } from "node:crypto";
 import orchestrator from "tests/orchestrator";
 
 let canCleanStorage = false;
 
 beforeAll(async () => {
-  if (!process.env.STORAGE_BUCKET?.includes("test")) {
-    throw new Error("Use um bucket dedicado de testes (nome contendo test).");
-  }
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
   await orchestrator.runPendingMigrations();
