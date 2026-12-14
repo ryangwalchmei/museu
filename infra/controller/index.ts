@@ -116,7 +116,6 @@ async function injectAnonymousOrUser(
       features: [
         "read:activation_token",
         "create:session",
-        "create:user",
         "read:collections",
         "read:categories:public",
         "read:materials:public",

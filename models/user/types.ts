@@ -26,7 +26,7 @@ export interface CreateUserInput {
   email: string;
   password: string;
   cpf: string;
-  phone: string;
+  phone: string | null;
   address: string;
   notes?: string | null;
   features?: string[];

@@ -572,6 +572,36 @@ function filterOutput(
   validateFeature(feature);
   validateResource(resource);
 
+  if (feature === "create:user") {
+    if (!can(user, "create:user") || !can(user, "assign:roles")) return;
+    const filterInvitation = (entry: any) => ({
+      id: entry.id,
+      email: entry.email,
+      role_id: entry.role_id,
+      invited_by: entry.invited_by,
+      expires_at: entry.expires_at,
+      last_sent_at: entry.last_sent_at,
+      accepted_at: entry.accepted_at,
+      accepted_user_id: entry.accepted_user_id,
+      revoked_at: entry.revoked_at,
+      revoked_by: entry.revoked_by,
+      created_at: entry.created_at,
+    });
+    return Array.isArray(resource)
+      ? resource.map(filterInvitation)
+      : filterInvitation(resource);
+  }
+
+  if (feature === "read:invitation_token") {
+    if (!can(user, feature)) return;
+    return { email: resource.email, expires_at: resource.expires_at };
+  }
+
+  if (feature === "accept:invitation_token") {
+    if (!can(user, feature)) return;
+    return { id: resource.id, username: resource.username };
+  }
+
   if (feature === "assign:roles") {
     if (!can(user, feature)) return;
     return {

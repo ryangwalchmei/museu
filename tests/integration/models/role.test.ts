@@ -50,7 +50,12 @@ describe("Role transaction and delegation rules", () => {
     const { user } = await orchestrator.createAuthenticatedUser({
       features: ["dev", "create:roles", "read:user:self"],
     });
-    for (const feature of ["read:activation_token", "read:user:self"]) {
+    for (const feature of [
+      "read:activation_token",
+      "read:user:self",
+      "read:invitation_token",
+      "accept:invitation_token",
+    ]) {
       await expect(
         role.create(
           { name: "Controle interno", features: [feature] },

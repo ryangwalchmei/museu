@@ -7,6 +7,20 @@ export interface FeatureDefinition {
 }
 
 export const featureCatalog = {
+  "read:invitation_token": {
+    name: "Consultar convite validado",
+    description:
+      "Controle interno de saída após validar um convite. Não é atribuível a papéis nem dispensa a verificação do token.",
+    module: "Usuários",
+    kind: "system",
+  },
+  "accept:invitation_token": {
+    name: "Consultar resultado da aceitação de convite",
+    description:
+      "Controle interno de saída após consumir um convite válido. Não é atribuível a papéis nem autoriza criar contas sem convite.",
+    module: "Usuários",
+    kind: "system",
+  },
   "assign:roles": {
     name: "Atribuir papéis e ajustar permissões individuais",
     description:
@@ -66,7 +80,7 @@ export const featureCatalog = {
   "create:user": {
     name: "Cadastrar usuários",
     description:
-      "Permite criar uma conta sujeita à ativação. Não permite escolher suas features ou atribuir privilégios no cadastro.",
+      "Permite gerenciar convites de cadastro em conjunto com assign:roles. O convidado define sua própria senha e recebe apenas o papel autorizado.",
     module: "Usuários",
     kind: "permission",
   },

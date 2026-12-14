@@ -1,3 +1,5 @@
+import type { QueryConfig, QueryResult } from "pg";
+
 import { lockAccessChanges } from "models/authorization/access-control";
 import auditEvent, { type AuditContext } from "models/audit-event";
 import { cpfValidator } from "cpf-cnpj-validator";
@@ -12,6 +14,8 @@ import password from "models/password";
 import validateFeatures from "./validate-features";
 
 import { CreateUserInput, User } from "./types";
+
+type UserQueryClient = { query(config: QueryConfig): Promise<QueryResult> };
 
 async function listAll() {
   const allUsers = await runSelectAllQuery();
@@ -128,7 +132,10 @@ async function findOneByEmail(email: CreateUserInput["email"]) {
   }
 }
 
-async function create(userInputValues: CreateUserInput) {
+async function create(
+  userInputValues: CreateUserInput,
+  client?: UserQueryClient,
+) {
   if (!userInputValues.username) {
     throw new ValidationError({
       message: "`username` não foi informado.",
@@ -156,9 +163,9 @@ async function create(userInputValues: CreateUserInput) {
     });
   }
 
-  await validateUniqueUsername(userInputValues.username);
-  await validateUniqueEmail(userInputValues.email);
-  await validateUniqueCpf(userInputValues.cpf);
+  await validateUniqueUsername(userInputValues.username, client);
+  await validateUniqueEmail(userInputValues.email, client);
+  await validateUniqueCpf(userInputValues.cpf, client);
   await hashPasswordInObject(userInputValues);
   injectDefaultfeaturesInObject(userInputValues);
 
@@ -173,7 +180,7 @@ async function create(userInputValues: CreateUserInput) {
   }
 
   if (userInputValues.cpf) {
-    await validateUniqueCpf(userInputValues.cpf);
+    await validateUniqueCpf(userInputValues.cpf, client);
     const isValid = cpfValidator.isValid(userInputValues.cpf);
 
     if (!isValid) {
@@ -188,7 +195,7 @@ async function create(userInputValues: CreateUserInput) {
   return newUser;
 
   async function runInsertQuery(userInputValues: CreateUserInput) {
-    const results = await database.query({
+    const results = await (client ?? database).query({
       text: `
         INSERT INTO
           users (username, email, password, features, cpf, phone, address, notes, avatar_url)
@@ -217,8 +224,11 @@ async function create(userInputValues: CreateUserInput) {
   }
 }
 
-async function validateUniqueUsername(username: CreateUserInput["username"]) {
-  const results = await database.query({
+async function validateUniqueUsername(
+  username: CreateUserInput["username"],
+  client?: UserQueryClient,
+) {
+  const results = await (client ?? database).query({
     text: `
       SELECT
         username
@@ -238,8 +248,11 @@ async function validateUniqueUsername(username: CreateUserInput["username"]) {
   }
 }
 
-async function validateUniqueEmail(email: CreateUserInput["email"]) {
-  const results = await database.query({
+async function validateUniqueEmail(
+  email: CreateUserInput["email"],
+  client?: UserQueryClient,
+) {
+  const results = await (client ?? database).query({
     text: `
       SELECT
         email
@@ -259,14 +272,17 @@ async function validateUniqueEmail(email: CreateUserInput["email"]) {
   }
 }
 
-async function validateUniqueCpf(cpf: CreateUserInput["cpf"]) {
+async function validateUniqueCpf(
+  cpf: CreateUserInput["cpf"],
+  client?: UserQueryClient,
+) {
   if (!cpf) {
     throw new ValidationError({
       message: "CPF não foi informado ou inválido.",
       action: "Insira um CPF válido para realizar esta operação.",
     });
   }
-  const results = await database.query({
+  const results = await (client ?? database).query({
     text: `
       SELECT
         cpf
