@@ -46,6 +46,8 @@ test("Privileged user can list invitations without token hashes", async () => {
       id: invitation.id,
       email: invitation.email,
       role_id: invitation.role_id,
+      additional_features: [],
+      excluded_features: [],
       invited_by: invitation.invited_by,
       expires_at: invitation.expires_at.toISOString(),
       last_sent_at: invitation.last_sent_at.toISOString(),

@@ -85,18 +85,16 @@ function filterInput(
   let filteredInputValues: any = {};
   const cleanedInput: any = {};
 
-  if (feature === "create:user" && can(user, feature, target)) {
-    const userInput: CreateUserInput = input;
+  if (
+    feature === "create:user" &&
+    can(user, feature) &&
+    can(user, "assign:roles")
+  ) {
     filteredInputValues = {
-      username: userInput?.username,
-      email: userInput?.email,
-      password: userInput?.password,
-      cpf: userInput?.cpf,
-      phone: userInput?.phone,
-      address: userInput.address,
-      notes: userInput?.notes,
-      features: userInput?.features,
-      avatar_url: userInput?.avatar_url,
+      email: input?.email,
+      role_id: input?.role_id,
+      additional_features: input?.additional_features,
+      excluded_features: input?.excluded_features,
     };
   }
 
@@ -129,6 +127,7 @@ function filterInput(
   if (feature === "assign:roles" && can(user, feature)) {
     filteredInputValues = {
       role_id: input?.role_id,
+      additional_features: input?.additional_features,
       excluded_features: input?.excluded_features,
     };
   }
@@ -578,6 +577,8 @@ function filterOutput(
       id: entry.id,
       email: entry.email,
       role_id: entry.role_id,
+      additional_features: entry.additional_features,
+      excluded_features: entry.excluded_features,
       invited_by: entry.invited_by,
       expires_at: entry.expires_at,
       last_sent_at: entry.last_sent_at,
@@ -609,6 +610,7 @@ function filterOutput(
       username: resource.username,
       role_id: resource.role_id,
       excluded_features: resource.excluded_features,
+      additional_features: resource.additional_features,
       features: resource.features,
       updated_at: resource.updated_at,
     };

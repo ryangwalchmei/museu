@@ -1,3 +1,4 @@
+import InvitationPermissionChanges from "components/admin/invitation-permission-changes";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
@@ -112,6 +113,20 @@ export default function InvitationsPage(props: AdminPageProps) {
                     {roles.find((role) => role.id === invitation.role_id)
                       ?.name || "Papel indisponível para consulta"}
                   </p>
+                  {(invitation.additional_features.length > 0 ||
+                    invitation.excluded_features.length > 0) && (
+                    <details className={styles.invitationPermissionDetails}>
+                      <summary>
+                        Permissões individuais (
+                        {invitation.additional_features.length} adicionadas,{" "}
+                        {invitation.excluded_features.length} removidas)
+                      </summary>
+                      <InvitationPermissionChanges
+                        additionalFeatures={invitation.additional_features}
+                        excludedFeatures={invitation.excluded_features}
+                      />
+                    </details>
+                  )}
                   <p>
                     <strong>{invitationStatus(invitation, now)}</strong> ·
                     Enviado em {formatCollectionDate(invitation.last_sent_at)}

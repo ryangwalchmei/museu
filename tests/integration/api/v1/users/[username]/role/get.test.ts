@@ -58,6 +58,7 @@ describe("GET /api/v1/users/[username]/role", () => {
         username: user.username,
         role_id: user.role_id,
         excluded_features: [],
+        additional_features: [],
         features: user.features,
         updated_at: user.updated_at.toISOString(),
       });
@@ -83,6 +84,7 @@ describe("GET /api/v1/users/[username]/role", () => {
         username: user.username,
         role_id: null,
         excluded_features: [],
+        additional_features: [],
         features: user.features,
         updated_at: user.updated_at.toISOString(),
       });

@@ -44,8 +44,13 @@ async function postHandler(
   request: RequestWithContext,
   response: NextApiResponse,
 ) {
-  const result = await invitation.create(
+  const secureInputValues = authorization.filterInput(
+    request.context.user,
+    "create:user",
     request.body,
+  );
+  const result = await invitation.create(
+    secureInputValues,
     auditContext(request, response),
   );
   const secureOutputValues = authorization.filterOutput(

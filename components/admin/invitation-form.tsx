@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
+import InvitationPermissionChanges from "components/admin/invitation-permission-changes";
 import FeatureChecklist from "components/admin/feature-checklist";
 import useRoles from "hooks/use-roles";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
-import { canDelegateFeature } from "lib/admin/roles";
+import { canDelegateFeature, roleFeatures } from "lib/admin/roles";
 import { isInvitationRecord } from "lib/admin/invitations";
 import styles from "styles/admin.module.css";
 
@@ -18,6 +19,8 @@ export default function InvitationForm({
   const { roles, loading, error: rolesError, reload } = useRoles(canReadRoles);
   const [email, setEmail] = useState("");
   const [roleId, setRoleId] = useState("");
+  const [additionalFeatures, setAdditionalFeatures] = useState<string[]>([]);
+  const [excludedFeatures, setExcludedFeatures] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
@@ -27,6 +30,29 @@ export default function InvitationForm({
     role.features.every((code) => canDelegateFeature(viewerFeatures, code)),
   );
   const selected = available.find((role) => role.id === roleId);
+
+  const availableFeatures = roleFeatures.filter((code) =>
+    canDelegateFeature(viewerFeatures, code),
+  );
+  const effectiveFeatures = [
+    ...(selected?.features ?? []),
+    ...additionalFeatures,
+  ].filter((code) => !excludedFeatures.includes(code));
+
+  function resetPermissions() {
+    setAdditionalFeatures([]);
+    setExcludedFeatures([]);
+  }
+
+  function changePermissions(features: string[]) {
+    if (!selected) return;
+    setAdditionalFeatures(
+      features.filter((code) => !selected.features.includes(code)),
+    );
+    setExcludedFeatures(
+      selected.features.filter((code) => !features.includes(code)),
+    );
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -39,9 +65,11 @@ export default function InvitationForm({
       const signal = AbortSignal.timeout(20000);
       const viewer = await verifyAdminSession(signal, "create:user");
       if (
-        !selected.features.every((code) =>
-          canDelegateFeature(viewer.features, code),
-        )
+        ![
+          ...selected.features,
+          ...additionalFeatures,
+          ...excludedFeatures,
+        ].every((code) => canDelegateFeature(viewer.features, code))
       )
         throw new AdminRequestError(
           "Você não pode conceder as permissões deste papel. Atualize a página.",
@@ -53,7 +81,12 @@ export default function InvitationForm({
         credentials: "same-origin",
         signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), role_id: roleId }),
+        body: JSON.stringify({
+          email: email.trim(),
+          role_id: roleId,
+          additional_features: additionalFeatures,
+          excluded_features: excludedFeatures,
+        }),
       });
       if (response.status === 401) {
         await router.replace("/auth/login");
@@ -128,7 +161,10 @@ export default function InvitationForm({
             id="invitation-role"
             required
             value={roleId}
-            onChange={(event) => setRoleId(event.target.value)}
+            onChange={(event) => {
+              setRoleId(event.target.value);
+              resetPermissions();
+            }}
             disabled={saving || uncertain || loading || !canReadRoles}
           >
             <option value="">
@@ -142,6 +178,7 @@ export default function InvitationForm({
           </select>
           <p>
             São exibidos apenas os papéis cujas permissões você pode conceder.
+            Ao trocar o papel, os ajustes individuais serão reiniciados.
           </p>
         </div>
         {rolesError && (
@@ -163,15 +200,53 @@ export default function InvitationForm({
           </p>
         )}
         {selected && (
-          <section aria-label="Permissões do papel selecionado">
-            <h2>{selected.name}</h2>
-            <p>{selected.description}</p>
-            <details>
-              <summary>
-                Consultar permissões ({selected.features.length})
-              </summary>
-              <FeatureChecklist codes={selected.features} />
+          <section
+            className={styles.invitationPermissions}
+            aria-label="Permissões individuais"
+          >
+            <div>
+              <h2>Permissões do convidado</h2>
+              <p>
+                O papel <strong>{selected.name}</strong> é a base do acesso.
+                Marque para adicionar permissões ou desmarque para removê-las
+                somente deste convidado.
+              </p>
+              {selected.description && <p>{selected.description}</p>}
+            </div>
+            <p role="status" className={styles.featuresHelp}>
+              Permissões no acesso final: {effectiveFeatures.length} ·
+              Adicionadas: {additionalFeatures.length} · Removidas:{" "}
+              {excludedFeatures.length}
+            </p>
+            <details
+              key={roleId}
+              className={styles.invitationPermissionDetails}
+            >
+              <summary>Personalizar permissões individuais</summary>
+              <FeatureChecklist
+                codes={availableFeatures}
+                selected={effectiveFeatures}
+                viewerFeatures={viewerFeatures}
+                onChange={changePermissions}
+                disabled={saving || uncertain}
+              />
             </details>
+            {(additionalFeatures.length > 0 || excludedFeatures.length > 0) && (
+              <>
+                <InvitationPermissionChanges
+                  additionalFeatures={additionalFeatures}
+                  excludedFeatures={excludedFeatures}
+                />
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={resetPermissions}
+                  disabled={saving || uncertain}
+                >
+                  Restaurar permissões do papel
+                </button>
+              </>
+            )}
           </section>
         )}
       </div>

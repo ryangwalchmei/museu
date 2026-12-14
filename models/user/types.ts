@@ -10,6 +10,7 @@ export interface User {
   features: string[];
   role_id?: string | null;
   excluded_features?: string[];
+  additional_features?: string[];
   cpf: string | null;
   address: string | null;
   notes: string | null;

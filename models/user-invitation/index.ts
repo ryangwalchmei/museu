@@ -19,6 +19,7 @@ import {
   type Role,
 } from "models/role";
 import user from "models/user";
+import validateFeatures from "models/user/validate-features";
 import type { CreateUserInput } from "models/user/types";
 
 export interface UserInvitation {
@@ -26,6 +27,8 @@ export interface UserInvitation {
   email: string;
   role_id: string;
   invited_features: string[];
+  additional_features: string[];
+  excluded_features: string[];
   invited_by: string;
   token_hash: string;
   expires_at: Date;
@@ -83,7 +86,12 @@ async function listAll(
 }
 
 async function create(
-  input: { email?: string; role_id?: string },
+  input: {
+    email?: string;
+    role_id?: string;
+    additional_features?: string[];
+    excluded_features?: string[];
+  },
   context: AuditContext,
 ) {
   if (
@@ -97,6 +105,12 @@ async function create(
     });
   }
   validateId(input.role_id!);
+  const additionalFeatures = validateFeatures(
+    input.additional_features === undefined ? [] : input.additional_features,
+  );
+  const excludedFeatures = validateFeatures(
+    input.excluded_features === undefined ? [] : input.excluded_features,
+  );
   const address = input.email.trim().toLowerCase();
   const token = randomBytes(32).toString("hex");
   const invitation = await runInsertQuery();
@@ -108,6 +122,8 @@ async function create(
       const actor = await findManager(client, context);
       const role = await findRole(client, input.role_id!);
       validateDelegation(actor, role.features);
+      validateDelegation(actor, additionalFeatures);
+      validateDelegation(actor, excludedFeatures);
       await validateEmailAvailable(client, address);
       await validateDeliveryLimit(client, actor.id);
       const pending = await client.query({
@@ -134,13 +150,21 @@ async function create(
       const results = await client.query<UserInvitation>({
         text: `
         INSERT INTO
-          user_invitations (email, role_id, invited_features, invited_by, token_hash, expires_at)
+          user_invitations (email, role_id, invited_features, invited_by, token_hash, expires_at, additional_features, excluded_features)
         VALUES
-          ($1, $2, $3, $4, $5, clock_timestamp() + interval '48 hours')
+          ($1, $2, $3, $4, $5, clock_timestamp() + interval '48 hours', $6, $7)
         RETURNING
           *
         ;`,
-        values: [address, role.id, role.features, actor.id, hashToken(token)],
+        values: [
+          address,
+          role.id,
+          role.features,
+          actor.id,
+          hashToken(token),
+          additionalFeatures,
+          excludedFeatures,
+        ],
       });
       const created = results.rows[0];
       await auditEvent.record(
@@ -177,6 +201,14 @@ async function resend(id: string, context: AuditContext) {
         actor_user_id: current.invited_by,
       });
       validateDelegation(inviter, role.features);
+      validateDelegation(actor, [
+        ...current.additional_features,
+        ...current.excluded_features,
+      ]);
+      validateDelegation(inviter, [
+        ...current.additional_features,
+        ...current.excluded_features,
+      ]);
       await validateEmailAvailable(client, current.email);
       await validateDeliveryLimit(client, actor.id);
       if (
@@ -228,7 +260,11 @@ async function revoke(id: string, context: AuditContext) {
       const actor = await findManager(client, context);
       const current = await findById(client, id);
       ensurePending(current);
-      validateDelegation(actor, current.invited_features);
+      validateDelegation(actor, [
+        ...current.invited_features,
+        ...current.additional_features,
+        ...current.excluded_features,
+      ]);
       const role = await findRole(client, current.role_id);
       validateDelegation(actor, role.features);
       const results = await client.query<UserInvitation>({
@@ -321,11 +357,16 @@ async function accept(
         UPDATE
           users
         SET
-          role_id = $2, features = ARRAY[]::varchar[], excluded_features = ARRAY[]::text[]
+          role_id = $2, features = ARRAY[]::varchar[], additional_features = $3, excluded_features = $4
         WHERE
           id = $1
         ;`,
-        values: [createdUser.id, invitation.role_id],
+        values: [
+          createdUser.id,
+          invitation.role_id,
+          invitation.additional_features,
+          invitation.excluded_features,
+        ],
       });
       const results = await client.query<UserInvitation>({
         text: `
@@ -364,8 +405,16 @@ async function accept(
           after_data: {
             ...createdUser,
             role_id: invitation.role_id,
-            features: invitation.invited_features,
-            excluded_features: [],
+            features: [
+              ...new Set([
+                ...invitation.invited_features,
+                ...invitation.additional_features,
+              ]),
+            ].filter(
+              (feature) => !invitation.excluded_features.includes(feature),
+            ),
+            additional_features: invitation.additional_features,
+            excluded_features: invitation.excluded_features,
           },
         },
         context,
@@ -457,6 +506,10 @@ async function validateInvitationAccess(
     });
     const role = await findRole(client, invitation.role_id);
     validateDelegation(actor, role.features);
+    validateDelegation(actor, [
+      ...invitation.additional_features,
+      ...invitation.excluded_features,
+    ]);
     if (
       [...role.features].sort().join(",") !==
       [...invitation.invited_features].sort().join(",")

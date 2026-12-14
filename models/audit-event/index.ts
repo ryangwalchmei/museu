@@ -48,6 +48,9 @@ export interface AuditEvent {
 // Free-text notes, credentials and user/session data are deliberately excluded.
 const snapshotFields = {
   user_invitations: [
+    "invited_features",
+    "additional_features",
+    "excluded_features",
     "id",
     "role_id",
     "invited_by",
@@ -239,6 +242,7 @@ const snapshotFields = {
     "features",
     "role_id",
     "excluded_features",
+    "additional_features",
     "banned_at",
     "banned_by",
   ],

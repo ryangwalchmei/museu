@@ -78,6 +78,7 @@ describe("PATCH /api/v1/users/[username]/role", () => {
         username: target.username,
         role_id: assignedRole.id,
         excluded_features: ["read:documents"],
+        additional_features: [],
         features: [],
         updated_at: expect.any(String),
       });
@@ -99,6 +100,7 @@ describe("PATCH /api/v1/users/[username]/role", () => {
             username: target.username,
             role_id: target.role_id,
             excluded_features: [],
+            additional_features: [],
             features: target.features,
             banned_at: null,
             banned_by: null,
@@ -108,6 +110,7 @@ describe("PATCH /api/v1/users/[username]/role", () => {
             username: target.username,
             role_id: assignedRole.id,
             excluded_features: ["read:documents"],
+            additional_features: [],
             features: [],
             banned_at: null,
             banned_by: null,

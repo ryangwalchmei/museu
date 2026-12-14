@@ -73,6 +73,8 @@ describe("POST /api/v1/user-invitations", () => {
         id: responseBody.id,
         email: "invited@example.com",
         role_id: role.id,
+        additional_features: [],
+        excluded_features: [],
         invited_by: user.id,
         expires_at: responseBody.expires_at,
         last_sent_at: responseBody.last_sent_at,

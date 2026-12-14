@@ -4239,3 +4239,62 @@ button.itemMediaThumbnail {
     flex: 1 1 150px;
   }
 }
+
+.invitationPermissions {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.invitationPermissions h2,
+.invitationPermissions p {
+  margin: 0 0 12px;
+}
+
+.invitationPermissions > .secondaryButton {
+  justify-self: start;
+}
+
+.invitationPermissionDetails {
+  margin: 12px 0;
+  min-width: 0;
+}
+
+.invitationPermissionDetails > summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.invitationPermissionDetails > summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.invitationPermissionChanges {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.invitationPermissionChanges h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.invitationPermissionChanges ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.invitationPermissionChanges li {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.invitationPermissionChanges code {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}

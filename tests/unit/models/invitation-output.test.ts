@@ -6,6 +6,8 @@ const invitation = {
   id: "invitation-id",
   email: "invited@example.com",
   role_id: "role-id",
+  additional_features: ["read:collections"],
+  excluded_features: ["read:agents"],
   invited_by: "actor-id",
   expires_at: "2026-12-16T12:00:00.000Z",
   last_sent_at: "2026-12-14T12:00:00.000Z",
@@ -26,6 +28,8 @@ const expectedInvitation = {
   id: "invitation-id",
   email: "invited@example.com",
   role_id: "role-id",
+  additional_features: ["read:collections"],
+  excluded_features: ["read:agents"],
   invited_by: "actor-id",
   expires_at: "2026-12-16T12:00:00.000Z",
   last_sent_at: "2026-12-14T12:00:00.000Z",
@@ -128,5 +132,39 @@ describe("Invitation output allowlists", () => {
         invitation,
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("Invitation input allowlist", () => {
+  test("Accept individual overrides without accepting account credentials or raw features", () => {
+    const input = {
+      email: "invite@example.com",
+      role_id: "role-id",
+      additional_features: ["read:collections"],
+      excluded_features: ["read:agents"],
+      password: "secret",
+      features: ["dev"],
+      invited_by: "someone-else",
+      token_hash: "forged",
+    };
+    expect(
+      authorization.filterInput(
+        { features: ["create:user", "assign:roles"] },
+        "create:user",
+        input,
+      ),
+    ).toEqual({
+      email: "invite@example.com",
+      role_id: "role-id",
+      additional_features: ["read:collections"],
+      excluded_features: ["read:agents"],
+    });
+    expect(
+      authorization.filterInput(
+        { features: ["create:user"] },
+        "create:user",
+        input,
+      ),
+    ).toEqual({});
   });
 });

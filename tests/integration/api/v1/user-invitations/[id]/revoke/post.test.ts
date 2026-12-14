@@ -66,6 +66,8 @@ describe("Privileged user", () => {
       id: invitation.id,
       email: invitation.email,
       role_id: invitation.role_id,
+      additional_features: [],
+      excluded_features: [],
       invited_by: invitation.invited_by,
       accepted_at: null,
       accepted_user_id: null,

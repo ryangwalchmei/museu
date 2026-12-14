@@ -22,6 +22,7 @@ import type { User } from "models/user/types";
 interface UpdateUserRoleInput {
   role_id?: string;
   excluded_features?: string[];
+  additional_features?: string[];
 }
 
 async function findOneByUsername(username: string) {
@@ -61,11 +62,13 @@ async function update(
 
   if (
     !input ||
-    (input.role_id === undefined && input.excluded_features === undefined)
+    (input.role_id === undefined &&
+      input.excluded_features === undefined &&
+      input.additional_features === undefined)
   ) {
     throw new ValidationError({
       message: "Nenhuma alteração informada.",
-      action: "Informe o papel ou as exclusões individuais do usuário.",
+      action: "Informe o papel ou as permissões individuais do usuário.",
     });
   }
   if (input.role_id !== undefined) {
@@ -76,6 +79,10 @@ async function update(
     input.excluded_features === undefined
       ? undefined
       : validateFeatures(input.excluded_features);
+  const additions =
+    input.additional_features === undefined
+      ? undefined
+      : validateFeatures(input.additional_features);
   const updatedUser = await runUpdateQuery();
   return updatedUser;
 
@@ -148,8 +155,15 @@ async function update(
             (feature) =>
               featureCatalog[feature as FeatureCode]?.kind !== "system",
           );
-      validateDelegation(actor, previousFeatures);
+      validateDelegation(actor, [
+        ...previousFeatures,
+        ...(currentUser.additional_features ?? []),
+      ]);
       validateDelegation(actor, assignedRole.features);
+
+      const additionalFeatures =
+        additions ?? currentUser.additional_features ?? [];
+      validateDelegation(actor, additionalFeatures);
 
       const excludedFeatures =
         exclusions ?? currentUser.excluded_features ?? [];
@@ -171,6 +185,7 @@ async function update(
           SET
             role_id = $2,
             excluded_features = $3,
+            additional_features = $4,
             features = ARRAY(
              SELECT feature FROM unnest(features) AS feature WHERE feature = 'banned'
             ),
@@ -178,7 +193,7 @@ async function update(
           WHERE
             id = $1
           ;`,
-        values: [currentUser.id, roleId, excludedFeatures],
+        values: [currentUser.id, roleId, excludedFeatures, additionalFeatures],
       });
       const updatedUserResults = await client.query<User>({
         text: `
