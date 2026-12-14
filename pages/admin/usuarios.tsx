@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { canManageInvitations } from "lib/admin/types";
 import { useRef, useState } from "react";
 import { useRouter } from "next/router";
 import UserUnbanDialog from "components/admin/user-unban-dialog";
@@ -108,6 +110,21 @@ export default function UsersPage(props: AdminPageProps) {
           </h1>
           <p>Consulte os cadastros e acompanhe quem faz parte do sistema.</p>
         </div>
+        {canManageInvitations(props.viewer.features) && (
+          <div className={styles.userHeadingActions}>
+            <Link href="/admin/convites" className={styles.secondaryButton}>
+              Consultar convites
+            </Link>
+            {props.viewer.features.includes("read:roles") && (
+              <Link
+                href="/admin/convites/novo"
+                className={styles.primaryButton}
+              >
+                Convidar usuário
+              </Link>
+            )}
+          </div>
+        )}
       </div>
       {editingUser && (
         <UserRoleDialog

@@ -52,8 +52,17 @@ export function canViewEntryRecords(features: string[]) {
   return features.includes("read:entry_records");
 }
 
+export function canManageInvitations(features: string[]) {
+  return (
+    !features.includes("banned") &&
+    features.includes("create:user") &&
+    features.includes("assign:roles")
+  );
+}
+
 export function canAccessAdmin(features: string[]) {
   return (
+    canManageInvitations(features) ||
     features.includes("read:roles") ||
     features.includes("read:loans") ||
     features.includes("read:exhibitions") ||
@@ -73,6 +82,7 @@ export function canAccessAdmin(features: string[]) {
 }
 
 export type AdminFeature =
+  | "create:user"
   | "read:roles"
   | "create:roles"
   | "update:roles"
@@ -183,6 +193,7 @@ export function canAccessAdminFeature(
 ) {
   if (features.includes("banned")) return false;
   if (!feature) return canAccessAdmin(features);
+  if (feature === "create:user") return canManageInvitations(features);
   if (feature.endsWith(":roles"))
     return features.includes("read:roles") && features.includes(feature);
   if (feature === "ban:user" || feature === "unban:user")

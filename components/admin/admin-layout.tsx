@@ -6,6 +6,7 @@ import { useTheme } from "components/theme-provider";
 import ThemeToggle from "components/theme-toggle";
 import {
   canAccessAdmin,
+  canManageInvitations,
   canViewCollections,
   canViewCollectionItems,
   canViewCategories,
@@ -25,6 +26,7 @@ import useDialogBackdrop from "hooks/use-dialog-backdrop";
 type Props = AdminPageProps & {
   title: string;
   section:
+    | "invitations"
     | "roles"
     | "audit_events"
     | "overview"
@@ -293,7 +295,8 @@ export default function AdminLayout({
             <span className={styles.navText}>Materiais</span>
           </Link>
         )}
-        {(viewer.features.includes("read:roles") ||
+        {(canManageInvitations(viewer.features) ||
+          viewer.features.includes("read:roles") ||
           canViewUsers(viewer.features) ||
           viewer.features.includes("read:audit_events")) && (
           <p className={styles.navLabel}>ADMINISTRAÇÃO</p>
@@ -306,6 +309,16 @@ export default function AdminLayout({
           >
             <AdminIcon name="users" />
             <span className={styles.navText}>Usuários</span>
+          </Link>
+        )}
+        {canManageInvitations(viewer.features) && (
+          <Link
+            href="/admin/convites"
+            onClick={closeMenu}
+            aria-current={section === "invitations" ? "page" : undefined}
+          >
+            <AdminIcon name="users" />
+            <span className={styles.navText}>Convites</span>
           </Link>
         )}
         {viewer.features.includes("read:roles") && (
