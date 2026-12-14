@@ -3,7 +3,8 @@ import email from "infra/email";
 import { ForbiddenError, NotFoundError } from "infra/errors";
 import webserver from "infra/webserver";
 import authorization from "models/authorization";
-import user from "models/user";
+import auditEvent from "models/audit-event";
+import { lockAccessChanges } from "models/authorization/access-control";
 import { User } from "models/user/types";
 import { ActivationToken } from "./types";
 
@@ -16,17 +17,17 @@ async function findOneValidById(validationTokenId: string) {
   async function runSelectQuery(validationTokenId: string) {
     const results = await database.query({
       text: `
-      SELECT
-        * 
-      FROM 
-        user_activation_tokens 
-      WHERE 
-        id = $1
-        AND expires_at > NOW()
-        AND use_at IS NULL
-      LIMIT
-        1
-      ;`,
+        SELECT
+          *
+        FROM
+          user_activation_tokens
+        WHERE
+          id = $1
+          AND expires_at > NOW()
+          AND use_at IS NULL
+        LIMIT
+          1
+        ;`,
       values: [validationTokenId],
     });
 
@@ -51,13 +52,13 @@ async function create(user: User) {
   async function runInsertQuery(userId: string, expiresAt: Date) {
     const results = await database.query({
       text: `
-        INSERT INTO
-          user_activation_tokens (user_id, expires_at)
-        VALUES
-          ($1, $2)
-        RETURNING
-          *
-      ;`,
+          INSERT INTO
+            user_activation_tokens (user_id, expires_at)
+          VALUES
+            ($1, $2)
+          RETURNING
+            *
+        ;`,
       values: [userId, expiresAt],
     });
     return results.rows[0] as ActivationToken;
@@ -88,16 +89,16 @@ async function markTokenAsUsed(tokenId: string) {
   async function runUpdateQuery(tokenId: string) {
     const tokenUpdateResults = await database.query({
       text: `
-       UPDATE 
-          user_activation_tokens 
-        SET
-          use_at = timezone('utc', NOW()),
-          updated_at = timezone('utc', NOW())
-        WHERE
-          id = $1
-        RETURNING 
-          *
-      ;`,
+         UPDATE
+            user_activation_tokens
+          SET
+            use_at = timezone('utc', NOW()),
+            updated_at = timezone('utc', NOW())
+          WHERE
+            id = $1
+          RETURNING
+            *
+        ;`,
       values: [tokenId],
     });
     return tokenUpdateResults.rows[0];
@@ -105,23 +106,87 @@ async function markTokenAsUsed(tokenId: string) {
 }
 
 async function activatedUserByUserId(userId: string) {
-  const userToActivate = await user.findOneById(userId);
-
-  if (!authorization.can(userToActivate, "read:activation_token")) {
-    throw new ForbiddenError({
-      message: "Você não pode mais utilizar tokens de ativaçãos.",
-      action: "Entre em contato com o suporte.",
-    });
-  }
-  const activatedUser = await user.setFeatures(userId, [
-    "create:session",
-    "read:session",
-    "read:collections",
-    "read:categories:public",
-    "read:materials:public",
-  ]);
-
+  const activatedUser = await runUpdateQuery(userId);
   return activatedUser;
+
+  async function runUpdateQuery(userId: string) {
+    const client = await database.getNewClient();
+    try {
+      await client.query("BEGIN");
+      await lockAccessChanges(client);
+      const userResults = await client.query<User>({
+        text: `
+          SELECT
+            *
+          FROM
+            users
+          WHERE
+            id = $1
+          FOR UPDATE
+          ;`,
+        values: [userId],
+      });
+      const userToActivate = userResults.rows[0];
+
+      if (
+        !userToActivate ||
+        userToActivate.deactivated_at ||
+        !authorization.can(userToActivate, "read:activation_token")
+      ) {
+        throw new ForbiddenError({
+          message: "Você não pode mais utilizar tokens de ativaçãos.",
+          action: "Entre em contato com o suporte.",
+        });
+      }
+      await client.query({
+        text: `
+          UPDATE
+            users
+          SET
+            role_id = (SELECT id FROM roles WHERE code = 'standard'),
+            excluded_features = ARRAY[]::text[],
+            features = ARRAY[]::varchar[],
+            updated_at = clock_timestamp()
+          WHERE
+            id = $1
+          ;`,
+        values: [userId],
+      });
+      const activatedUserResults = await client.query<User>({
+        text: `
+          SELECT
+            users.*, effective_user_features(users) AS features
+          FROM
+            users
+          WHERE
+            id = $1
+          ;`,
+        values: [userId],
+      });
+      const activatedUser = activatedUserResults.rows[0];
+      await auditEvent.record(
+        client,
+        {
+          entity_type: "users",
+          entity_id: userId,
+          action: "update",
+          before_data: userToActivate,
+          after_data: activatedUser,
+        },
+        {
+          actor_type: "system",
+          reason: "Ativação da conta e atribuição do papel padrão.",
+        },
+      );
+      await client.query("COMMIT");
+      return activatedUser;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      await client.end();
+    }
+  }
 }
 
 const activation = {

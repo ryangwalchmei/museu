@@ -1,3 +1,4 @@
+import database from "infra/database";
 import activation from "models/activation";
 import session from "models/session";
 import user from "models/user";
@@ -32,6 +33,12 @@ async function createAuthenticatedUser(userObject?: CreateUserInputNoRequired) {
   };
 }
 async function addFeaturesToUser(userId: string, features: string[]) {
+  // Explicit feature fixtures represent legacy accounts; production access changes use roles.
+  await database.query({
+    text: `UPDATE users SET features = effective_user_features(users)::varchar[], role_id = NULL,
+      excluded_features = ARRAY[]::text[] WHERE id = $1 AND role_id IS NOT NULL;`,
+    values: [userId],
+  });
   return await user.addFeatures(userId, features);
 }
 

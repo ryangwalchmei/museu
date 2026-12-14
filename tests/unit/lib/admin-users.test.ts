@@ -6,7 +6,14 @@ import {
   canAccessAdminFeature,
   type AdminUserRecord,
 } from "lib/admin/types";
-import { getUserStatus, isAdminUserRecord } from "lib/admin/users";
+import {
+  canBanUser,
+  canUnbanUser,
+  isUnbannedUserRecord,
+  getUserStatus,
+  isAdminUserRecord,
+  isBannedUserRecord,
+} from "lib/admin/users";
 
 const record: AdminUserRecord = {
   id: "user-id",
@@ -90,5 +97,99 @@ describe("Administrative users", () => {
     expect(isAdminUserRecord({ ...record, features: [null] })).toBe(false);
     expect(isAdminUserRecord({ ...record, email: undefined })).toBe(false);
     expect(isAdminUserRecord(null)).toBe(false);
+  });
+});
+
+describe("User banning controls", () => {
+  test("Requires the ban feature without unrelated collection permissions", () => {
+    expect(canAccessAdminFeature(["ban:user"], "ban:user")).toBe(true);
+    expect(canBanUser(["ban:user"], "moderator", record)).toBe(true);
+    expect(
+      canBanUser(["read:user", "read:user:others"], "moderator", record),
+    ).toBe(false);
+  });
+  test("Protects the current user, developers and already banned accounts", () => {
+    expect(canBanUser(["ban:user"], record.username, record)).toBe(false);
+    expect(
+      canBanUser(["ban:user"], "moderator", { ...record, features: ["dev"] }),
+    ).toBe(false);
+    expect(
+      canBanUser(["ban:user"], "moderator", {
+        ...record,
+        features: ["banned"],
+      }),
+    ).toBe(false);
+    expect(
+      canBanUser(["ban:user"], "moderator", {
+        ...record,
+        banned_at: record.created_at,
+      }),
+    ).toBe(false);
+    expect(canAccessAdminFeature(["banned", "ban:user"], "ban:user")).toBe(
+      false,
+    );
+    expect(getUserStatus({ ...record, features: ["banned"] })).toBe("blocked");
+  });
+});
+
+describe("Ban response validation", () => {
+  test("Accepts the complete ban response and rejects incomplete results", () => {
+    const response = {
+      id: "user-id",
+      username: "visitor",
+      features: ["banned"],
+      banned_at: record.created_at,
+      banned_by: "actor-id",
+      banned_reason: "Motivo",
+      updated_at: record.updated_at,
+    };
+    expect(isBannedUserRecord(response)).toBe(true);
+    expect(isBannedUserRecord({ ...response, banned_at: "invalid" })).toBe(
+      false,
+    );
+    expect(isBannedUserRecord({ ...response, banned_by: undefined })).toBe(
+      false,
+    );
+    expect(isBannedUserRecord({ ...response, features: [] })).toBe(false);
+  });
+});
+
+describe("User unbanning controls", () => {
+  test("Requires unban permission and a banned target", () => {
+    const banned = { ...record, features: ["banned"] };
+    expect(canAccessAdminFeature(["unban:user"], "unban:user")).toBe(true);
+    expect(canAccessAdminFeature(["ban:user"], "unban:user")).toBe(false);
+    expect(canUnbanUser(["unban:user"], banned)).toBe(true);
+    expect(canUnbanUser(["ban:user"], banned)).toBe(false);
+    expect(canUnbanUser(["unban:user", "banned"], banned)).toBe(false);
+    expect(canUnbanUser(["unban:user"], record)).toBe(false);
+    expect(
+      canUnbanUser(["unban:user"], { ...record, banned_at: record.created_at }),
+    ).toBe(true);
+  });
+
+  test("Rejects incomplete responses and responses that still indicate a ban", () => {
+    const response = {
+      id: record.id,
+      username: record.username,
+      features: record.features,
+      banned_at: null,
+      banned_by: null,
+      banned_reason: null,
+      updated_at: record.updated_at,
+    };
+    expect(isUnbannedUserRecord(response)).toBe(true);
+    expect(isUnbannedUserRecord({ ...response, features: ["banned"] })).toBe(
+      false,
+    );
+    expect(
+      isUnbannedUserRecord({ ...response, banned_at: record.created_at }),
+    ).toBe(false);
+    expect(
+      isUnbannedUserRecord({ ...response, banned_reason: undefined }),
+    ).toBe(false);
+    expect(isUnbannedUserRecord({ ...response, updated_at: "invalid" })).toBe(
+      false,
+    );
   });
 });

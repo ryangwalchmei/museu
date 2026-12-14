@@ -1,17 +1,23 @@
+import Link from "next/link";
+import { canManageInvitations } from "lib/admin/types";
 import { useRef, useState } from "react";
 import { useRouter } from "next/router";
-import UserFeaturesDialog from "components/admin/user-features-dialog";
+import UserUnbanDialog from "components/admin/user-unban-dialog";
+import UserBanDialog from "components/admin/user-ban-dialog";
+import UserRoleDialog from "components/admin/user-role-dialog";
+import { canManageUserRole } from "lib/admin/roles";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import UsersTable from "components/admin/users-table";
 import useUsers from "hooks/use-users";
 import requireAdmin from "lib/require-admin";
+import { type AdminPageProps, type AdminUserRecord } from "lib/admin/types";
 import {
-  canEditUserFeatures,
-  type AdminPageProps,
-  type AdminUserRecord,
-} from "lib/admin/types";
-import { getUserStatus, userStatusLabels } from "lib/admin/users";
+  canBanUser,
+  canUnbanUser,
+  getUserStatus,
+  userStatusLabels,
+} from "lib/admin/users";
 import styles from "styles/admin.module.css";
 
 export const getServerSideProps = requireAdmin("read:user:others");
@@ -26,7 +32,24 @@ export default function UsersPage(props: AdminPageProps) {
   const { users, loading, error, reload } = useUsers(props.allowed);
   const router = useRouter();
   const [editingUser, setEditingUser] = useState<AdminUserRecord | null>(null);
-  const [savedName, setSavedName] = useState("");
+  const [notice, setNotice] = useState("");
+  const [banningUser, setBanningUser] = useState<AdminUserRecord | null>(null);
+
+  const [unbanningUser, setUnbanningUser] = useState<AdminUserRecord | null>(
+    null,
+  );
+
+  function refreshAfterUnbanning() {
+    setUnbanningUser(null);
+    reload();
+    requestAnimationFrame(() => headingRef.current?.focus());
+  }
+
+  function refreshAfterBanning() {
+    setBanningUser(null);
+    reload();
+    requestAnimationFrame(() => headingRef.current?.focus());
+  }
   const headingRef = useRef<HTMLHeadingElement>(null);
   function refreshAfterEditing() {
     const editingSelf = editingUser?.username === props.viewer.username;
@@ -87,29 +110,74 @@ export default function UsersPage(props: AdminPageProps) {
           </h1>
           <p>Consulte os cadastros e acompanhe quem faz parte do sistema.</p>
         </div>
+        {canManageInvitations(props.viewer.features) && (
+          <div className={styles.userHeadingActions}>
+            <Link href="/admin/convites" className={styles.secondaryButton}>
+              Consultar convites
+            </Link>
+            {props.viewer.features.includes("read:roles") && (
+              <Link
+                href="/admin/convites/novo"
+                className={styles.primaryButton}
+              >
+                Convidar usuário
+              </Link>
+            )}
+          </div>
+        )}
       </div>
       {editingUser && (
-        <UserFeaturesDialog
+        <UserRoleDialog
           key={editingUser.id}
           user={editingUser}
           isSelf={editingUser.username === props.viewer.username}
           onClose={() => setEditingUser(null)}
           onRefresh={refreshAfterEditing}
           onSaved={() => {
-            setSavedName(editingUser.username);
+            setNotice(
+              `Papel e permissões de ${editingUser.username} atualizados com sucesso.`,
+            );
             refreshAfterEditing();
           }}
         />
       )}
-      {savedName && (
+      {banningUser && (
+        <UserBanDialog
+          key={banningUser.id}
+          user={banningUser}
+          onClose={() => setBanningUser(null)}
+          onRefresh={refreshAfterBanning}
+          onBanned={() => {
+            setNotice(
+              `${banningUser.username} foi banido. O acesso à conta foi bloqueado.`,
+            );
+            refreshAfterBanning();
+          }}
+        />
+      )}
+      {unbanningUser && (
+        <UserUnbanDialog
+          key={unbanningUser.id}
+          user={unbanningUser}
+          onClose={() => setUnbanningUser(null)}
+          onRefresh={refreshAfterUnbanning}
+          onUnbanned={() => {
+            setNotice(
+              `O banimento de ${unbanningUser.username} foi desfeito. As demais condições de acesso foram preservadas.`,
+            );
+            refreshAfterUnbanning();
+          }}
+        />
+      )}
+      {notice && (
         <div className={styles.successNotice} role="status">
           <AdminIcon name="check" />
-          <span>Features de {savedName} atualizadas com sucesso.</span>
+          <span>{notice}</span>
           <button
             type="button"
             className={styles.iconButton}
             aria-label="Fechar mensagem"
-            onClick={() => setSavedName("")}
+            onClick={() => setNotice("")}
           >
             <AdminIcon name="close" />
           </button>
@@ -229,8 +297,14 @@ export default function UsersPage(props: AdminPageProps) {
           <UsersTable
             canReadAudit={props.viewer.features.includes("read:audit_events")}
             users={items}
+            onUnban={setUnbanningUser}
+            canUnban={(target) => canUnbanUser(props.viewer.features, target)}
+            onBan={setBanningUser}
+            canBan={(target) =>
+              canBanUser(props.viewer.features, props.viewer.username, target)
+            }
             onEditFeatures={
-              canEditUserFeatures(props.viewer.features)
+              canManageUserRole(props.viewer.features)
                 ? setEditingUser
                 : undefined
             }

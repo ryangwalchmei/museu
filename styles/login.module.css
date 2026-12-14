@@ -596,3 +596,23 @@
   color: inherit;
   text-underline-offset: 0.2em;
 }
+
+.invitationHint {
+  margin: 10px 0 0;
+  color: var(--auth-muted, #6b726b);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.invitationForm input::-ms-reveal {
+  display: none;
+}
+
+.invitationSuccess {
+  line-height: 1.7;
+  color: var(--auth-text, #263b32);
+}
+
+.invitationSuccess a {
+  text-decoration: none;
+}

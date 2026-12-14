@@ -1,3 +1,5 @@
+import userInvitations from "./domains/user-invitations.orchestrator";
+import roles from "./domains/roles.orchestrator";
 import loanItems from "./domains/loan-items.orchestrator";
 import loans from "./domains/loans.orchestrator";
 import exhibitions from "./domains/exhibitions.orchestrator";
@@ -26,6 +28,8 @@ import infra from "tests/orchestrator/infra.orchestrator";
 import utils from "tests/orchestrator/utils.orchestrator";
 
 const orchestrator = {
+  ...userInvitations,
+  ...roles,
   ...loanItems,
   ...loans,
   ...exhibitions,

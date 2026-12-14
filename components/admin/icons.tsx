@@ -1,5 +1,11 @@
 import type { SVGProps } from "react";
 const paths = {
+  ban: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m6 6 12 12" />
+    </>
+  ),
   history: (
     <>
       <path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7" />

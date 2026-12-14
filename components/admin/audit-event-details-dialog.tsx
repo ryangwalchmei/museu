@@ -1,13 +1,12 @@
+import AuditEventDiff from "./audit-event-diff";
 import AuditEventActor from "components/admin/audit-event-actor";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import AdminDialog from "./admin-dialog";
 import {
   auditActionLabels,
   auditEntityLabels,
-  auditFieldLabels,
   auditSubject,
   formatAuditDate,
-  formatAuditValue,
   type AuditEventRecord,
 } from "lib/admin/audit-events";
 import styles from "styles/admin.module.css";
@@ -20,19 +19,6 @@ export default function AuditEventDetailsDialog({
   onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [showAll, setShowAll] = useState(false);
-  const fields = [
-    ...new Set([
-      ...Object.keys(event.before_data ?? {}),
-      ...Object.keys(event.after_data ?? {}),
-    ]),
-  ];
-  const changed = fields.filter(
-    (field) =>
-      JSON.stringify(event.before_data?.[field]) !==
-      JSON.stringify(event.after_data?.[field]),
-  );
-  const shown = showAll ? fields : changed;
 
   return (
     <AdminDialog
@@ -74,48 +60,17 @@ export default function AuditEventDetailsDialog({
             {event.before_data === null ? "Dados registrados" : "O que mudou"}
           </h3>
           <p>O histórico contém os campos selecionados para auditoria.</p>
-          {fields.length > changed.length && (
-            <label>
-              <input
-                type="checkbox"
-                checked={showAll}
-                onChange={(e) => setShowAll(e.target.checked)}
-              />{" "}
-              Mostrar também os campos sem alteração
-            </label>
+          {event.after_data === null && (
+            <p>
+              Sem snapshot posterior. Os dados anteriores estão disponíveis
+              abaixo; não é possível comparar esta operação.
+            </p>
           )}
-          {shown.length === 0 ? (
-            <p>Nenhuma diferença nos campos registrados.</p>
-          ) : (
-            <div className={styles.tableWrapper}>
-              <table className={styles.auditTable}>
-                <thead>
-                  <tr>
-                    <th scope="col">Campo</th>
-                    <th scope="col">Antes</th>
-                    <th scope="col">Depois</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((field) => (
-                    <tr key={field}>
-                      <th scope="row">{auditFieldLabels[field] ?? field}</th>
-                      <td>
-                        {event.before_data === null
-                          ? "Registro inexistente"
-                          : formatAuditValue(field, event.before_data[field])}
-                      </td>
-                      <td>
-                        {event.after_data === null
-                          ? "Sem snapshot posterior"
-                          : formatAuditValue(field, event.after_data[field])}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <AuditEventDiff
+            before={event.before_data}
+            after={event.after_data ?? event.before_data}
+            unavailable={event.after_data === null}
+          />
         </section>
         <details className={styles.auditChanges}>
           <summary>Referências do evento</summary>

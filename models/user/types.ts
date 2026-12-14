@@ -8,6 +8,9 @@ export interface User {
   phone: string | null;
   avatar_url: string | null;
   features: string[];
+  role_id?: string | null;
+  excluded_features?: string[];
+  additional_features?: string[];
   cpf: string | null;
   address: string | null;
   notes: string | null;
@@ -24,7 +27,7 @@ export interface CreateUserInput {
   email: string;
   password: string;
   cpf: string;
-  phone: string;
+  phone: string | null;
   address: string;
   notes?: string | null;
   features?: string[];

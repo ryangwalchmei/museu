@@ -6,6 +6,10 @@ dotenv.config({ path: ".env.development" });
 const config: Config = {
   testEnvironment: "node",
 
+  // Integration suites share a database and must run one at a time.
+  maxWorkers: 1,
+  workerIdleMemoryLimit: "512MB",
+
   moduleDirectories: ["node_modules", "<rootDir>"],
 
   testTimeout: 60000,

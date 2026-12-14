@@ -206,3 +206,21 @@ test("Loans require internal read access and independent action permissions", ()
     expect(canAccessAdminFeature(["read:loans", feature], feature)).toBe(true);
   }
 });
+
+describe("Administrative invitations", () => {
+  test("Allow invitation management without requiring user-list access", () => {
+    const features = ["create:user", "assign:roles"];
+    expect(canAccessAdmin(features)).toBe(true);
+    expect(canAccessAdminFeature(features, "create:user")).toBe(true);
+    expect(canAccessAdminFeature(features, "read:user:others")).toBe(false);
+  });
+
+  test.each([
+    [],
+    ["create:user"],
+    ["assign:roles"],
+    ["create:user", "assign:roles", "banned"],
+  ])("Reject incomplete or banned invitation access: %j", (...features) => {
+    expect(canAccessAdminFeature(features, "create:user")).toBe(false);
+  });
+});

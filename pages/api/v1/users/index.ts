@@ -1,6 +1,6 @@
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
-import activation from "models/activation";
+import { ForbiddenError } from "infra/errors";
 import authorization from "models/authorization";
 import user from "models/user";
 import { NextApiResponse } from "next";
@@ -27,26 +27,9 @@ async function getHandler(req: RequestWithContext, res: NextApiResponse) {
   return res.status(200).json(secureOutput);
 }
 
-async function postHandler(req: RequestWithContext, res: NextApiResponse) {
-  const userTryingToPost = req.context.user;
-  const inputInsecure = req.body;
-
-  const valuesFiltered = authorization.filterInput(
-    userTryingToPost,
-    "create:user",
-    inputInsecure,
-  );
-  const newUser = await user.create(valuesFiltered);
-
-  const activationToken = await activation.create(newUser);
-
-  await activation.sendEmailToUser(newUser, activationToken);
-
-  const secureOutputValues = authorization.filterOutput(
-    userTryingToPost,
-    "read:user",
-    newUser,
-  );
-
-  return res.status(201).json(secureOutputValues);
+async function postHandler() {
+  throw new ForbiddenError({
+    message: "O cadastro de usuários requer um convite.",
+    action: "Envie um convite para que o usuário conclua seu cadastro.",
+  });
 }

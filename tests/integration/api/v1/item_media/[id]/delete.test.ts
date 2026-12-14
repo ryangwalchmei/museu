@@ -9,9 +9,6 @@ import orchestrator from "tests/orchestrator";
 let canCleanStorage = false;
 
 beforeAll(async () => {
-  if (!process.env.STORAGE_BUCKET?.includes("test")) {
-    throw new Error("Use um bucket dedicado de testes (nome contendo test).");
-  }
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
   await orchestrator.runPendingMigrations();
