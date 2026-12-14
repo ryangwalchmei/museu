@@ -142,6 +142,7 @@ test("Record system permission changes and ignore unchanged permission sets", as
     features: ["read:audit_events"],
     role_id: null,
     excluded_features: [],
+    additional_features: [],
     banned_at: null,
     banned_by: null,
   });
@@ -151,6 +152,7 @@ test("Record system permission changes and ignore unchanged permission sets", as
     features: ["read:audit_events", "read:materials"],
     role_id: null,
     excluded_features: [],
+    additional_features: [],
     banned_at: null,
     banned_by: null,
   });
