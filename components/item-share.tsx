@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import AdminDialog from "components/admin/admin-dialog";
 import styles from "styles/admin.module.css";
 import shareStyles from "styles/item-share.module.css";
+import AdminIcon from "components/admin/icons";
 
 export default function ItemShare({
   url,
@@ -60,6 +61,7 @@ export default function ItemShare({
           setOpen(true);
         }}
       >
+        <AdminIcon name="share" />
         Compartilhar item
       </button>
       {open && (
