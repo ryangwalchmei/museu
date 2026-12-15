@@ -118,15 +118,20 @@ export default function CollectionItemsPage(props: AdminPageProps) {
             Identifique, catalogue e publique os itens que compõem o acervo.
           </p>
         </div>
-        {canCreate && (
-          <Link
-            href={withAdminReturn("/admin/pecas/novo", router.asPath)}
-            className={styles.primaryButton}
-          >
-            <AdminIcon name="plus" />
-            Cadastrar item
+        <div className={styles.itemHeaderActions}>
+          <Link href="/admin/pecas/ler-qr" className={styles.secondaryButton}>
+            Ler QR Code
           </Link>
-        )}
+          {canCreate && (
+            <Link
+              href={withAdminReturn("/admin/pecas/novo", router.asPath)}
+              className={styles.primaryButton}
+            >
+              <AdminIcon name="plus" />
+              Cadastrar item
+            </Link>
+          )}
+        </div>
       </div>
       {selected && (
         <CollectionItemDetailsDialog

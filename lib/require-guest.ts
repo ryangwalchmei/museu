@@ -2,10 +2,12 @@ import type { GetServerSideProps } from "next";
 import controller from "infra/controller";
 import { UnauthorizedError } from "infra/errors";
 import session from "models/session";
+import { loginReturnPath } from "lib/login-return";
 
 const requireGuest: GetServerSideProps<Record<string, never>> = async ({
   req,
   res,
+  query,
 }) => {
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
 
@@ -22,7 +24,10 @@ const requireGuest: GetServerSideProps<Record<string, never>> = async ({
   }
 
   return {
-    redirect: { destination: "/", permanent: false },
+    redirect: {
+      destination: loginReturnPath(query?.retorno),
+      permanent: false,
+    },
   };
 };
 

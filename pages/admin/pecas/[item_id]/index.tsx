@@ -9,9 +9,11 @@ import type { AdminPageProps, CollectionItemRecord } from "lib/admin/types";
 import requireAdmin from "lib/require-admin";
 import collectionItem from "models/core/collection-item";
 import styles from "styles/admin.module.css";
+import { itemLink } from "lib/item-link";
 
 type ItemDetailsPageProps = AdminPageProps & {
   collectionItem: CollectionItemRecord | null;
+  shareUrl?: string;
   parent?: Pick<CollectionItemRecord, "id" | "title" | "record_code"> | null;
 };
 export const getServerSideProps: GetServerSideProps<
@@ -41,6 +43,7 @@ export const getServerSideProps: GetServerSideProps<
     return {
       props: {
         ...props,
+        shareUrl: itemLink(item.id),
         parent: parent
           ? {
               id: parent.id,
@@ -84,6 +87,7 @@ export default function ItemDetailsPage(props: ItemDetailsPageProps) {
           item={props.collectionItem}
           items={props.parent ? [props.parent] : []}
           features={props.viewer.features}
+          shareUrl={props.shareUrl!}
         />
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>

@@ -19,6 +19,30 @@ afterEach(() => {
 });
 
 describe("Guest-only pages", () => {
+  test("resumes a valid item destination for an existing session", async () => {
+    jest
+      .spyOn(session, "findOneValidByToken")
+      .mockResolvedValue({ token: "valid-session" });
+    const { context } = createContext("valid-session");
+    const path = "/q/item/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    context.query = { retorno: path };
+
+    await expect(requireGuest(context)).resolves.toEqual({
+      redirect: { destination: path, permanent: false },
+    });
+  });
+
+  test("does not redirect an existing session to an external destination", async () => {
+    jest
+      .spyOn(session, "findOneValidByToken")
+      .mockResolvedValue({ token: "valid-session" });
+    const { context } = createContext("valid-session");
+    context.query = { retorno: "https://example.com" };
+
+    await expect(requireGuest(context)).resolves.toEqual({
+      redirect: { destination: "/", permanent: false },
+    });
+  });
   test("allows anonymous visitors without consulting the database", async () => {
     const lookup = jest.spyOn(session, "findOneValidByToken");
     const { context, setHeader } = createContext();

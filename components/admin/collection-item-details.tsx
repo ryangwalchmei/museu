@@ -16,6 +16,9 @@ import { CollectionItemStatus } from "./collection-item-ui";
 import useCollections from "hooks/use-collections";
 import useCategories from "hooks/use-categories";
 import styles from "styles/admin.module.css";
+import ItemShare from "components/item-share";
+import AdminIcon from "./icons";
+import detailStyles from "styles/item-details.module.css";
 
 function subscribeHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
@@ -26,10 +29,12 @@ export default function CollectionItemDetails({
   item,
   items,
   features,
+  shareUrl,
 }: {
   item: CollectionItemRecord;
   items: Pick<CollectionItemRecord, "id" | "title" | "record_code">[];
   features: string[];
+  shareUrl: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [galleryVersion, setGalleryVersion] = useState(0);
@@ -61,8 +66,7 @@ export default function CollectionItemDetails({
     !!item.category_id && features.includes("read:categories"),
   );
   const parent = items.find((option) => option.id === item.parent_item_id);
-  const fields = [
-    ["Código de registro", item.record_code],
+  const identification = [
     ["Nome do objeto", item.object_name],
     [
       "Coleção",
@@ -79,6 +83,23 @@ export default function CollectionItemDetails({
             ?.name || "Vinculada · consulta indisponível"
         : null,
     ],
+    ["Catalogação", cataloguingLabels[item.cataloguing_status]],
+    ["Incorporação", accessionLabels[item.accession_status]],
+  ];
+  const productionYears = [item.production_start_year, item.production_end_year]
+    .filter((year) => year !== null && year !== undefined)
+    .join(" – ");
+  const origin = [
+    ["Período de produção", productionYears],
+    ["Descrição da data", item.production_date_description],
+    ["Local de produção", item.production_place],
+    ["Procedência", item.provenance_summary],
+    ["Inscrições", item.inscriptions],
+  ].filter(
+    ([, value]) => value !== null && value !== undefined && value !== "",
+  );
+  const isPublic = item.is_active && item.publication_status === "published";
+  const record = [
     [
       "Item superior",
       parent
@@ -87,100 +108,74 @@ export default function CollectionItemDetails({
           ? "Item vinculado indisponível"
           : "Item independente",
     ],
-    ["Descrição", item.description],
-    ["Contexto histórico", item.historical_context],
-    ["Procedência", item.provenance_summary],
-    ["Ano inicial de produção", item.production_start_year],
-    ["Ano final de produção", item.production_end_year],
-    ["Descrição da data", item.production_date_description],
-    ["Local de produção", item.production_place],
-    ["Inscrições", item.inscriptions],
-    ["Catalogação", cataloguingLabels[item.cataloguing_status]],
-    ["Incorporação", accessionLabels[item.accession_status]],
-    ["Notas internas", item.internal_notes],
+    ["Cadastrado em", formatCollectionDate(item.created_at)],
+    ["Atualizado em", formatCollectionDate(item.updated_at)],
     [
-      "Publicada em",
-      item.published_at ? formatCollectionDate(item.published_at) : null,
+      "Publicado em",
+      item.published_at
+        ? formatCollectionDate(item.published_at)
+        : "Ainda não publicado",
     ],
-    ["Cadastrada em", formatCollectionDate(item.created_at)],
-    ["Atualizada em", formatCollectionDate(item.updated_at)],
   ];
-
-  const summaryLabels = [
-    "Nome do objeto",
-    "Coleção",
-    "Categoria",
-    "Catalogação",
-    "Incorporação",
-  ];
-  const summary = fields.filter(([label]) =>
-    summaryLabels.includes(String(label)),
-  );
-  summary.splice(3, 0, [
-    "Produção",
-    item.production_date_description ||
-      [item.production_start_year, item.production_end_year]
-        .filter((year) => year !== null && year !== undefined)
-        .join(" – ") ||
-      null,
-  ]);
   const tabs = [
-    { id: "informacoes", label: "Informações" },
-    { id: "midias", label: "Mídias" },
-    { id: "documentos", label: "Documentos" },
-    { id: "vinculos", label: "Histórico e vínculos" },
+    { id: "informacoes", label: "Informações", icon: "info" as const },
+    { id: "midias", label: "Mídias", icon: "media" as const },
+    { id: "documentos", label: "Documentos", icon: "documents" as const },
+    { id: "vinculos", label: "Histórico e vínculos", icon: "history" as const },
   ];
 
   return (
-    <section className={styles.panel}>
-      <header className={styles.itemFullHeader}>
-        <div>
-          <p className={styles.eyebrow}>{item.record_code}</p>
+    <section className={`${styles.panel} ${detailStyles.ficha}`}>
+      <header className={detailStyles.header}>
+        <div className={detailStyles.heading}>
+          <div className={detailStyles.identity}>
+            <span className={detailStyles.code}>{item.record_code}</span>
+            <CollectionItemStatus item={item} />
+          </div>
           <h1>{item.title}</h1>
-          <CollectionItemStatus item={item} />
+          <p className={detailStyles.visibility}>
+            {isPublic
+              ? "Publicado para consulta de visitantes."
+              : "Acesso restrito à equipe com permissão."}
+          </p>
         </div>
-        {features.includes("update:collection_items") && (
-          <Link
-            href={withAdminReturn(
-              `/admin/pecas/${item.id}/editar`,
-              router.asPath,
-            )}
-            className={styles.primaryButton}
-            aria-disabled={busy}
-            onClick={(event) => {
-              if (busy) event.preventDefault();
-            }}
-          >
-            Editar item
-          </Link>
-        )}
+        <div className={detailStyles.actions}>
+          {features.includes("read:collection_items") && (
+            <ItemShare url={shareUrl} title={item.title} disabled={busy} />
+          )}
+          {features.includes("read:collection_items") && (
+            <Link
+              href={`/admin/pecas/${item.id}/etiqueta`}
+              className={styles.secondaryButton}
+              aria-disabled={busy}
+              onClick={(event) => {
+                if (busy) event.preventDefault();
+              }}
+            >
+              <AdminIcon name="print" />
+              Imprimir etiqueta
+            </Link>
+          )}
+          {features.includes("update:collection_items") && (
+            <Link
+              href={withAdminReturn(
+                `/admin/pecas/${item.id}/editar`,
+                router.asPath,
+              )}
+              className={styles.primaryButton}
+              aria-disabled={busy}
+              onClick={(event) => {
+                if (busy) event.preventDefault();
+              }}
+            >
+              <AdminIcon name="edit" />
+              Editar item
+            </Link>
+          )}
+        </div>
       </header>
-      <div className={styles.itemFullHero}>
-        <ItemMediaGallery
-          key={`${item.id}:${galleryVersion}`}
-          itemId={item.id}
-          features={features}
-          onAddMedia={() => {
-            selectTab("midias");
-            const tab = document.getElementById("tab-midias");
-            tab?.focus();
-            tab?.scrollIntoView({ block: "center" });
-          }}
-        />
-        <section aria-label="Resumo do item" className={styles.itemFullSummary}>
-          <h2>Sobre o item</h2>
-          <dl className={styles.itemDetails}>
-            {summary.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value ?? "Não informado"}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </div>
       <div
-        className={styles.itemFullTabs}
+        className={detailStyles.tabs}
         role="tablist"
         aria-label="Detalhes do item"
         onKeyDown={(event) => {
@@ -218,11 +213,12 @@ export default function CollectionItemDetails({
             disabled={busy}
             onClick={() => selectTab(tab.id)}
           >
+            <AdminIcon name={tab.icon} />
             {tab.label}
           </button>
         ))}
       </div>
-      <div className={styles.itemFullContent}>
+      <div className={detailStyles.content}>
         <div
           role="tabpanel"
           id="panel-informacoes"
@@ -230,20 +226,124 @@ export default function CollectionItemDetails({
           hidden={activeTab !== "informacoes"}
           tabIndex={0}
         >
-          <dl className={styles.itemDetails}>
-            {fields
-              .filter(
-                ([label]) =>
-                  !summaryLabels.includes(String(label)) &&
-                  label !== "Código de registro",
-              )
-              .map(([label, value]) => (
+          <div className={detailStyles.overview}>
+            <div className={detailStyles.gallery}>
+              <ItemMediaGallery
+                key={`${item.id}:${galleryVersion}`}
+                itemId={item.id}
+                features={features}
+                onAddMedia={() => {
+                  selectTab("midias");
+                  const tab = document.getElementById("tab-midias");
+                  tab?.focus();
+                  tab?.scrollIntoView({ block: "center" });
+                }}
+              />
+            </div>
+            <section
+              aria-labelledby="item-identification-title"
+              className={detailStyles.identification}
+            >
+              <p className={detailStyles.sectionLabel}>FICHA DO ACERVO</p>
+              <h2 id="item-identification-title">Identificação do item</h2>
+              <dl className={detailStyles.facts}>
+                {identification.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd className={!value ? detailStyles.missing : undefined}>
+                      {value || "Não informado"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </div>
+          <div className={detailStyles.detailsGrid}>
+            <section
+              className={detailStyles.card}
+              aria-labelledby="item-description-title"
+            >
+              <div className={detailStyles.cardTitle}>
+                <AdminIcon name="documents" />
+                <h2 id="item-description-title">Descrição e contexto</h2>
+              </div>
+              {item.description || item.historical_context ? (
+                <div className={detailStyles.narrative}>
+                  {item.description && (
+                    <div>
+                      <h3>Descrição</h3>
+                      <p>{item.description}</p>
+                    </div>
+                  )}
+                  {item.historical_context && (
+                    <div>
+                      <h3>Contexto histórico</h3>
+                      <p>{item.historical_context}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className={detailStyles.empty}>
+                  A descrição e o contexto histórico ainda não foram
+                  preenchidos.
+                </p>
+              )}
+            </section>
+            <section
+              className={detailStyles.card}
+              aria-labelledby="item-origin-title"
+            >
+              <div className={detailStyles.cardTitle}>
+                <AdminIcon name="locations" />
+                <h2 id="item-origin-title">Origem e produção</h2>
+              </div>
+              {origin.length ? (
+                <dl className={detailStyles.facts}>
+                  {origin.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className={detailStyles.empty}>
+                  As informações de produção e procedência ainda não foram
+                  preenchidas.
+                </p>
+              )}
+            </section>
+          </div>
+          <section
+            className={detailStyles.notes}
+            aria-labelledby="item-notes-title"
+          >
+            <div className={detailStyles.cardTitle}>
+              <AdminIcon name="lock" />
+              <h2 id="item-notes-title">Notas internas</h2>
+              <span>Somente equipe</span>
+            </div>
+            <p
+              className={
+                item.internal_notes ? detailStyles.noteText : detailStyles.empty
+              }
+            >
+              {item.internal_notes || "Nenhuma nota interna registrada."}
+            </p>
+          </section>
+          <section
+            className={detailStyles.record}
+            aria-label="Dados do registro"
+          >
+            <dl className={detailStyles.facts}>
+              {record.map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
-                  <dd>{value ?? "Não informado"}</dd>
+                  <dd>{value}</dd>
                 </div>
               ))}
-          </dl>
+            </dl>
+          </section>
         </div>
         <div
           role="tabpanel"

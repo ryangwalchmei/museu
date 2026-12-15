@@ -1,0 +1,267 @@
+.page {
+  padding: 32px 24px 56px;
+}
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.heading {
+  margin-bottom: 32px;
+}
+.eyebrow {
+  margin: 32px 0 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: var(--green);
+}
+.heading h1 {
+  margin: 0 0 12px;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+}
+.heading > p:last-child {
+  margin: 0;
+  color: var(--muted);
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.preview {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.previewHeading {
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.previewHeading h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.previewHeading span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.stage {
+  padding: 48px 24px;
+  min-height: 320px;
+  display: grid;
+  place-items: center;
+  background-color: var(--subtle);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.previewNote {
+  margin: 0;
+  padding: 16px 24px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.controls {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  min-width: 0;
+}
+.recordCode {
+  display: inline-block;
+  background: var(--green-tint);
+  color: var(--green);
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.controls h2 {
+  margin: 16px 0 8px;
+  font-size: 20px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.printTips {
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.printTips h3 {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.printTips ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.printTips li + li {
+  margin-top: 8px;
+}
+.destination {
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.destination summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.url {
+  font-size: 11px;
+  color: var(--muted);
+}
+.error {
+  color: var(--danger);
+}
+.stage .label {
+  box-shadow: 0 8px 24px #0000000d;
+}
+@media (max-width: 800px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .stage {
+    min-height: 280px;
+  }
+}
+.controls p {
+  margin: 12px 0;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 24px 0;
+}
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.destination {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.destination a {
+  color: inherit;
+}
+.label {
+  display: grid;
+  grid-template-columns: 32mm minmax(0, 1fr);
+  gap: 4mm;
+  align-items: center;
+  width: 80mm;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 4mm;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #000;
+  color-scheme: light;
+  break-inside: avoid;
+}
+.label img {
+  display: block;
+  width: 32mm;
+  height: 32mm;
+  max-width: 100%;
+  object-fit: contain;
+}
+.caption {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.museum {
+  margin: 0 0 2mm;
+  font-size: 10pt;
+  font-weight: 700;
+}
+.caption h2 {
+  margin: 0 0 2mm;
+  font-size: 10pt;
+  line-height: 1.35;
+}
+.code {
+  margin: 0 0 2mm;
+  font-size: 9pt;
+}
+.scan {
+  margin: 0;
+  font-size: 8pt;
+}
+@media (max-width: 420px) {
+  .page {
+    padding: 16px;
+  }
+  .label {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .caption {
+    text-align: center;
+  }
+  .stage {
+    padding: 32px 16px;
+  }
+  .controls,
+  .previewHeading {
+    padding: 20px;
+  }
+}
+@media print {
+  :global(html) {
+    background: #fff;
+  }
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+  .page {
+    padding: 0;
+    min-height: 0;
+    background: #fff;
+    color: #000;
+  }
+  .controls,
+  .heading,
+  .previewHeading,
+  .previewNote {
+    display: none;
+  }
+  .container,
+  .workspace,
+  .preview,
+  .stage {
+    display: block;
+    padding: 0;
+    margin: 0;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  .stage .label {
+    box-shadow: none;
+  }
+  .label {
+    grid-template-columns: 32mm minmax(0, 1fr);
+    width: 80mm;
+    max-width: none;
+    margin: 0;
+    border: 0;
+  }
+  .caption {
+    text-align: left;
+  }
+}
