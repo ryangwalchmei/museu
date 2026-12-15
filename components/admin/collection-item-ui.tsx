@@ -9,6 +9,8 @@ import {
 } from "lib/admin/collection-items";
 import { formatCollectionDate } from "lib/admin/client";
 import styles from "styles/admin.module.css";
+import ui from "styles/item-list.module.css";
+import AdminIcon from "./icons";
 
 export function CollectionItemStats({
   items,
@@ -20,13 +22,22 @@ export function CollectionItemStats({
   failed: boolean;
 }) {
   const stats = [
-    { label: "Itens cadastrados", count: items.length },
+    {
+      label: "Itens cadastrados",
+      count: items.length,
+      icon: "collections" as const,
+      hint: "Todo o acervo registrado",
+    },
     {
       label: "Em rascunho",
+      icon: "edit" as const,
+      hint: "Ainda não publicados",
       count: items.filter((item) => item.publication_status === "draft").length,
     },
     {
       label: "Publicados e ativos",
+      icon: "check" as const,
+      hint: "Disponíveis para consulta pública",
       count: items.filter(
         (item) => item.publication_status === "published" && item.is_active,
       ).length,
@@ -34,18 +45,26 @@ export function CollectionItemStats({
   ];
 
   return (
-    <div className={styles.stats}>
+    <section
+      className={ui.stats}
+      aria-label="Resumo dos itens"
+      aria-busy={loading}
+    >
       {stats.map((stat) => (
-        <div key={stat.label} className={styles.statCard}>
+        <div key={stat.label} className={ui.stat}>
+          <span className={ui.statIcon}>
+            <AdminIcon name={stat.icon} />
+          </span>
           <div>
-            <span>{stat.label}</span>
+            <p>{stat.label}</p>
+            <strong>
+              {loading || failed ? "—" : stat.count.toLocaleString("pt-BR")}
+            </strong>
+            <small>{stat.hint}</small>
           </div>
-          <strong>
-            {loading || failed ? "—" : stat.count.toLocaleString("pt-BR")}
-          </strong>
         </div>
       ))}
-    </div>
+    </section>
   );
 }
 
@@ -81,14 +100,14 @@ export function CollectionItemList({
 
   function actions(item: CollectionItemRecord) {
     return (
-      <div className={`${styles.collectionActions} ${styles.itemActions}`}>
+      <div className={ui.itemActions}>
         <button
           className={styles.editLink}
           onClick={() => onView(item)}
-          aria-label={`Consultar item ${item.title}`}
+          aria-label={`Consulta rápida de ${item.title}`}
           aria-haspopup="dialog"
         >
-          Consultar
+          Consulta rápida
         </button>
         <AuditHistoryLink
           entity="collection_items"
@@ -121,52 +140,94 @@ export function CollectionItemList({
     );
   }
 
+  function identity(item: CollectionItemRecord) {
+    return (
+      <div className={ui.identity}>
+        <span className={ui.recordCode}>{item.record_code}</span>
+        <Link
+          href={withAdminReturn(`/admin/pecas/${item.id}`, router.asPath)}
+          className={ui.itemTitle}
+        >
+          {item.title}
+        </Link>
+        {item.object_name && (
+          <p className={ui.objectName}>{item.object_name}</p>
+        )}
+      </div>
+    );
+  }
+
   if (view === "grid")
     return (
-      <div className={styles.mediaGrid}>
+      <ul className={ui.grid} aria-label="Itens do acervo">
         {items.map((item) => (
-          <article key={item.id} className={styles.mediaCard}>
-            <div className={styles.mediaCardBody}>
+          <li key={item.id} className={ui.card}>
+            <div className={ui.cardTop}>
+              <span className={ui.cardIcon}>
+                <AdminIcon name="collections" />
+              </span>
               <CollectionItemStatus item={item} />
-              <h3 title={item.title}>{item.title}</h3>
-              <p className={styles.mediaCredit}>{item.record_code}</p>
-              <p className={styles.description}>
-                {item.description || "Sem descrição."}
-              </p>
-              {actions(item)}
             </div>
-          </article>
+            {identity(item)}
+            <p className={ui.description}>
+              {item.description || "Este item ainda não tem uma descrição."}
+            </p>
+            <dl className={ui.cardMetadata}>
+              <div>
+                <dt>Catalogação</dt>
+                <dd>{cataloguingLabels[item.cataloguing_status]}</dd>
+              </div>
+              <div>
+                <dt>Cadastrado em</dt>
+                <dd>
+                  <time dateTime={item.created_at}>
+                    {formatCollectionDate(item.created_at)}
+                  </time>
+                </dd>
+              </div>
+            </dl>
+            {actions(item)}
+          </li>
         ))}
-      </div>
+      </ul>
     );
 
   return (
-    <div className={styles.tableWrapper}>
-      <table className={styles.table}>
+    <div className={ui.tableWrapper}>
+      <table className={ui.table} role="table">
         <caption className={styles.srOnly}>Itens do acervo</caption>
-        <thead>
-          <tr>
-            <th scope="col">Item</th>
-            <th scope="col">Catalogação</th>
-            <th scope="col">Publicação</th>
-            <th scope="col">Cadastrada em</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Item
+            </th>
+            <th scope="col" role="columnheader">
+              Catalogação
+            </th>
+            <th scope="col" role="columnheader">
+              Publicação
+            </th>
+            <th scope="col" role="columnheader">
+              Cadastrado em
+            </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {items.map((item) => (
-            <tr key={item.id}>
-              <td>
-                <div className={styles.collectionIdentity}>
-                  <strong>{item.title}</strong>
-                  <span>{item.record_code}</span>
-                  {actions(item)}
-                </div>
+            <tr key={item.id} role="row">
+              <td role="cell">
+                {identity(item)}
+                {actions(item)}
               </td>
-              <td>{cataloguingLabels[item.cataloguing_status]}</td>
-              <td>
+              <td role="cell" data-label="Catalogação">
+                <span className={ui.cataloguing}>
+                  {cataloguingLabels[item.cataloguing_status]}
+                </span>
+              </td>
+              <td role="cell" data-label="Publicação">
                 <CollectionItemStatus item={item} />
               </td>
-              <td>
+              <td role="cell" data-label="Cadastrado em">
                 <time dateTime={item.created_at}>
                   {formatCollectionDate(item.created_at)}
                 </time>

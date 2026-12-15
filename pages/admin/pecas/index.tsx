@@ -16,6 +16,7 @@ import useCollectionItems from "hooks/use-collection-items";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps, CollectionItemRecord } from "lib/admin/types";
 import styles from "styles/admin.module.css";
+import ui from "styles/item-list.module.css";
 
 export const getServerSideProps = requireAdmin("read:collection_items");
 const PAGE_SIZE = 8;
@@ -35,6 +36,7 @@ export default function CollectionItemsPage(props: AdminPageProps) {
   );
   const [deletedName, setDeletedName] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   function refreshAfterDeletion() {
     setDeletingItem(null);
     reload();
@@ -98,6 +100,15 @@ export default function CollectionItemsPage(props: AdminPageProps) {
         .length,
     })),
   ];
+  const hasFilters =
+    !!query.trim() || filter !== "all" || activeFilter !== "all";
+  function clearFilters() {
+    setQuery("");
+    setFilter("all");
+    setActiveFilter("all");
+    setPage(1);
+    searchRef.current?.focus();
+  }
   const created =
     !dismissed &&
     collectionItems.some((item) => item.id === router.query.criada);
@@ -108,7 +119,7 @@ export default function CollectionItemsPage(props: AdminPageProps) {
 
   return (
     <AdminLayout {...props} title="Itens do acervo" section="collection_items">
-      <div className={styles.pageHeading}>
+      <div className={`${styles.pageHeading} ${ui.heading}`}>
         <div>
           <p className={styles.eyebrow}>ORGANIZAÇÃO DO ACERVO</p>
           <h1 ref={headingRef} tabIndex={-1}>
@@ -118,7 +129,7 @@ export default function CollectionItemsPage(props: AdminPageProps) {
             Identifique, catalogue e publique os itens que compõem o acervo.
           </p>
         </div>
-        <div className={styles.itemHeaderActions}>
+        <div className={ui.headerActions}>
           <Link href="/admin/pecas/ler-qr" className={styles.secondaryButton}>
             Ler QR Code
           </Link>
@@ -190,32 +201,72 @@ export default function CollectionItemsPage(props: AdminPageProps) {
         loading={loading}
         failed={!!error}
       />
-      <section className={styles.panel} aria-label="Gerenciar itens">
-        <div className={styles.panelHeading}>
+      <section
+        className={`${styles.panel} ${ui.panel}`}
+        aria-label="Gerenciar itens"
+      >
+        <div className={ui.panelHeading}>
           <div>
-            <h2>Gerenciar itens</h2>
-            <p>Encontre e consulte os itens cadastrados.</p>
+            <h2>Explore o acervo</h2>
+            <p>Busque um registro ou acompanhe sua publicação.</p>
           </div>
           <button
-            className={styles.iconButton}
+            type="button"
+            className={styles.secondaryButton}
             aria-label="Atualizar itens"
-            title="Atualizar itens"
             onClick={reload}
             disabled={loading}
           >
             <AdminIcon name="refresh" />
+            Atualizar
           </button>
         </div>
-        <div className={styles.toolbar}>
+        <div className={ui.searchRow}>
+          <div className={ui.searchField}>
+            <label htmlFor="item-search">Buscar no acervo</label>
+            <div className={ui.search}>
+              <AdminIcon name="search" />
+              <input
+                ref={searchRef}
+                id="item-search"
+                type="search"
+                placeholder="Título ou código de registro"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+          </div>
+          <div className={ui.selectField}>
+            <label htmlFor="item-active-filter">Situação do item</label>
+            <select
+              id="item-active-filter"
+              value={activeFilter}
+              onChange={(event) => {
+                setActiveFilter(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">Ativos e inativos</option>
+              <option value="active">Somente ativos</option>
+              <option value="inactive">Somente inativos</option>
+            </select>
+          </div>
+        </div>
+        <div className={ui.filterRow}>
           <div
-            className={styles.filters}
+            className={ui.publicationFilters}
             role="group"
             aria-label="Filtrar por publicação"
           >
             {filters.map((option) => (
               <button
+                type="button"
                 key={option.value}
                 aria-pressed={filter === option.value}
+                aria-controls="item-results"
                 onClick={() => {
                   setFilter(option.value);
                   setPage(1);
@@ -226,122 +277,113 @@ export default function CollectionItemsPage(props: AdminPageProps) {
               </button>
             ))}
           </div>
-          <div className={styles.search}>
-            <AdminIcon name="search" />
-            <input
-              type="search"
-              aria-label="Buscar itens"
-              placeholder="Buscar por título ou código…"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-        </div>
-        <div className={styles.toolbar}>
-          <div className={styles.field}>
-            <label htmlFor="item-active-filter">Situação</label>
-            <select
-              id="item-active-filter"
-              value={activeFilter}
-              onChange={(event) => {
-                setActiveFilter(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">Todos os itens</option>
-              <option value="active">Ativos</option>
-              <option value="inactive">Inativos</option>
-            </select>
-          </div>
-          <div
-            className={styles.filters}
-            role="group"
-            aria-label="Visualização"
-          >
+          <div className={ui.viewSwitch} role="group" aria-label="Visualização">
             <button
+              type="button"
               aria-pressed={view === "list"}
               onClick={() => setView("list")}
             >
-              Lista
+              <AdminIcon name="menu" /> Lista
             </button>
             <button
+              type="button"
               aria-pressed={view === "grid"}
               onClick={() => setView("grid")}
             >
-              Grade
+              <AdminIcon name="overview" /> Grade
             </button>
           </div>
         </div>
-        {loading ? (
-          <div className={styles.loading} role="status">
-            <span className={styles.spinner} />
-            Carregando itens…
-          </div>
-        ) : error ? (
-          <div className={styles.empty}>
-            <p role="alert">{error}</p>
-            <button className={styles.secondaryButton} onClick={reload}>
-              Tentar novamente
-            </button>
-          </div>
-        ) : !collectionItems.length ? (
-          <div className={styles.empty}>
-            <h2>Nenhum item cadastrado</h2>
-            <p>Comece a registrar os itens do acervo.</p>
-            {canCreate && (
-              <Link
-                href={withAdminReturn("/admin/pecas/novo", router.asPath)}
-                className={styles.primaryButton}
-              >
-                Cadastrar primeiro item
-              </Link>
+        <div className={ui.resultsSummary}>
+          <p role="status">
+            {loading ? (
+              "Carregando itens…"
+            ) : error ? (
+              "Consulta indisponível"
+            ) : (
+              <>
+                <strong>{filtered.length.toLocaleString("pt-BR")}</strong>{" "}
+                {filtered.length === 1
+                  ? "item encontrado"
+                  : "itens encontrados"}
+                {hasFilters ? " com os filtros atuais" : " no acervo"}
+              </>
             )}
-          </div>
-        ) : !filtered.length ? (
-          <div className={styles.empty}>
-            <span className={styles.emptyIcon}>
-              <AdminIcon name="search" />
-            </span>
-            <h2>Nenhum item encontrado</h2>
-            <p>Tente outro título ou ajuste o filtro de publicação.</p>
+          </p>
+          {hasFilters && (
             <button
-              className={styles.secondaryButton}
-              onClick={() => {
-                setQuery("");
-                setFilter("all");
-                setActiveFilter("all");
-                setPage(1);
-              }}
+              type="button"
+              className={ui.clearFilters}
+              onClick={clearFilters}
             >
-              Limpar filtros
+              <AdminIcon name="close" /> Limpar filtros
             </button>
-          </div>
-        ) : (
-          <CollectionItemList
-            canReadAudit={props.viewer.features.includes("read:audit_events")}
-            view={view}
-            onView={consult}
-            onDelete={
-              props.viewer.features.includes("delete:collection_items")
-                ? setDeletingItem
-                : undefined
-            }
-            canEdit={props.viewer.features.includes("update:collection_items")}
-            items={items}
-          />
-        )}
+          )}
+        </div>
+        <div id="item-results" aria-busy={loading}>
+          {loading ? (
+            <div className={styles.loading} role="status">
+              <span className={styles.spinner} />
+              Carregando itens…
+            </div>
+          ) : error ? (
+            <div className={styles.empty}>
+              <p role="alert">{error}</p>
+              <button className={styles.secondaryButton} onClick={reload}>
+                Tentar novamente
+              </button>
+            </div>
+          ) : !collectionItems.length ? (
+            <div className={styles.empty}>
+              <span className={styles.emptyIcon}>
+                <AdminIcon name="collections" />
+              </span>
+              <h2>O acervo começa pelo primeiro registro</h2>
+              <p>Comece a registrar os itens do acervo.</p>
+              {canCreate && (
+                <Link
+                  href={withAdminReturn("/admin/pecas/novo", router.asPath)}
+                  className={styles.primaryButton}
+                >
+                  Cadastrar primeiro item
+                </Link>
+              )}
+            </div>
+          ) : !filtered.length ? (
+            <div className={styles.empty}>
+              <span className={styles.emptyIcon}>
+                <AdminIcon name="search" />
+              </span>
+              <h2>Nenhum item encontrado</h2>
+              <p>Busque outro título ou código, ou ajuste os filtros acima.</p>
+            </div>
+          ) : (
+            <CollectionItemList
+              canReadAudit={props.viewer.features.includes("read:audit_events")}
+              view={view}
+              onView={consult}
+              onDelete={
+                props.viewer.features.includes("delete:collection_items")
+                  ? setDeletingItem
+                  : undefined
+              }
+              canEdit={props.viewer.features.includes(
+                "update:collection_items",
+              )}
+              items={items}
+            />
+          )}
+        </div>
         {!loading && !error && filtered.length > 0 && (
-          <div className={styles.pagination}>
+          <div className={`${styles.pagination} ${ui.pagination}`}>
             <p aria-live="polite">
               Mostrando{" "}
               <strong>
                 {(currentPage - 1) * PAGE_SIZE + 1}–
                 {Math.min(currentPage * PAGE_SIZE, filtered.length)}
               </strong>{" "}
-              de <strong>{filtered.length}</strong> itens
+              de <strong>{filtered.length}</strong>{" "}
+              {filtered.length === 1 ? "item" : "itens"}
             </p>
             <nav aria-label="Paginação de itens">
               <button
