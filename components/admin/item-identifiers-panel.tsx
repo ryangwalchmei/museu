@@ -1,4 +1,6 @@
 import AuditHistoryLink from "./audit-history-link";
+import AdminIcon from "./icons";
+import { formatCollectionDate } from "lib/admin/client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
@@ -6,6 +8,7 @@ import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
 import type { ItemIdentifier } from "models/core/item-identifier";
 import useAgents from "hooks/use-agents";
 import styles from "styles/admin.module.css";
+import ui from "styles/item-identifiers.module.css";
 
 type IdentifierRecord = Omit<
   ItemIdentifier,
@@ -48,6 +51,7 @@ export default function ItemIdentifiersPanel({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const lock = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const deleteRef = useRef<HTMLTextAreaElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const agents = useAgents(canReadAgents && (canRead || editing !== null));
   const current = editing && editing !== "new" ? editing : null;
@@ -123,6 +127,10 @@ export default function ItemIdentifiersPanel({
       : null;
     (row ?? headingRef.current)?.focus();
   }, [loading, records, highlightedId]);
+
+  useEffect(() => {
+    if (deleting && !summary) deleteRef.current?.focus();
+  }, [deleting, summary]);
 
   function cancelEditing() {
     setEditing(null);
@@ -251,19 +259,31 @@ export default function ItemIdentifiersPanel({
 
   return (
     <section
-      className={styles.identifierPanel}
+      className={summary ? styles.identifierPanel : ui.panel}
       aria-label="Identificadores do item"
       aria-busy={busy}
     >
-      <div className={styles.panelHeading}>
+      <div className={summary ? styles.panelHeading : ui.panelHeading}>
         <div>
           <h2 ref={headingRef} tabIndex={-1}>
-            Outros identificadores
+            {summary ? "Outros identificadores" : "Códigos e referências"}
           </h2>
-          <p>
-            Registre códigos antigos ou referências de outras instituições,
-            quando houver.
-          </p>
+          {summary ? (
+            <p>
+              Registre códigos antigos ou referências de outras instituições,
+              quando houver.
+            </p>
+          ) : (
+            <p role="status">
+              {!canRead
+                ? "Adicione referências conforme as permissões da sua conta."
+                : loading
+                  ? "Carregando referências…"
+                  : loadError
+                    ? "Consulta indisponível"
+                    : `${records.length} ${records.length === 1 ? "identificador complementar cadastrado" : "identificadores complementares cadastrados"}`}
+            </p>
+          )}
         </div>
         {summary && (
           <Link
@@ -281,19 +301,42 @@ export default function ItemIdentifiersPanel({
               : "Consultar identificadores"}
           </Link>
         )}
-        {canCreate && !editing && (
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            disabled={busy || uncertain}
-            onClick={() => {
-              setEditing("new");
-              setDeleting(null);
-              setError("");
-            }}
-          >
-            Adicionar identificador
-          </button>
+        {!summary && (
+          <div className={ui.headerActions}>
+            {canRead && (
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={refresh}
+                disabled={
+                  loading ||
+                  busy ||
+                  editing !== null ||
+                  deleting !== null ||
+                  uncertain
+                }
+                aria-label="Atualizar identificadores"
+              >
+                <AdminIcon name="refresh" />
+                Atualizar
+              </button>
+            )}
+            {canCreate && !editing && (
+              <button
+                type="button"
+                className={styles.primaryButton}
+                disabled={busy || uncertain}
+                onClick={() => {
+                  setEditing("new");
+                  setDeleting(null);
+                  setError("");
+                }}
+              >
+                <AdminIcon name="plus" />
+                Adicionar identificador
+              </button>
+            )}
+          </div>
         )}
       </div>
       {notice && (
@@ -325,13 +368,21 @@ export default function ItemIdentifiersPanel({
           ref={formRef}
           onSubmit={save}
           key={current?.id ?? "new"}
-          className={styles.identifierForm}
+          className={summary ? styles.identifierForm : ui.form}
         >
-          <h3>{current ? "Editar identificador" : "Novo identificador"}</h3>
-          <fieldset
-            disabled={busy || uncertain}
-            className={styles.identifierFields}
-          >
+          <div className={ui.formHeading}>
+            <span className={ui.itemIcon}>
+              <AdminIcon name={current ? "edit" : "categories"} />
+            </span>
+            <div>
+              <h3>{current ? "Editar identificador" : "Novo identificador"}</h3>
+              <p>
+                Informe o tipo de referência e o código. Os campos com * são
+                obrigatórios.
+              </p>
+            </div>
+          </div>
+          <fieldset disabled={busy || uncertain} className={ui.fields}>
             <div className={styles.field}>
               <label htmlFor="identifier-type">Tipo *</label>
               <input
@@ -380,8 +431,9 @@ export default function ItemIdentifiersPanel({
               </select>
               {!canReadAgents && (
                 <p>
-                  Você não possui permissão para consultar agentes. O vínculo
-                  existente será mantido.
+                  {current
+                    ? "Você não possui permissão para consultar agentes. O vínculo existente será mantido."
+                    : "Sua conta não pode consultar agentes. Você pode cadastrar a referência sem informar quem a emitiu."}
                 </p>
               )}
               {agents.loading && <p role="status">Carregando agentes…</p>}
@@ -391,7 +443,7 @@ export default function ItemIdentifiersPanel({
                 </p>
               )}
             </div>
-            <div className={styles.field}>
+            <div className={`${styles.field} ${ui.wide}`}>
               <label htmlFor="identifier-notes">Observações (opcional)</label>
               <textarea
                 id="identifier-notes"
@@ -401,7 +453,7 @@ export default function ItemIdentifiersPanel({
               />
             </div>
           </fieldset>
-          <div className={styles.identifierActions}>
+          <div className={ui.formActions}>
             <button
               type="button"
               className={styles.secondaryButton}
@@ -421,11 +473,26 @@ export default function ItemIdentifiersPanel({
         </form>
       )}
       {!canRead ? (
-        <p>A consulta dos identificadores exige permissão de leitura.</p>
+        summary ? (
+          <p>A consulta dos identificadores exige permissão de leitura.</p>
+        ) : (
+          <div className={ui.state}>
+            <AdminIcon name="lock" />
+            <p>A consulta dos identificadores exige permissão de leitura.</p>
+          </div>
+        )
       ) : loading ? (
-        <p role="status">Carregando identificadores…</p>
+        summary ? (
+          <p role="status">Carregando identificadores…</p>
+        ) : (
+          <div className={ui.state} role="status">
+            <span className={styles.spinner} />
+            <p>Carregando identificadores…</p>
+          </div>
+        )
       ) : loadError ? (
-        <div role="alert">
+        <div role="alert" className={summary ? undefined : ui.state}>
+          {!summary && <AdminIcon name="info" />}
           <p>{loadError}</p>
           <button
             type="button"
@@ -436,26 +503,47 @@ export default function ItemIdentifiersPanel({
           </button>
         </div>
       ) : records.length === 0 ? (
-        <p>
-          Nenhum identificador adicional. O código de registro do item continua
-          sendo sua identificação principal.
-        </p>
+        summary ? (
+          <p>
+            Nenhum identificador adicional. O código de registro do item
+            continua sendo sua identificação principal.
+          </p>
+        ) : (
+          !editing && (
+            <div className={ui.state}>
+              <span className={ui.emptyIcon}>
+                <AdminIcon name="categories" />
+              </span>
+              <h3>Nenhuma referência adicional</h3>
+              <p>
+                Se o item já teve outro código ou aparece em um inventário
+                externo, registre essa referência aqui.
+              </p>
+              <small>
+                O código principal já identifica o item. Adicione outras
+                referências apenas quando houver.
+              </small>
+            </div>
+          )
+        )
       ) : (
-        <ul ref={listRef} className={styles.identifierList}>
+        <ul
+          ref={listRef}
+          className={summary ? styles.identifierList : ui.list}
+          aria-label="Identificadores cadastrados"
+        >
           {records.map((record) => (
             <li
               key={record.id}
               data-identifier-id={record.id}
               tabIndex={-1}
-              className={
-                record.id === highlightedId
-                  ? styles.identifierHighlighted
-                  : undefined
-              }
+              className={`${summary ? "" : ui.record} ${record.id === highlightedId ? styles.identifierHighlighted : ""}`}
             >
-              <div className={styles.identifierContent}>
-                <strong>{record.identifier_type}</strong>
-                <p>{record.value}</p>
+              <div className={summary ? styles.identifierContent : ui.content}>
+                <strong className={summary ? undefined : ui.type}>
+                  {record.identifier_type}
+                </strong>
+                <p className={summary ? undefined : ui.value}>{record.value}</p>
                 {record.issuer_agent_id && (
                   <p>
                     Emitido por:{" "}
@@ -465,16 +553,30 @@ export default function ItemIdentifiersPanel({
                   </p>
                 )}
                 {!summary && record.notes && (
-                  <p className={styles.identifierNotes}>{record.notes}</p>
+                  <div className={ui.notes}>
+                    <span>Observações</span>
+                    <p className={styles.identifierNotes}>{record.notes}</p>
+                  </div>
                 )}
               </div>
-              <AuditHistoryLink
-                entity="item_identifiers"
-                id={record.id}
-                allowed={features.includes("read:audit_events")}
-              />
+              {!summary && (
+                <p className={ui.date}>
+                  Atualizado em{" "}
+                  <time dateTime={record.updated_at}>
+                    {formatCollectionDate(record.updated_at)}
+                  </time>
+                </p>
+              )}
+              <div className={summary ? undefined : ui.audit}>
+                <AuditHistoryLink
+                  entity="item_identifiers"
+                  id={record.id}
+                  allowed={features.includes("read:audit_events")}
+                />
+              </div>
               {deleting === record.id ? (
-                <div>
+                <div className={ui.deletePanel}>
+                  <h3>Excluir identificador</h3>
                   <p>
                     Excluir “{record.value}” ({record.identifier_type})? Ele
                     sairá da lista. O histórico será preservado, e este código
@@ -485,6 +587,7 @@ export default function ItemIdentifiersPanel({
                       Justificativa da exclusão *
                     </label>
                     <textarea
+                      ref={deleteRef}
                       id="identifier-delete-reason"
                       value={deleteReason}
                       onChange={(event) => setDeleteReason(event.target.value)}
@@ -513,7 +616,11 @@ export default function ItemIdentifiersPanel({
                   </div>
                 </div>
               ) : (
-                <div className={styles.identifierActions}>
+                <div
+                  className={
+                    summary ? styles.identifierActions : ui.recordActions
+                  }
+                >
                   {canUpdate && (
                     <button
                       type="button"
@@ -526,6 +633,7 @@ export default function ItemIdentifiersPanel({
                         setError("");
                       }}
                     >
+                      <AdminIcon name="edit" />
                       Editar
                     </button>
                   )}
@@ -541,6 +649,7 @@ export default function ItemIdentifiersPanel({
                         setError("");
                       }}
                     >
+                      <AdminIcon name="trash" />
                       Excluir
                     </button>
                   )}
