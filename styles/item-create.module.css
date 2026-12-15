@@ -1,0 +1,332 @@
+.intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 24px;
+  margin-bottom: 28px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--green-tint);
+}
+.introIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--green);
+}
+.intro strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.intro p {
+  margin-top: 5px;
+  max-width: 760px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 28px;
+  align-items: start;
+}
+.form {
+  min-width: 0;
+}
+.formBody {
+  display: grid;
+  gap: 24px;
+}
+.form .section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  scroll-margin-top: 24px;
+}
+.section:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.section legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  float: left;
+  width: 100%;
+  grid-column: 1 / -1;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.sectionNumber {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--subtle);
+  color: var(--green);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.section .sectionDescription {
+  grid-column: 1 / -1;
+  margin-top: -12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.section > div {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.section input:not([type="checkbox"]),
+.section select,
+.section textarea {
+  font-size: 13px;
+  border-radius: 8px;
+}
+.section input,
+.section select,
+.section textarea,
+.formBody > [role="alert"] {
+  scroll-margin-block: 150px;
+}
+.section .helpButton {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+.section textarea {
+  min-height: 120px;
+}
+.section > div > p {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.section input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.section input:disabled,
+.section select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.wide,
+.visibility {
+  grid-column: 1 / -1;
+}
+.visibility {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  background: var(--green-tint);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.visibility > svg {
+  color: var(--green);
+  margin-top: 2px;
+}
+.visibility strong {
+  font-size: 12px;
+}
+.visibility p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 5px;
+}
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 18px 22px;
+  margin-top: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 -4px 18px #00000006;
+}
+.saveHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  color: var(--muted);
+  font-size: 11px;
+}
+.saveHint svg {
+  width: 16px;
+  height: 16px;
+}
+.guide {
+  position: sticky;
+  top: 24px;
+  min-width: 0;
+}
+.guide nav {
+  padding: 20px 16px 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.guide nav > p {
+  padding: 0 8px 12px;
+}
+.guide nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 12px 8px;
+  border-radius: 8px;
+}
+.guide nav a:hover {
+  background: var(--subtle);
+}
+.guide nav a > span {
+  align-self: flex-start;
+  color: var(--green);
+  font-size: 10px;
+  line-height: 1.8;
+}
+.guide nav a > div {
+  flex: 1;
+}
+.guide nav strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+.guide nav small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.guide nav svg {
+  width: 13px;
+  height: 13px;
+}
+.guideNote {
+  padding: 22px 24px 0;
+}
+.guideNote > svg {
+  color: var(--green);
+  margin-bottom: 10px;
+}
+.guideNote h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.guideNote p {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .guide nav {
+    display: none;
+  }
+  .guideNote {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 650px) {
+  .intro {
+    padding: 16px;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .introIcon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+  .intro strong {
+    font-size: 13px;
+  }
+  .formBody {
+    gap: 18px;
+  }
+  .form .section {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 16px;
+    gap: 22px;
+  }
+  .section legend {
+    font-size: 16px;
+  }
+  .section input:not([type="checkbox"]),
+  .section select,
+  .section textarea {
+    font-size: 16px;
+  }
+  .footer {
+    gap: 10px;
+    padding: 14px;
+    margin-top: 18px;
+  }
+  .saveHint {
+    flex-basis: 100%;
+    font-size: 11px;
+  }
+  .footer > a,
+  .footer > button {
+    flex: 1;
+    min-height: 44px;
+  }
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 550px) {
+  .footer,
+  .guide {
+    position: static;
+  }
+}
+
+@media (pointer: coarse) {
+  .section .helpButton {
+    width: 44px;
+    height: 44px;
+  }
+}

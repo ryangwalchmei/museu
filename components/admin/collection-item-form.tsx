@@ -15,13 +15,17 @@ import useCollections from "hooks/use-collections";
 import useCategories from "hooks/use-categories";
 import useCollectionItems from "hooks/use-collection-items";
 import styles from "styles/admin.module.css";
+import ui from "styles/item-create.module.css";
+import AdminIcon from "./icons";
 
 export default function CollectionItemForm({
   item,
   features,
+  guided = false,
 }: {
   item?: CollectionItemRecord;
   features: string[];
+  guided?: boolean;
 }) {
   const router = useRouter();
   const lock = useRef(false);
@@ -33,6 +37,7 @@ export default function CollectionItemForm({
   const [publication, setPublication] = useState(
     item?.publication_status ?? "draft",
   );
+  const [active, setActive] = useState(item?.is_active ?? true);
   const [featured, setFeatured] = useState(item?.is_featured ?? false);
   const canReadCollections = features.includes("read:collections");
   const canReadCategories = features.includes("read:categories");
@@ -165,14 +170,22 @@ export default function CollectionItemForm({
   }
 
   return (
-    <form className={styles.panel} onSubmit={submit} aria-busy={saving}>
-      <div className={styles.panelHeading}>
-        <h2>Informações do item</h2>
-      </div>
-      <div className={styles.formBody}>
-        <p className={styles.requiredHint}>
-          Os campos marcados com * são obrigatórios.
-        </p>
+    <form
+      className={guided ? ui.form : styles.panel}
+      onSubmit={submit}
+      aria-busy={saving}
+    >
+      {!guided && (
+        <div className={styles.panelHeading}>
+          <h2>Informações do item</h2>
+        </div>
+      )}
+      <div className={guided ? ui.formBody : styles.formBody}>
+        {!guided && (
+          <p className={styles.requiredHint}>
+            Os campos marcados com * são obrigatórios.
+          </p>
+        )}
         {error && (
           <div
             className={styles.errorNotice}
@@ -184,10 +197,21 @@ export default function CollectionItemForm({
           </div>
         )}
         <fieldset
-          className={styles.itemFieldset}
+          className={guided ? ui.section : styles.itemFieldset}
+          id={guided ? "item-identification" : undefined}
           disabled={saving || uncertain}
+          tabIndex={guided ? -1 : undefined}
         >
-          <legend>Identificação</legend>
+          <legend>
+            {guided && <span className={ui.sectionNumber}>01</span>}
+            Identificação
+          </legend>
+          {guided && (
+            <p className={ui.sectionDescription}>
+              Dê um nome ao item e organize seu lugar no acervo. Apenas o título
+              é obrigatório.
+            </p>
+          )}
           {item && (
             <div className={styles.field}>
               <label htmlFor="item-record-code">Código de registro</label>
@@ -204,6 +228,12 @@ export default function CollectionItemForm({
           )}
           <TextField
             name="title"
+            wide={guided}
+            hint={
+              guided
+                ? "Use um nome que ajude a reconhecer o item, como “Vaso cerâmico com pintura floral”."
+                : undefined
+            }
             label="Título *"
             value={item?.title}
             maxLength={255}
@@ -211,6 +241,12 @@ export default function CollectionItemForm({
           />
           <TextField
             name="object_name"
+            wide={guided}
+            hint={
+              guided
+                ? "Tipo de objeto, como vaso, fotografia ou ferramenta."
+                : undefined
+            }
             label="Nome do objeto"
             value={item?.object_name}
             maxLength={150}
@@ -227,7 +263,11 @@ export default function CollectionItemForm({
                 !!collections.error
               }
             >
-              <option value="">Sem coleção</option>
+              <option value="">
+                {guided && collections.loading
+                  ? "Carregando coleções…"
+                  : "Sem coleção"}
+              </option>
               {item?.collection_id &&
                 !collections.collections.some(
                   (option) => option.id === item.collection_id,
@@ -244,8 +284,9 @@ export default function CollectionItemForm({
             </select>
             {!canReadCollections && (
               <p>
-                Você não tem acesso à consulta de coleções. O vínculo existente
-                será mantido.
+                {guided
+                  ? "Sua conta não pode consultar coleções. Você pode cadastrar o item sem esse vínculo."
+                  : "Você não tem acesso à consulta de coleções. O vínculo existente será mantido."}
               </p>
             )}
             {collections.error && (
@@ -267,7 +308,11 @@ export default function CollectionItemForm({
                 !canReadCategories || categories.loading || !!categories.error
               }
             >
-              <option value="">Sem categoria</option>
+              <option value="">
+                {guided && categories.loading
+                  ? "Carregando categorias…"
+                  : "Sem categoria"}
+              </option>
               {item?.category_id &&
                 !categories.categories.some(
                   (option) => option.id === item.category_id,
@@ -284,8 +329,9 @@ export default function CollectionItemForm({
             </select>
             {!canReadCategories && (
               <p>
-                Você não tem acesso à consulta de categorias. O vínculo
-                existente será mantido.
+                {guided
+                  ? "Sua conta não pode consultar categorias. Você pode cadastrar o item sem esse vínculo."
+                  : "Você não tem acesso à consulta de categorias. O vínculo existente será mantido."}
               </p>
             )}
             {categories.error && (
@@ -297,15 +343,23 @@ export default function CollectionItemForm({
               </p>
             )}
           </div>
-          <div className={styles.field}>
+          <div className={`${styles.field} ${guided ? ui.wide : ""}`}>
             <label htmlFor="item-parent">Item superior</label>
             <select
               id="item-parent"
               name="parent_item_id"
               defaultValue={item?.parent_item_id ?? ""}
-              disabled={parents.loading || !!parents.error}
+              disabled={
+                parents.loading ||
+                !!parents.error ||
+                (guided && !features.includes("read:collection_items"))
+              }
             >
-              <option value="">Item independente</option>
+              <option value="">
+                {guided && parents.loading
+                  ? "Carregando itens…"
+                  : "Item independente"}
+              </option>
               {item?.parent_item_id &&
                 !parents.collectionItems.some(
                   (option) => option.id === item.parent_item_id,
@@ -322,7 +376,11 @@ export default function CollectionItemForm({
                   </option>
                 ))}
             </select>
-            <p>Use quando este item for um componente de outro item.</p>
+            <p>
+              {guided && !features.includes("read:collection_items")
+                ? "Sua conta não pode consultar outros itens. O cadastro será feito como item independente."
+                : "Use quando este item for um componente de outro item."}
+            </p>
             {parents.error && (
               <p role="alert">
                 {parents.error}{" "}
@@ -334,24 +392,53 @@ export default function CollectionItemForm({
           </div>
           <TextField
             name="description"
+            wide={guided}
+            hint={
+              guided
+                ? "Descreva a aparência, os materiais e as características do item."
+                : undefined
+            }
             label="Descrição"
             value={item?.description}
             multiline
           />
         </fieldset>
         <fieldset
-          className={styles.itemFieldset}
+          className={guided ? ui.section : styles.itemFieldset}
+          id={guided ? "item-history" : undefined}
           disabled={saving || uncertain}
+          tabIndex={guided ? -1 : undefined}
         >
-          <legend>História e produção</legend>
+          <legend>
+            {guided && <span className={ui.sectionNumber}>02</span>}História e
+            produção
+          </legend>
+          {guided && (
+            <p className={ui.sectionDescription}>
+              Registre o que se sabe sobre a trajetória do item. Deixe em branco
+              o que ainda precisa ser pesquisado.
+            </p>
+          )}
           <TextField
             name="historical_context"
+            wide={guided}
+            hint={
+              guided
+                ? "Conte a relação do item com pessoas, acontecimentos ou práticas culturais."
+                : undefined
+            }
             label="Contexto histórico"
             value={item?.historical_context}
             multiline
           />
           <TextField
             name="provenance_summary"
+            wide={guided}
+            hint={
+              guided
+                ? "Informe de onde veio o item e o que se sabe sobre sua trajetória."
+                : undefined
+            }
             label="Resumo da procedência"
             value={item?.provenance_summary}
             multiline
@@ -382,6 +469,11 @@ export default function CollectionItemForm({
           </div>
           <TextField
             name="production_date_description"
+            hint={
+              guided
+                ? "Ex.: primeira metade do século XX ou cerca de 1940."
+                : undefined
+            }
             label="Descrição da data de produção"
             value={item?.production_date_description}
           />
@@ -392,16 +484,32 @@ export default function CollectionItemForm({
           />
           <TextField
             name="inscriptions"
+            wide={guided}
+            hint={
+              guided
+                ? "Transcreva marcas, assinaturas, dedicatórias ou outros textos presentes no item."
+                : undefined
+            }
             label="Inscrições"
             value={item?.inscriptions}
             multiline
           />
         </fieldset>
         <fieldset
-          className={styles.itemFieldset}
+          className={guided ? ui.section : styles.itemFieldset}
+          id={guided ? "item-publication-section" : undefined}
           disabled={saving || uncertain}
+          tabIndex={guided ? -1 : undefined}
         >
-          <legend>Catalogação e publicação</legend>
+          <legend>
+            {guided && <span className={ui.sectionNumber}>03</span>}Catalogação
+            e publicação
+          </legend>
+          {guided && (
+            <p className={ui.sectionDescription}>
+              Defina o estágio do registro e quem poderá consultar o item.
+            </p>
+          )}
           <div className={styles.field}>
             <label htmlFor="item-cataloguing">Catalogação</label>
             <select
@@ -421,7 +529,7 @@ export default function CollectionItemForm({
               <label htmlFor="item-accession">Incorporação</label>
               <button
                 type="button"
-                className={styles.fieldHelpButton}
+                className={`${styles.fieldHelpButton} ${guided ? ui.helpButton : ""}`}
                 aria-label="O que significa incorporação?"
                 aria-expanded={showAccessionHelp}
                 aria-controls="item-accession-help"
@@ -454,7 +562,7 @@ export default function CollectionItemForm({
             </select>
             <p>A baixa formal não está disponível nesta etapa.</p>
           </div>
-          <div className={styles.field}>
+          <div className={`${styles.field} ${guided ? ui.wide : ""}`}>
             <label htmlFor="item-publication">Publicação</label>
             <select
               id="item-publication"
@@ -472,8 +580,9 @@ export default function CollectionItemForm({
               ))}
             </select>
             <p>
-              Ao voltar para rascunho, o destaque será removido. O histórico de
-              publicação será preservado.
+              {guided
+                ? "Mantenha em rascunho enquanto prepara as informações para os visitantes."
+                : "Ao voltar para rascunho, o destaque será removido. O histórico de publicação será preservado."}
             </p>
           </div>
           <div className={styles.statusField}>
@@ -493,18 +602,69 @@ export default function CollectionItemForm({
               name="is_active"
               type="checkbox"
               defaultChecked={item?.is_active ?? true}
+              onChange={(event) => setActive(event.target.checked)}
+              aria-describedby={guided ? "item-visibility-hint" : undefined}
             />
           </div>
+          {guided && (
+            <div
+              className={ui.visibility}
+              id="item-visibility-hint"
+              role="status"
+            >
+              <AdminIcon
+                name={publication === "published" && active ? "check" : "lock"}
+              />
+              <div>
+                <strong>
+                  {publication === "published" && active
+                    ? "Visível para visitantes"
+                    : "Acesso restrito à equipe"}
+                </strong>
+                <p>
+                  {!active
+                    ? "Enquanto estiver inativo, o item não aparecerá na consulta pública, mesmo que esteja publicado."
+                    : publication === "draft"
+                      ? "O rascunho só pode ser consultado por pessoas da equipe com login e permissão."
+                      : "Ao cadastrar, o item poderá ser consultado sem login. As notas internas continuam restritas."}
+                </p>
+              </div>
+            </div>
+          )}
           <TextField
             name="internal_notes"
+            wide={guided}
+            hint={
+              guided
+                ? "Estas observações ficam restritas à equipe com acesso ao item."
+                : undefined
+            }
             label="Notas internas"
             value={item?.internal_notes}
             multiline
           />
-          <p>As notas internas não são exibidas na consulta pública.</p>
+          {!guided && (
+            <p>As notas internas não são exibidas na consulta pública.</p>
+          )}
         </fieldset>
       </div>
-      <div className={styles.formFooter}>
+      <div className={guided ? ui.footer : styles.formFooter}>
+        {guided && (
+          <div className={ui.saveHint}>
+            <AdminIcon
+              name={publication === "published" && active ? "check" : "lock"}
+            />
+            <span>
+              {uncertain
+                ? "Confirme o cadastro na listagem"
+                : publication === "draft"
+                  ? "Novo item em rascunho"
+                  : active
+                    ? "Novo item público"
+                    : "Novo item inativo"}
+            </span>
+          </div>
+        )}
         {saving ? (
           <button type="button" className={styles.secondaryButton} disabled>
             Cancelar
@@ -536,6 +696,8 @@ function TextField({
   maxLength = 2000,
   required = false,
   multiline = false,
+  hint,
+  wide = false,
 }: {
   name: string;
   label: string;
@@ -543,14 +705,17 @@ function TextField({
   maxLength?: number;
   required?: boolean;
   multiline?: boolean;
+  hint?: string;
+  wide?: boolean;
 }) {
   return (
-    <div className={styles.field}>
+    <div className={`${styles.field} ${wide ? ui.wide : ""}`}>
       <label htmlFor={`item-${name}`}>{label}</label>
       {multiline ? (
         <textarea
           id={`item-${name}`}
           name={name}
+          aria-describedby={hint ? `item-${name}-hint` : undefined}
           defaultValue={value ?? ""}
           maxLength={maxLength}
           rows={4}
@@ -559,11 +724,13 @@ function TextField({
         <input
           id={`item-${name}`}
           name={name}
+          aria-describedby={hint ? `item-${name}-hint` : undefined}
           defaultValue={value ?? ""}
           maxLength={maxLength}
           required={required}
         />
       )}
+      {hint && <p id={`item-${name}-hint`}>{hint}</p>}
     </div>
   );
 }
