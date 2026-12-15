@@ -1,13 +1,51 @@
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from "@jest/globals";
 import type { GetServerSidePropsContext } from "next";
 import { NotFoundError, ServiceError, UnauthorizedError } from "infra/errors";
 import { resolveItemQr } from "lib/resolve-item-qr";
-import collectionItem from "models/core/collection-item";
+import collectionItem, {
+  type CollectionItem,
+} from "models/core/collection-item";
 import session from "models/session";
 import user from "models/user";
 import type { User } from "models/user/types";
 
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const publicItem: CollectionItem = {
+  id,
+  record_code: "MF-000001",
+  title: "Recipiente cerâmico",
+  collection_id: null,
+  category_id: null,
+  parent_item_id: null,
+  object_name: "Recipiente",
+  description: "Descrição pública",
+  historical_context: null,
+  provenance_summary: null,
+  production_start_year: 0,
+  production_end_year: null,
+  production_date_description: null,
+  production_place: null,
+  inscriptions: null,
+  cataloguing_status: "reviewed",
+  accession_status: "accessioned",
+  publication_status: "published",
+  is_featured: false,
+  internal_notes: "Notas restritas",
+  is_active: true,
+  published_at: new Date(),
+  published_by: "publisher-id",
+  created_at: new Date(),
+  updated_at: new Date(),
+  deleted_at: null,
+  deleted_by: null,
+};
 const login = {
   redirect: {
     destination: `/auth/login?retorno=${encodeURIComponent(`/q/item/${id}`)}`,
@@ -34,19 +72,26 @@ function authenticated(features: string[]) {
   } as User);
 }
 
+beforeEach(() => {
+  jest.spyOn(collectionItem, "findOneById").mockResolvedValue({
+    ...publicItem,
+    publication_status: "draft",
+  });
+});
+
 afterEach(() => {
   jest.restoreAllMocks();
 });
 
 describe("Permanent item QR link", () => {
-  test("sends anonymous visitors to login while retaining the item destination", async () => {
+  test("sends anonymous visitors of private items to login while retaining the destination", async () => {
     const findSession = jest.spyOn(session, "findOneValidByToken");
     const findItem = jest.spyOn(collectionItem, "findOneById");
     const ctx = context();
 
     await expect(resolveItemQr(ctx)).resolves.toEqual(login);
     expect(findSession).not.toHaveBeenCalled();
-    expect(findItem).not.toHaveBeenCalled();
+    expect(findItem).toHaveBeenCalledWith(id);
     expect(ctx.res.setHeader).toHaveBeenCalledWith(
       "Cache-Control",
       "private, no-store, max-age=0",
@@ -68,7 +113,6 @@ describe("Permanent item QR link", () => {
 
   test.each([
     { features: [] },
-    { features: ["read:collection_items:public"] },
     { features: ["create:collection_items"] },
     { features: ["update:collection_items"] },
     { features: ["read:collection_items", "banned"] },
@@ -86,6 +130,105 @@ describe("Permanent item QR link", () => {
       expect(findItem).not.toHaveBeenCalled();
     },
   );
+
+  test.each([undefined, "valid"])(
+    "shows only public fields to public readers: %s",
+    async (token) => {
+      if (token) authenticated(["read:collection_items:public"]);
+      jest.spyOn(collectionItem, "findOneById").mockResolvedValue(publicItem);
+      const ctx = context(token);
+      const result = await resolveItemQr(ctx);
+      expect(ctx.res.statusCode).toBe(200);
+      expect(result).toEqual({
+        props: {
+          authenticated: !!token,
+          shareUrl: `http://localhost:3000/q/item/${id}`,
+          item: {
+            id,
+            record_code: publicItem.record_code,
+            title: publicItem.title,
+            object_name: publicItem.object_name,
+            description: publicItem.description,
+            historical_context: null,
+            provenance_summary: null,
+            production_start_year: 0,
+            production_end_year: null,
+            production_date_description: null,
+            production_place: null,
+            inscriptions: null,
+          },
+        },
+      });
+      expect(JSON.stringify(result)).not.toContain("Notas restritas");
+      expect(ctx.res.setHeader).toHaveBeenCalledWith(
+        "Cache-Control",
+        "private, no-store, max-age=0",
+      );
+    },
+  );
+
+  test("expired sessions can still open a public item after the cookie is cleared", async () => {
+    jest
+      .spyOn(session, "findOneValidByToken")
+      .mockRejectedValue(new UnauthorizedError());
+    jest.spyOn(collectionItem, "findOneById").mockResolvedValue(publicItem);
+    const ctx = context("expired");
+    expect(await resolveItemQr(ctx)).toMatchObject({
+      props: { authenticated: false, item: { id } },
+    });
+    expect(ctx.res.setHeader).toHaveBeenCalledWith(
+      "Set-Cookie",
+      expect.stringContaining("Max-Age=-1"),
+    );
+  });
+
+  test.each([
+    { publication_status: "draft" as const, is_active: true },
+    { publication_status: "published" as const, is_active: false },
+  ])("protects nonpublic items: %o", async (visibility) => {
+    jest
+      .spyOn(collectionItem, "findOneById")
+      .mockResolvedValue({ ...publicItem, ...visibility });
+    await expect(resolveItemQr(context())).resolves.toEqual(login);
+    authenticated(["read:collection_items:public"]);
+    const ctx = context("valid");
+    await expect(resolveItemQr(ctx)).resolves.toEqual({
+      props: { statusCode: 403 },
+    });
+    expect(ctx.res.statusCode).toBe(403);
+  });
+
+  test("rechecks publication when the same shared link is opened again", async () => {
+    jest
+      .spyOn(collectionItem, "findOneById")
+      .mockResolvedValueOnce(publicItem)
+      .mockResolvedValueOnce({ ...publicItem, publication_status: "draft" });
+    expect(await resolveItemQr(context())).toHaveProperty("props.item.id", id);
+    await expect(resolveItemQr(context())).resolves.toEqual(login);
+  });
+
+  test("banned public readers cannot use the anonymous fallback", async () => {
+    authenticated(["read:collection_items:public", "banned"]);
+    const findItem = jest
+      .spyOn(collectionItem, "findOneById")
+      .mockResolvedValue(publicItem);
+    await expect(resolveItemQr(context("valid"))).resolves.toEqual({
+      props: { statusCode: 403 },
+    });
+    expect(findItem).not.toHaveBeenCalled();
+  });
+
+  test("banned_at also blocks access even without the banned feature", async () => {
+    authenticated(["read:collection_items"]);
+    jest.spyOn(user, "findOneById").mockResolvedValue({
+      id: "user-id",
+      features: ["read:collection_items"],
+      banned_at: new Date(),
+    } as User);
+    await expect(resolveItemQr(context("valid"))).resolves.toEqual({
+      props: { statusCode: 403 },
+    });
+  });
 
   test("redirects a reader to the existing detail page without serializing item data", async () => {
     authenticated(["read:collection_items"]);
@@ -117,16 +260,19 @@ describe("Permanent item QR link", () => {
     },
   );
 
-  test("returns not found for an unavailable item", async () => {
-    authenticated(["read:collection_items"]);
-    jest
-      .spyOn(collectionItem, "findOneById")
-      .mockRejectedValue(new NotFoundError());
+  test.each([undefined, "valid"])(
+    "returns not found for an unavailable or deleted item: %s",
+    async (token) => {
+      if (token) authenticated(["read:collection_items"]);
+      jest
+        .spyOn(collectionItem, "findOneById")
+        .mockRejectedValue(new NotFoundError());
 
-    await expect(resolveItemQr(context("valid"))).resolves.toEqual({
-      notFound: true,
-    });
-  });
+      await expect(resolveItemQr(context(token))).resolves.toEqual({
+        notFound: true,
+      });
+    },
+  );
 
   test("does not disguise database failures as missing items", async () => {
     authenticated(["read:collection_items"]);

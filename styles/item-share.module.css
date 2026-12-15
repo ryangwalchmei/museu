@@ -1,0 +1,11 @@
+.body {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.body > p {
+  color: var(--muted);
+}
+.body > p[role="status"]:empty {
+  display: none;
+}

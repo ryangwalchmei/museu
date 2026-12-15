@@ -16,6 +16,7 @@ import { CollectionItemStatus } from "./collection-item-ui";
 import useCollections from "hooks/use-collections";
 import useCategories from "hooks/use-categories";
 import styles from "styles/admin.module.css";
+import ItemShare from "components/item-share";
 
 function subscribeHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
@@ -26,10 +27,12 @@ export default function CollectionItemDetails({
   item,
   items,
   features,
+  shareUrl,
 }: {
   item: CollectionItemRecord;
   items: Pick<CollectionItemRecord, "id" | "title" | "record_code">[];
   features: string[];
+  shareUrl: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [galleryVersion, setGalleryVersion] = useState(0);
@@ -140,6 +143,9 @@ export default function CollectionItemDetails({
           <CollectionItemStatus item={item} />
         </div>
         <div className={styles.itemHeaderActions}>
+          {features.includes("read:collection_items") && (
+            <ItemShare url={shareUrl} title={item.title} disabled={busy} />
+          )}
           {features.includes("read:collection_items") && (
             <Link
               href={`/admin/pecas/${item.id}/etiqueta`}

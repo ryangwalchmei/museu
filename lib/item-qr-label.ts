@@ -1,7 +1,7 @@
 import type { GetServerSideProps } from "next";
 import QRCode from "qrcode";
 import { NotFoundError } from "infra/errors";
-import webserver from "infra/webserver";
+import { itemLink } from "lib/item-link";
 import authorization from "models/authorization";
 import collectionItem from "models/core/collection-item";
 import requireAdmin from "lib/require-admin";
@@ -38,7 +38,7 @@ export const getItemQrLabel: GetServerSideProps<ItemQrLabelProps> = async (
       "read:collection_items",
       item,
     );
-    const url = new URL(path, webserver.origin).href;
+    const url = itemLink(output.id);
     const image = await QRCode.toDataURL(url, {
       errorCorrectionLevel: "M",
       margin: 4,

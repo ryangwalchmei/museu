@@ -6,6 +6,7 @@ import { useTheme } from "components/theme-provider";
 import { getItemQrLabel, type ItemQrLabelProps } from "lib/item-qr-label";
 import adminStyles from "styles/admin.module.css";
 import styles from "styles/item-qr-label.module.css";
+import ItemShare from "components/item-share";
 
 export const getServerSideProps = getItemQrLabel;
 
@@ -92,6 +93,7 @@ export default function ItemQrLabelPage({ allowed, label }: ItemQrLabelProps) {
               Escolha como deseja usar a identificação deste item.
             </p>
             <div className={styles.actions}>
+              <ItemShare url={label.url} title={label.title} />
               <button
                 type="button"
                 className={adminStyles.primaryButton}
@@ -125,8 +127,9 @@ export default function ItemQrLabelPage({ allowed, label }: ItemQrLabelProps) {
             <details className={styles.destination}>
               <summary>Para onde o QR Code leva?</summary>
               <p>
-                À ficha deste item. A consulta exige login e permissão para ler
-                itens do acervo.
+                À ficha deste item. Itens públicos podem ser consultados por
+                visitantes. Itens privados exigem login e permissão de acesso ao
+                acervo.
               </p>
               <a href={label.url}>Abrir consulta do item ↗</a>
               <p className={styles.url}>{label.url}</p>
