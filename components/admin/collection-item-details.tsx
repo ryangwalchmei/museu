@@ -139,21 +139,35 @@ export default function CollectionItemDetails({
           <h1>{item.title}</h1>
           <CollectionItemStatus item={item} />
         </div>
-        {features.includes("update:collection_items") && (
-          <Link
-            href={withAdminReturn(
-              `/admin/pecas/${item.id}/editar`,
-              router.asPath,
-            )}
-            className={styles.primaryButton}
-            aria-disabled={busy}
-            onClick={(event) => {
-              if (busy) event.preventDefault();
-            }}
-          >
-            Editar item
-          </Link>
-        )}
+        <div className={styles.itemHeaderActions}>
+          {features.includes("read:collection_items") && (
+            <Link
+              href={`/admin/pecas/${item.id}/etiqueta`}
+              className={styles.secondaryButton}
+              aria-disabled={busy}
+              onClick={(event) => {
+                if (busy) event.preventDefault();
+              }}
+            >
+              Imprimir etiqueta
+            </Link>
+          )}
+          {features.includes("update:collection_items") && (
+            <Link
+              href={withAdminReturn(
+                `/admin/pecas/${item.id}/editar`,
+                router.asPath,
+              )}
+              className={styles.primaryButton}
+              aria-disabled={busy}
+              onClick={(event) => {
+                if (busy) event.preventDefault();
+              }}
+            >
+              Editar item
+            </Link>
+          )}
+        </div>
       </header>
       <div className={styles.itemFullHero}>
         <ItemMediaGallery

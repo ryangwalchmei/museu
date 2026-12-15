@@ -1419,6 +1419,13 @@
   }
 }
 
+.itemHeaderActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .collectionActions {
   display: flex;
   flex-wrap: wrap;
