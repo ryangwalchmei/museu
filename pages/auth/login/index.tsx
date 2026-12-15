@@ -2,6 +2,7 @@ import Link from "next/link";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import requireGuest from "lib/require-guest";
+import { loginReturnPath } from "lib/login-return";
 import AuthLayout from "components/auth-layout";
 import { useRef, useState, type FormEvent } from "react";
 import styles from "styles/login.module.css";
@@ -81,7 +82,7 @@ export default function Login() {
 
       if (passwordRef.current) passwordRef.current.value = "";
       setAuthenticated(true);
-      await router.replace("/");
+      await router.replace(loginReturnPath(router.query.retorno));
     } catch {
       setError(
         "Não foi possível conectar. Verifique sua conexão e tente novamente.",
