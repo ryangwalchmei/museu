@@ -84,7 +84,11 @@ export default function CollectionItemForm({
       input.collection_id = text("collection_id") || null;
     if (canReadCategories && !categories.loading && !categories.error)
       input.category_id = text("category_id") || null;
-    if (!parents.loading && !parents.error)
+    if (
+      features.includes("read:collection_items") &&
+      !parents.loading &&
+      !parents.error
+    )
       input.parent_item_id = text("parent_item_id") || null;
 
     setError("");
@@ -208,12 +212,13 @@ export default function CollectionItemForm({
           </legend>
           {guided && (
             <p className={ui.sectionDescription}>
-              Dê um nome ao item e organize seu lugar no acervo. Apenas o título
-              é obrigatório.
+              {item
+                ? "Revise o título, a descrição e os vínculos do item. O código de registro permanece o mesmo."
+                : "Dê um nome ao item e organize seu lugar no acervo. Apenas o título é obrigatório."}
             </p>
           )}
           {item && (
-            <div className={styles.field}>
+            <div className={`${styles.field} ${guided ? ui.wide : ""}`}>
               <label htmlFor="item-record-code">Código de registro</label>
               <input
                 id="item-record-code"
@@ -284,7 +289,7 @@ export default function CollectionItemForm({
             </select>
             {!canReadCollections && (
               <p>
-                {guided
+                {guided && !item
                   ? "Sua conta não pode consultar coleções. Você pode cadastrar o item sem esse vínculo."
                   : "Você não tem acesso à consulta de coleções. O vínculo existente será mantido."}
               </p>
@@ -329,7 +334,7 @@ export default function CollectionItemForm({
             </select>
             {!canReadCategories && (
               <p>
-                {guided
+                {guided && !item
                   ? "Sua conta não pode consultar categorias. Você pode cadastrar o item sem esse vínculo."
                   : "Você não tem acesso à consulta de categorias. O vínculo existente será mantido."}
               </p>
@@ -378,7 +383,9 @@ export default function CollectionItemForm({
             </select>
             <p>
               {guided && !features.includes("read:collection_items")
-                ? "Sua conta não pode consultar outros itens. O cadastro será feito como item independente."
+                ? item
+                  ? "Sua conta não pode consultar outros itens. O vínculo existente será mantido."
+                  : "Sua conta não pode consultar outros itens. O cadastro será feito como item independente."
                 : "Use quando este item for um componente de outro item."}
             </p>
             {parents.error && (
@@ -580,7 +587,7 @@ export default function CollectionItemForm({
               ))}
             </select>
             <p>
-              {guided
+              {guided && !item
                 ? "Mantenha em rascunho enquanto prepara as informações para os visitantes."
                 : "Ao voltar para rascunho, o destaque será removido. O histórico de publicação será preservado."}
             </p>
@@ -626,7 +633,9 @@ export default function CollectionItemForm({
                     ? "Enquanto estiver inativo, o item não aparecerá na consulta pública, mesmo que esteja publicado."
                     : publication === "draft"
                       ? "O rascunho só pode ser consultado por pessoas da equipe com login e permissão."
-                      : "Ao cadastrar, o item poderá ser consultado sem login. As notas internas continuam restritas."}
+                      : item
+                        ? "Ao salvar, estas informações poderão ser consultadas sem login. As notas internas continuam restritas."
+                        : "Ao cadastrar, o item poderá ser consultado sem login. As notas internas continuam restritas."}
                 </p>
               </div>
             </div>
@@ -656,12 +665,20 @@ export default function CollectionItemForm({
             />
             <span>
               {uncertain
-                ? "Confirme o cadastro na listagem"
-                : publication === "draft"
-                  ? "Novo item em rascunho"
-                  : active
-                    ? "Novo item público"
-                    : "Novo item inativo"}
+                ? item
+                  ? "Confira as alterações na listagem"
+                  : "Confirme o cadastro na listagem"
+                : item
+                  ? !active
+                    ? "Ao salvar: item inativo"
+                    : publication === "draft"
+                      ? "Ao salvar: acesso restrito"
+                      : "Ao salvar: acesso público"
+                  : publication === "draft"
+                    ? "Novo item em rascunho"
+                    : active
+                      ? "Novo item público"
+                      : "Novo item inativo"}
             </span>
           </div>
         )}
