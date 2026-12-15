@@ -17,5 +17,21 @@ export type PublicItem = Pick<
 >;
 
 export type ItemLinkPageProps =
-  | { statusCode: 403 }
-  | { item: PublicItem; shareUrl: string; authenticated: boolean };
+  | { statusCode: 403 | 404; authenticated: boolean; returnPath: string | null }
+  | {
+      item: PublicItem;
+      shareUrl: string;
+      authenticated: boolean;
+      media: PublicItemMedia[];
+    };
+
+export type PublicItemMedia = {
+  id: string;
+  type: "image" | "video" | "audio";
+  caption: string | null;
+  alt: string;
+  credit: string | null;
+  rights: string | null;
+  licenseUrl: string | null;
+  src: string;
+};

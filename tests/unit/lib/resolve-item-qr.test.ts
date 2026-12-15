@@ -15,6 +15,7 @@ import collectionItem, {
 import session from "models/session";
 import user from "models/user";
 import type { User } from "models/user/types";
+import itemMedia from "models/core/item-media";
 
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const publicItem: CollectionItem = {
@@ -46,11 +47,8 @@ const publicItem: CollectionItem = {
   deleted_at: null,
   deleted_by: null,
 };
-const login = {
-  redirect: {
-    destination: `/auth/login?retorno=${encodeURIComponent(`/q/item/${id}`)}`,
-    permanent: false,
-  },
+const restricted = {
+  props: { statusCode: 403, authenticated: false, returnPath: `/q/item/${id}` },
 };
 
 function context(token?: string, itemId: unknown = id) {
@@ -73,6 +71,7 @@ function authenticated(features: string[]) {
 }
 
 beforeEach(() => {
+  jest.spyOn(itemMedia, "listAll").mockResolvedValue([]);
   jest.spyOn(collectionItem, "findOneById").mockResolvedValue({
     ...publicItem,
     publication_status: "draft",
@@ -84,12 +83,12 @@ afterEach(() => {
 });
 
 describe("Permanent item QR link", () => {
-  test("sends anonymous visitors of private items to login while retaining the destination", async () => {
+  test("offers login for private items while retaining the destination", async () => {
     const findSession = jest.spyOn(session, "findOneValidByToken");
     const findItem = jest.spyOn(collectionItem, "findOneById");
     const ctx = context();
 
-    await expect(resolveItemQr(ctx)).resolves.toEqual(login);
+    await expect(resolveItemQr(ctx)).resolves.toEqual(restricted);
     expect(findSession).not.toHaveBeenCalled();
     expect(findItem).toHaveBeenCalledWith(id);
     expect(ctx.res.setHeader).toHaveBeenCalledWith(
@@ -104,7 +103,7 @@ describe("Permanent item QR link", () => {
       .mockRejectedValue(new UnauthorizedError());
     const ctx = context("expired");
 
-    await expect(resolveItemQr(ctx)).resolves.toEqual(login);
+    await expect(resolveItemQr(ctx)).resolves.toEqual(restricted);
     expect(ctx.res.setHeader).toHaveBeenCalledWith(
       "Set-Cookie",
       expect.stringContaining("Max-Age=-1"),
@@ -124,7 +123,11 @@ describe("Permanent item QR link", () => {
       const ctx = context("valid");
 
       await expect(resolveItemQr(ctx)).resolves.toEqual({
-        props: { statusCode: 403 },
+        props: {
+          statusCode: 403,
+          authenticated: true,
+          returnPath: `/q/item/${id}`,
+        },
       });
       expect(ctx.res.statusCode).toBe(403);
       expect(findItem).not.toHaveBeenCalled();
@@ -142,6 +145,7 @@ describe("Permanent item QR link", () => {
       expect(result).toEqual({
         props: {
           authenticated: !!token,
+          media: [],
           shareUrl: `http://localhost:3000/q/item/${id}`,
           item: {
             id,
@@ -189,11 +193,15 @@ describe("Permanent item QR link", () => {
     jest
       .spyOn(collectionItem, "findOneById")
       .mockResolvedValue({ ...publicItem, ...visibility });
-    await expect(resolveItemQr(context())).resolves.toEqual(login);
+    await expect(resolveItemQr(context())).resolves.toEqual(restricted);
     authenticated(["read:collection_items:public"]);
     const ctx = context("valid");
     await expect(resolveItemQr(ctx)).resolves.toEqual({
-      props: { statusCode: 403 },
+      props: {
+        statusCode: 403,
+        authenticated: true,
+        returnPath: `/q/item/${id}`,
+      },
     });
     expect(ctx.res.statusCode).toBe(403);
   });
@@ -204,7 +212,7 @@ describe("Permanent item QR link", () => {
       .mockResolvedValueOnce(publicItem)
       .mockResolvedValueOnce({ ...publicItem, publication_status: "draft" });
     expect(await resolveItemQr(context())).toHaveProperty("props.item.id", id);
-    await expect(resolveItemQr(context())).resolves.toEqual(login);
+    await expect(resolveItemQr(context())).resolves.toEqual(restricted);
   });
 
   test("banned public readers cannot use the anonymous fallback", async () => {
@@ -213,7 +221,11 @@ describe("Permanent item QR link", () => {
       .spyOn(collectionItem, "findOneById")
       .mockResolvedValue(publicItem);
     await expect(resolveItemQr(context("valid"))).resolves.toEqual({
-      props: { statusCode: 403 },
+      props: {
+        statusCode: 403,
+        authenticated: true,
+        returnPath: `/q/item/${id}`,
+      },
     });
     expect(findItem).not.toHaveBeenCalled();
   });
@@ -226,7 +238,11 @@ describe("Permanent item QR link", () => {
       banned_at: new Date(),
     } as User);
     await expect(resolveItemQr(context("valid"))).resolves.toEqual({
-      props: { statusCode: 403 },
+      props: {
+        statusCode: 403,
+        authenticated: true,
+        returnPath: `/q/item/${id}`,
+      },
     });
   });
 
@@ -255,7 +271,10 @@ describe("Permanent item QR link", () => {
       const ctx = context("valid");
       ctx.params = { id: value as string };
 
-      await expect(resolveItemQr(ctx)).resolves.toEqual({ notFound: true });
+      await expect(resolveItemQr(ctx)).resolves.toEqual({
+        props: { statusCode: 404, authenticated: false, returnPath: null },
+      });
+      expect(ctx.res.statusCode).toBe(404);
       expect(findSession).not.toHaveBeenCalled();
     },
   );
@@ -268,9 +287,11 @@ describe("Permanent item QR link", () => {
         .spyOn(collectionItem, "findOneById")
         .mockRejectedValue(new NotFoundError());
 
-      await expect(resolveItemQr(context(token))).resolves.toEqual({
-        notFound: true,
+      const ctx = context(token);
+      await expect(resolveItemQr(ctx)).resolves.toEqual({
+        props: { statusCode: 404, authenticated: !!token, returnPath: null },
       });
+      expect(ctx.res.statusCode).toBe(404);
     },
   );
 

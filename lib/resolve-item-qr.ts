@@ -1,11 +1,8 @@
 import type { GetServerSideProps } from "next";
-import { NotFoundError, UnauthorizedError } from "infra/errors";
-import controller from "infra/controller";
-import type { AnonymousUser } from "infra/controller/types";
+import { NotFoundError } from "infra/errors";
 import authorization from "models/authorization";
-import session from "models/session";
-import user from "models/user";
-import type { User } from "models/user/types";
+import { itemLinkViewer } from "lib/item-link-viewer";
+import { publicItemMedia } from "lib/public-item-media";
 import { itemLink } from "lib/item-link";
 import type { ItemLinkPageProps } from "lib/public-item";
 import { loginReturnPath } from "lib/login-return";
@@ -19,25 +16,21 @@ export const resolveItemQr: GetServerSideProps<ItemLinkPageProps> = async (
   const id = context.params?.id;
   const path = typeof id === "string" ? loginReturnPath(`/q/item/${id}`) : "/";
 
-  if (path === "/") return { notFound: true };
-
-  // Shared links allow anonymous visitors to read the public item fields.
-  // This does not grant access to administrative pages or related resources.
-  let viewer: User | AnonymousUser = {
-    features: ["read:collection_items:public"],
-  };
-  let authenticated = false;
-  const token = context.req.cookies.session_id;
-  if (token) {
-    try {
-      const currentSession = await session.findOneValidByToken(token);
-      viewer = await user.findOneById(currentSession.user_id);
-      authenticated = true;
-    } catch (error) {
-      if (!(error instanceof UnauthorizedError)) throw error;
-      controller.clearSessionCookie(context.res);
-    }
+  function unavailable(
+    statusCode: 403 | 404,
+    authenticated: boolean,
+    returnPath: string | null = null,
+  ) {
+    context.res.statusCode = statusCode;
+    return { props: { statusCode, authenticated, returnPath } };
   }
+
+  if (path === "/") return unavailable(404, false);
+
+  const { viewer, authenticated } = await itemLinkViewer(
+    context.req.cookies,
+    context.res,
+  );
 
   const canReadAll = authorization.can(viewer, "read:collection_items");
   const canReadPublic = authorization.can(
@@ -45,8 +38,7 @@ export const resolveItemQr: GetServerSideProps<ItemLinkPageProps> = async (
     "read:collection_items:public",
   );
   if (!canReadAll && !canReadPublic) {
-    context.res.statusCode = 403;
-    return { props: { statusCode: 403 } };
+    return unavailable(403, authenticated, path);
   }
 
   try {
@@ -62,16 +54,7 @@ export const resolveItemQr: GetServerSideProps<ItemLinkPageProps> = async (
     }
 
     if (!item.is_active || item.publication_status !== "published") {
-      if (!authenticated) {
-        return {
-          redirect: {
-            destination: `/auth/login?retorno=${encodeURIComponent(path)}`,
-            permanent: false,
-          },
-        };
-      }
-      context.res.statusCode = 403;
-      return { props: { statusCode: 403 } };
+      return unavailable(403, authenticated, path);
     }
 
     const output = authorization.filterOutput(
@@ -83,6 +66,7 @@ export const resolveItemQr: GetServerSideProps<ItemLinkPageProps> = async (
       props: {
         authenticated,
         shareUrl: itemLink(output.id),
+        media: await publicItemMedia(item.id, viewer),
         item: {
           id: output.id,
           record_code: output.record_code,
@@ -101,6 +85,6 @@ export const resolveItemQr: GetServerSideProps<ItemLinkPageProps> = async (
     };
   } catch (error) {
     if (!(error instanceof NotFoundError)) throw error;
-    return { notFound: true };
+    return unavailable(404, authenticated);
   }
 };
