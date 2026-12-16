@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import useAdminListNavigation from "hooks/use-admin-list-navigation";
 import { withAdminReturn, adminContextReturn } from "lib/admin/navigation";
 import type { LoanAction } from "lib/admin/loan-items";
@@ -221,7 +222,7 @@ export default function LoansPage(props: AdminPageProps) {
       )}
       {opening && consultation && <p role="status">Abrindo empréstimo…</p>}
       <LoanHelp />
-      <section className={styles.panel} aria-label="Gerenciar empréstimos">
+      <section className={ui.panel} aria-label="Gerenciar empréstimos">
         <div className={styles.panelHeading}>
           <div>
             <h2>Registros de empréstimo</h2>
@@ -239,7 +240,7 @@ export default function LoansPage(props: AdminPageProps) {
           </button>
         </div>
         <form
-          className={styles.entryToolbar}
+          className={ui.toolbar}
           onSubmit={(event) => {
             event.preventDefault();
             setSearch(query.trim());
@@ -298,6 +299,28 @@ export default function LoansPage(props: AdminPageProps) {
             Buscar
           </button>
         </form>
+        {!entries.loading && !entries.error && (
+          <div className={ui.summary}>
+            <p role="status">
+              <strong>{entries.items.length}</strong> empréstimos nesta página
+            </p>
+            {(search || status || type) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSearch("");
+                  setStatus("");
+                  setType("");
+                  setPage(1);
+                  document.getElementById("entry-search")?.focus();
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        )}
         {entries.loading ? (
           <div className={styles.empty} role="status">
             Carregando empréstimos…
@@ -318,6 +341,14 @@ export default function LoansPage(props: AdminPageProps) {
                 ? "Ajuste os filtros para encontrar outros registros."
                 : "Comece informando a finalidade e com quem o empréstimo será realizado."}
             </p>
+            {!search && !status && !type && page === 1 && canCreate && (
+              <Link
+                href="/admin/emprestimos/novo"
+                className={styles.primaryButton}
+              >
+                Cadastrar primeiro empréstimo
+              </Link>
+            )}
             {(search || status || type || page > 1) && (
               <button
                 className={styles.secondaryButton}
@@ -335,7 +366,7 @@ export default function LoansPage(props: AdminPageProps) {
           </div>
         ) : (
           <div className={styles.tableWrapper}>
-            <table className={styles.entryTable}>
+            <table className={ui.table}>
               <thead>
                 <tr>
                   <th scope="col">Empréstimo</th>
@@ -360,14 +391,16 @@ export default function LoansPage(props: AdminPageProps) {
                       </button>
                       <small>{item.loan_number}</small>
                     </td>
-                    <td>{loanDirectionLabels[item.direction]}</td>
-                    <td>
+                    <td data-label="Direção">
+                      {loanDirectionLabels[item.direction]}
+                    </td>
+                    <td data-label="Situação">
                       <span className={styles.entryStatus}>
                         {loanStatusLabels[item.status]}
                         {item.voided_at ? " · Invalidado" : ""}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Devolução prevista">
                       {item.due_on
                         ? formatEntryDate(item.due_on, true)
                         : "Não informada"}
