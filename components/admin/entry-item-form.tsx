@@ -1,3 +1,4 @@
+import RelationshipPicker from "./relationship-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
@@ -270,29 +271,19 @@ export default function EntryItemForm({
                   recebimento.
                 </p>
               </div>
-              {features.includes("read:documents") ? (
-                documents.documentsReady ? (
-                  <EntryItemPicker
-                    name="resolution-document"
-                    label="Documento de resolução"
-                    hint="Opcional. Selecione um documento comprobatório já cadastrado."
-                    options={documents.documents}
-                    value={documentId}
-                    onChange={setDocumentId}
-                    disabled={saving || uncertain}
-                  />
-                ) : (
-                  <p role="status">
-                    {documents.error || "Carregando documentos…"} O vínculo do
-                    documento é opcional.
-                  </p>
-                )
-              ) : (
-                <p>
-                  Você não tem permissão para consultar documentos. A resolução
-                  pode ser registrada sem documento vinculado.
-                </p>
-              )}
+              <RelationshipPicker
+                resource="documents"
+                features={features}
+                name="resolution_document_id"
+                label="Documento de resolução"
+                hint="Opcional. Pesquise ou cadastre o documento comprobatório."
+                options={documents.documents}
+                value={documentId}
+                onChange={setDocumentId}
+                ready={documents.documentsReady}
+                disabled={saving || uncertain}
+              />
+              {documents.error && <p role="status">{documents.error}</p>}
             </>
           )}
           {reasonRequired && (
