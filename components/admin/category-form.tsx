@@ -1,3 +1,4 @@
+import { verifyEmbeddedAdminAction } from "lib/admin/client";
 import RelationshipPicker from "./relationship-picker";
 import { HierarchyExclusionsContext, useAdminFeatures } from "./admin-features";
 import { useContext, useId } from "react";
@@ -110,7 +111,7 @@ export default function CategoryForm({
     onBusyChange?.(true);
     let sent = false;
     try {
-      await verifyAdminSession(
+      await (onSaved ? verifyEmbeddedAdminAction : verifyAdminSession)(
         AbortSignal.timeout(15000),
         editing ? "update:categories" : "create:categories",
       );

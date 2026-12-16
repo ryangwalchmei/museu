@@ -1,3 +1,4 @@
+import { verifyEmbeddedAdminAction } from "lib/admin/client";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
@@ -66,7 +67,7 @@ export default function RoleForm({
     setError("");
     let sent = false;
     try {
-      await verifyAdminSession(
+      await (onSaved ? verifyEmbeddedAdminAction : verifyAdminSession)(
         AbortSignal.timeout(15000),
         role ? "update:roles" : "create:roles",
       );

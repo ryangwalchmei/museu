@@ -1,3 +1,4 @@
+import { verifyEmbeddedAdminAction } from "lib/admin/client";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -68,7 +69,7 @@ export default function CollectionForm({
     onBusyChange?.(true);
     let sent = false;
     try {
-      await verifyAdminSession(
+      await (onSaved ? verifyEmbeddedAdminAction : verifyAdminSession)(
         AbortSignal.timeout(15000),
         editing ? "update:collections" : "create:collections",
       );

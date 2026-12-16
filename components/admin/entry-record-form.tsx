@@ -1,3 +1,4 @@
+import { verifyEmbeddedAdminAction } from "lib/admin/client";
 import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
@@ -152,7 +153,9 @@ export default function EntryRecordForm({
     let sent = false;
     let phase: "upload" | "entry" = "entry";
     try {
-      const viewer = await verifyAdminSession(
+      const viewer = await (
+        onSaved ? verifyEmbeddedAdminAction : verifyAdminSession
+      )(
         AbortSignal.timeout(15000),
         item ? "update:entry_records" : "create:entry_records",
       );

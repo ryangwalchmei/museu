@@ -1,3 +1,4 @@
+import { verifyEmbeddedAdminAction } from "lib/admin/client";
 import RelationshipPicker from "./relationship-picker";
 import { HierarchyExclusionsContext, useAdminFeatures } from "./admin-features";
 import { useContext, useId } from "react";
@@ -123,7 +124,7 @@ export default function LocationForm({
     onBusyChange?.(true);
     let sent = false;
     try {
-      await verifyAdminSession(
+      await (onSaved ? verifyEmbeddedAdminAction : verifyAdminSession)(
         AbortSignal.timeout(15000),
         editing ? "update:locations" : "create:locations",
       );

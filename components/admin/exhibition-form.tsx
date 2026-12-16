@@ -1,3 +1,4 @@
+import { verifyEmbeddedAdminAction } from "lib/admin/client";
 import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
@@ -111,7 +112,7 @@ export default function ExhibitionForm({
     setError("");
     let sent = false;
     try {
-      await verifyAdminSession(
+      await (onSaved ? verifyEmbeddedAdminAction : verifyAdminSession)(
         AbortSignal.timeout(15000),
         item ? "update:exhibitions" : "create:exhibitions",
       );

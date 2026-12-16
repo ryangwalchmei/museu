@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
-import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
+import { AdminRequestError, verifyEmbeddedAdminAction } from "lib/admin/client";
 import { isCollectionItemRecord } from "lib/admin/collection-items";
 import { entryResponseError } from "lib/admin/entry-records";
 import type { CollectionItemRecord } from "lib/admin/types";
@@ -41,7 +41,7 @@ export default function CollectionItemCreateDialog({
     setError("");
     let sent = false;
     try {
-      await verifyAdminSession(
+      await verifyEmbeddedAdminAction(
         AbortSignal.timeout(15000),
         "create:collection_items",
       );

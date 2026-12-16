@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/router";
-import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
+import { AdminRequestError, verifyEmbeddedAdminAction } from "lib/admin/client";
 import {
   entryResponseError,
   type EntryRecordView,
@@ -41,7 +41,7 @@ export default function EntryForItemCreateDialog({
     setError("");
     let sent = false;
     try {
-      await verifyAdminSession(
+      await verifyEmbeddedAdminAction(
         AbortSignal.timeout(15000),
         "create:entry_items",
       );
