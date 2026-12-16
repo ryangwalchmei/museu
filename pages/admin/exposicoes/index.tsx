@@ -19,6 +19,7 @@ import {
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
 import styles from "styles/admin.module.css";
+import ui from "styles/admin-list-refresh.module.css";
 
 export const getServerSideProps = requireAdmin("read:exhibitions");
 
@@ -164,7 +165,7 @@ export default function ExhibitionsPage(props: AdminPageProps) {
       )}
       {opening && <p role="status">Abrindo exposição…</p>}
       <ExhibitionHelp />
-      <section className={styles.panel} aria-label="Gerenciar exposições">
+      <section className={ui.panel} aria-label="Gerenciar exposições">
         <div className={styles.panelHeading}>
           <div>
             <h2>Registros de exposição</h2>
@@ -182,7 +183,7 @@ export default function ExhibitionsPage(props: AdminPageProps) {
           </button>
         </div>
         <form
-          className={styles.entryToolbar}
+          className={ui.toolbar}
           onSubmit={(event) => {
             event.preventDefault();
             setSearch(query.trim());
@@ -241,6 +242,31 @@ export default function ExhibitionsPage(props: AdminPageProps) {
             Buscar
           </button>
         </form>
+        {!entries.loading && !entries.error && (
+          <div className={ui.summary}>
+            <p role="status">
+              <strong>{entries.items.length}</strong>{" "}
+              {entries.items.length === 1
+                ? "exposição nesta página"
+                : "exposições nesta página"}
+            </p>
+            {(search || status || type) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSearch("");
+                  setStatus("");
+                  setType("");
+                  setPage(1);
+                  document.getElementById("entry-search")?.focus();
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        )}
         {entries.loading ? (
           <div className={styles.empty} role="status">
             Carregando exposições…
@@ -261,6 +287,14 @@ export default function ExhibitionsPage(props: AdminPageProps) {
                 ? "Ajuste os filtros para encontrar outros registros."
                 : "Comece cadastrando o título e o tipo da exposição."}
             </p>
+            {!search && !status && !type && page === 1 && canCreate && (
+              <Link
+                href="/admin/exposicoes/nova"
+                className={styles.primaryButton}
+              >
+                Cadastrar primeira exposição
+              </Link>
+            )}
             {(search || status || type || page > 1) && (
               <button
                 className={styles.secondaryButton}
@@ -278,7 +312,7 @@ export default function ExhibitionsPage(props: AdminPageProps) {
           </div>
         ) : (
           <div className={styles.tableWrapper}>
-            <table className={styles.entryTable}>
+            <table className={ui.table}>
               <thead>
                 <tr>
                   <th scope="col">Exposição</th>
@@ -301,13 +335,15 @@ export default function ExhibitionsPage(props: AdminPageProps) {
                       </button>
                       <small>{item.code}</small>
                     </td>
-                    <td>{exhibitionTypeLabels[item.exhibition_type]}</td>
-                    <td>
+                    <td data-label="Tipo">
+                      {exhibitionTypeLabels[item.exhibition_type]}
+                    </td>
+                    <td data-label="Situação">
                       <span className={styles.entryStatus}>
                         {exhibitionStatusLabels[item.status]}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Início previsto">
                       {item.starts_on
                         ? formatEntryDate(item.starts_on, true)
                         : "Não informada"}
