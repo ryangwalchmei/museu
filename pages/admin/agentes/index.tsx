@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import Link from "next/link";
 import { agentTypeLabels } from "lib/admin/agents";
 import { useRouter } from "next/router";
@@ -137,7 +138,7 @@ export default function AgentsPage(props: AdminPageProps) {
         </div>
       )}
       <AgentStats agents={agents} loading={loading} failed={!!error} />
-      <section className={styles.panel} aria-label="Gerenciar agentes">
+      <section className={ui.panel} aria-label="Gerenciar agentes">
         <div className={styles.panelHeading}>
           <div>
             <h2>Gerenciar agentes</h2>
@@ -153,7 +154,7 @@ export default function AgentsPage(props: AdminPageProps) {
             <AdminIcon name="refresh" />
           </button>
         </div>
-        <div className={styles.toolbar}>
+        <div className={`${styles.toolbar} ${ui.catalogToolbar}`}>
           <div
             className={styles.filters}
             role="group"
@@ -205,6 +206,29 @@ export default function AgentsPage(props: AdminPageProps) {
             ))}
           </select>
         </div>
+        {!loading && !error && (
+          <div className={ui.summary}>
+            <p>
+              <strong>{filtered.length}</strong> agentes{" "}
+              {query.trim() || filter !== "all" || typeFilter !== "all"
+                ? "com os filtros selecionados"
+                : "no cadastro"}
+            </p>
+            {(query.trim() || filter !== "all" || typeFilter !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setPage(1);
+                  setFilter("all");
+                  setTypeFilter("all");
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        )}
         {loading ? (
           <AgentLoading />
         ) : error ? (
