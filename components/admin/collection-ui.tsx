@@ -4,6 +4,7 @@ import { formatCollectionDate } from "lib/admin/client";
 import type { CollectionRecord } from "lib/admin/types";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
+import ui from "styles/collection-list.module.css";
 
 export function CollectionStats({
   collections,
@@ -36,17 +37,19 @@ export function CollectionStats({
     },
   ];
   return (
-    <div className={styles.stats}>
+    <div className={ui.stats}>
       {stats.map((stat) => (
-        <div key={stat.label} className={styles.statCard}>
-          <div>
-            <span>{stat.label}</span>
+        <div key={stat.label} className={ui.stat}>
+          <span className={ui.statIcon}>
             <AdminIcon name={stat.icon} />
+          </span>
+          <div>
+            <p>{stat.label}</p>
+            <strong>
+              {loading || failed ? "—" : stat.value.toLocaleString("pt-BR")}
+            </strong>
+            <small>{stat.detail}</small>
           </div>
-          <strong>
-            {loading || failed ? "—" : stat.value.toLocaleString("pt-BR")}
-          </strong>
-          <small>{stat.detail}</small>
         </div>
       ))}
     </div>
@@ -64,92 +67,91 @@ export function CollectionStatus({ active }: { active: boolean }) {
   );
 }
 
-export function CollectionTable({
+export function CollectionList({
   items,
   canEdit = false,
   canReadAudit = false,
   onDelete,
+  onView,
 }: {
   items: CollectionRecord[];
   canEdit?: boolean;
   canReadAudit?: boolean;
   onDelete?: (collection: CollectionRecord) => void;
+  onView: (collection: CollectionRecord) => void;
 }) {
   return (
-    <div className={styles.tableWrapper}>
-      <table className={styles.table}>
-        <caption className={styles.srOnly}>Coleções do museu</caption>
-        <thead>
-          <tr>
-            <th scope="col">Coleção</th>
-            <th scope="col">Descrição</th>
-            <th scope="col">Situação</th>
-            <th scope="col">Cadastrada em</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td>
-                <div className={styles.collectionName}>
-                  <span className={styles.collectionIcon}>
-                    <AdminIcon name="collections" />
-                  </span>
-                  <div className={styles.collectionIdentity}>
-                    <strong>{item.name}</strong>
-                    <div className={styles.collectionActions}>
-                      <AuditHistoryLink
-                        entity="collections"
-                        id={item.id}
-                        allowed={canReadAudit}
-                      />
-                      {canEdit && (
-                        <Link
-                          href={`/admin/colecoes/${item.id}/editar`}
-                          className={styles.editLink}
-                          aria-label={`Editar coleção ${item.name}`}
-                        >
-                          <AdminIcon name="edit" />
-                          Editar
-                        </Link>
-                      )}
-                      {onDelete && (
-                        <button
-                          type="button"
-                          className={styles.deleteLink}
-                          aria-label={`Excluir coleção ${item.name}`}
-                          aria-haspopup="dialog"
-                          onClick={() => onDelete(item)}
-                        >
-                          <AdminIcon name="trash" />
-                          Excluir
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </td>
-              <td>
-                <span
-                  className={styles.description}
-                  title={item.description || undefined}
+    <ul className={ui.grid} aria-label="Coleções do museu">
+      {items.map((item) => (
+        <li key={item.id} className={ui.card}>
+          <div className={ui.cardTop}>
+            <span className={ui.collectionIcon}>
+              <AdminIcon name="collections" />
+            </span>
+            <CollectionStatus active={item.is_active} />
+          </div>
+          <h3>
+            <button
+              type="button"
+              className={ui.title}
+              onClick={() => onView(item)}
+              aria-haspopup="dialog"
+            >
+              {item.name}
+            </button>
+          </h3>
+          <p className={ui.description}>
+            {item.description || "Esta coleção ainda não tem uma descrição."}
+          </p>
+          <div className={ui.metadata}>
+            <span>Cadastrada em</span>
+            <time dateTime={item.created_at}>
+              {formatCollectionDate(item.created_at)}
+            </time>
+          </div>
+          <div className={ui.actions}>
+            <button
+              type="button"
+              className={ui.viewButton}
+              onClick={() => onView(item)}
+              aria-label={`Ver coleção ${item.name}`}
+              aria-haspopup="dialog"
+            >
+              Ver coleção <AdminIcon name="arrow" />
+            </button>
+            <div className={ui.management}>
+              <AuditHistoryLink
+                entity="collections"
+                id={item.id}
+                allowed={canReadAudit}
+              />
+              {canEdit && (
+                <Link
+                  href={`/admin/colecoes/${item.id}/editar`}
+                  className={styles.editLink}
+                  aria-label={`Editar coleção ${item.name}`}
                 >
-                  {item.description || "Sem descrição."}
-                </span>
-              </td>
-              <td>
-                <CollectionStatus active={item.is_active} />
-              </td>
-              <td>
-                <time dateTime={item.created_at}>
-                  {formatCollectionDate(item.created_at)}
-                </time>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                  <AdminIcon name="edit" />
+                  Editar
+                </Link>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  className={styles.deleteLink}
+                  aria-label={`Excluir coleção ${item.name}`}
+                  aria-haspopup="dialog"
+                  onClick={() => onDelete(item)}
+                >
+                  <AdminIcon name="trash" />
+                  Excluir
+                </button>
+              )}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
