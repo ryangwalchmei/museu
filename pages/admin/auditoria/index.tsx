@@ -1,3 +1,5 @@
+import ui from "styles/admin-list-refresh.module.css";
+import audit from "styles/admin-audit.module.css";
 import AuditEventActor from "components/admin/audit-event-actor";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
@@ -171,13 +173,20 @@ function AuditHistory(props: AdminPageProps & { query: string }) {
           Atualizar histórico
         </button>
       </div>
-      <section className={styles.panel} aria-label="Histórico de auditoria">
+      <section className={ui.panel} aria-label="Histórico de auditoria">
         <form
           key={query}
           ref={formRef}
-          className={styles.auditFilters}
+          className={audit.filters}
           onSubmit={applyFilters}
         >
+          <div className={audit.heading}>
+            <h2>Encontre uma alteração</h2>
+            <p>
+              Combine cadastro, operação, responsável e período para localizar o
+              histórico que precisa consultar.
+            </p>
+          </div>
           <div className={styles.field}>
             <label htmlFor="audit-entity">Cadastro</label>
             <select
@@ -235,7 +244,7 @@ function AuditHistory(props: AdminPageProps & { query: string }) {
               defaultValue={filters.get("end_date") ?? ""}
             />
           </div>
-          <details className={styles.auditAdvanced}>
+          <details className={audit.advanced}>
             <summary>Filtros por registro, usuário ou requisição</summary>
             <div className={styles.auditFilterIds}>
               <div className={styles.field}>
@@ -267,7 +276,7 @@ function AuditHistory(props: AdminPageProps & { query: string }) {
               </div>
             </div>
           </details>
-          <div className={styles.identifierActions}>
+          <div className={audit.actions}>
             <button
               type="submit"
               className={styles.primaryButton}
@@ -300,6 +309,21 @@ function AuditHistory(props: AdminPageProps & { query: string }) {
             </p>
           )}
         </form>
+        {!loading && !error && (
+          <div className={ui.summary}>
+            <p>
+              <strong>{Math.min(events.length, PAGE_SIZE)}</strong>{" "}
+              {events.length === 1
+                ? "evento nesta página"
+                : "eventos nesta página"}
+            </p>
+            <span>
+              {filters.size
+                ? `${filters.size} filtro(s) aplicado(s)`
+                : "Todos os cadastros e operações"}
+            </span>
+          </div>
+        )}
         {loading ? (
           <p role="status" className={styles.loading}>
             Carregando histórico…
@@ -325,7 +349,7 @@ function AuditHistory(props: AdminPageProps & { query: string }) {
             </p>
           </div>
         ) : (
-          <ul className={styles.auditEventList}>
+          <ul className={audit.events}>
             {events.slice(0, PAGE_SIZE).map((event) => (
               <li key={event.id}>
                 <div>
