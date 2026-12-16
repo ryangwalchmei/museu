@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { isMaterialReferenceUri } from "lib/admin/materials";
@@ -78,7 +79,7 @@ export function MaterialTable({
 }) {
   return (
     <div className={styles.tableWrapper}>
-      <table className={styles.table}>
+      <table className={ui.table}>
         <caption className={styles.srOnly}>Materiais do museu</caption>
         <thead>
           <tr>
@@ -143,7 +144,7 @@ export function MaterialTable({
                   </div>
                 </div>
               </td>
-              <td>
+              <td data-label="Descrição">
                 <span
                   className={styles.description}
                   title={item.description || undefined}
@@ -151,10 +152,10 @@ export function MaterialTable({
                   {item.description || "Sem descrição."}
                 </span>
               </td>
-              <td>
+              <td data-label="Situação">
                 <MaterialStatus active={item.is_active} />
               </td>
-              <td>
+              <td data-label="Cadastrado em">
                 <time dateTime={item.created_at}>
                   {formatCollectionDate(item.created_at)}
                 </time>
