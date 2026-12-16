@@ -1,3 +1,4 @@
+import RelationshipPicker from "./relationship-picker";
 import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -47,6 +48,15 @@ export default function CollectionItemForm({
     features.includes("read:collection_items"),
   );
 
+  const [relations, setRelations] = useState({
+    collection_id: item?.collection_id ?? "",
+    category_id: item?.category_id ?? "",
+    parent_item_id: item?.parent_item_id ?? "",
+  });
+  const [touchedRelations, setTouchedRelations] = useState<
+    Record<string, boolean>
+  >({});
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || uncertain) return;
@@ -80,14 +90,21 @@ export default function CollectionItemForm({
       is_active: data.has("is_active"),
     };
 
-    if (canReadCollections && !collections.loading && !collections.error)
+    if (
+      touchedRelations.collection_id ||
+      (canReadCollections && !collections.loading && !collections.error)
+    )
       input.collection_id = text("collection_id") || null;
-    if (canReadCategories && !categories.loading && !categories.error)
+    if (
+      touchedRelations.category_id ||
+      (canReadCategories && !categories.loading && !categories.error)
+    )
       input.category_id = text("category_id") || null;
     if (
-      features.includes("read:collection_items") &&
-      !parents.loading &&
-      !parents.error
+      touchedRelations.parent_item_id ||
+      (features.includes("read:collection_items") &&
+        !parents.loading &&
+        !parents.error)
     )
       input.parent_item_id = text("parent_item_id") || null;
 
@@ -257,36 +274,35 @@ export default function CollectionItemForm({
             maxLength={150}
           />
           <div className={styles.field}>
-            <label htmlFor="item-collection">Coleção</label>
-            <select
-              id="item-collection"
+            <RelationshipPicker
+              resource="collections"
+              features={features}
               name="collection_id"
-              defaultValue={item?.collection_id ?? ""}
-              disabled={
-                !canReadCollections ||
-                collections.loading ||
-                !!collections.error
+              label="Coleção"
+              hint="Pesquise uma coleção ou cadastre uma nova."
+              placeholder="Pesquisar…"
+              value={relations.collection_id}
+              options={collections.collections.map((option) => ({
+                id: option.id,
+                label: option.name,
+              }))}
+              ready={
+                canReadCollections && !collections.loading && !collections.error
               }
-            >
-              <option value="">
-                {guided && collections.loading
-                  ? "Carregando coleções…"
-                  : "Sem coleção"}
-              </option>
-              {item?.collection_id &&
-                !collections.collections.some(
-                  (option) => option.id === item.collection_id,
-                ) && (
-                  <option value={item.collection_id}>
-                    Coleção vinculada (indisponível)
-                  </option>
-                )}
-              {collections.collections.map((option) => (
-                <option value={option.id} key={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
+              disabled={saving || uncertain}
+              onTouched={() =>
+                setTouchedRelations((current) => ({
+                  ...current,
+                  collection_id: true,
+                }))
+              }
+              onChange={(value) =>
+                setRelations((current) => ({
+                  ...current,
+                  collection_id: value,
+                }))
+              }
+            />
             {!canReadCollections && (
               <p>
                 {guided && !item
@@ -304,34 +320,32 @@ export default function CollectionItemForm({
             )}
           </div>
           <div className={styles.field}>
-            <label htmlFor="item-category">Categoria</label>
-            <select
-              id="item-category"
+            <RelationshipPicker
+              resource="categories"
+              features={features}
               name="category_id"
-              defaultValue={item?.category_id ?? ""}
-              disabled={
-                !canReadCategories || categories.loading || !!categories.error
+              label="Categoria"
+              hint="Pesquise uma categoria ou cadastre uma nova."
+              placeholder="Pesquisar…"
+              value={relations.category_id}
+              options={categories.categories.map((option) => ({
+                id: option.id,
+                label: `${option.code} · ${option.name}`,
+              }))}
+              ready={
+                canReadCategories && !categories.loading && !categories.error
               }
-            >
-              <option value="">
-                {guided && categories.loading
-                  ? "Carregando categorias…"
-                  : "Sem categoria"}
-              </option>
-              {item?.category_id &&
-                !categories.categories.some(
-                  (option) => option.id === item.category_id,
-                ) && (
-                  <option value={item.category_id}>
-                    Categoria vinculada (indisponível)
-                  </option>
-                )}
-              {categories.categories.map((option) => (
-                <option value={option.id} key={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
+              disabled={saving || uncertain}
+              onTouched={() =>
+                setTouchedRelations((current) => ({
+                  ...current,
+                  category_id: true,
+                }))
+              }
+              onChange={(value) =>
+                setRelations((current) => ({ ...current, category_id: value }))
+              }
+            />
             {!canReadCategories && (
               <p>
                 {guided && !item
@@ -349,38 +363,39 @@ export default function CollectionItemForm({
             )}
           </div>
           <div className={`${styles.field} ${guided ? ui.wide : ""}`}>
-            <label htmlFor="item-parent">Item superior</label>
-            <select
-              id="item-parent"
+            <RelationshipPicker
+              resource="collection_items"
+              features={features}
               name="parent_item_id"
-              defaultValue={item?.parent_item_id ?? ""}
-              disabled={
-                parents.loading ||
-                !!parents.error ||
-                (guided && !features.includes("read:collection_items"))
-              }
-            >
-              <option value="">
-                {guided && parents.loading
-                  ? "Carregando itens…"
-                  : "Item independente"}
-              </option>
-              {item?.parent_item_id &&
-                !parents.collectionItems.some(
-                  (option) => option.id === item.parent_item_id,
-                ) && (
-                  <option value={item.parent_item_id}>
-                    Item vinculado (indisponível)
-                  </option>
-                )}
-              {parents.collectionItems
+              label="Item superior"
+              hint="Opcional. Use quando este item fizer parte de outro item."
+              placeholder="Pesquisar…"
+              value={relations.parent_item_id}
+              options={parents.collectionItems
                 .filter((option) => option.id !== item?.id)
-                .map((option) => (
-                  <option value={option.id} key={option.id}>
-                    {option.record_code} — {option.title}
-                  </option>
-                ))}
-            </select>
+                .map((option) => ({
+                  id: option.id,
+                  label: `${option.record_code} · ${option.title}`,
+                }))}
+              ready={
+                features.includes("read:collection_items") &&
+                !parents.loading &&
+                !parents.error
+              }
+              disabled={saving || uncertain}
+              onTouched={() =>
+                setTouchedRelations((current) => ({
+                  ...current,
+                  parent_item_id: true,
+                }))
+              }
+              onChange={(value) =>
+                setRelations((current) => ({
+                  ...current,
+                  parent_item_id: value,
+                }))
+              }
+            />
             <p>
               {guided && !features.includes("read:collection_items")
                 ? item
