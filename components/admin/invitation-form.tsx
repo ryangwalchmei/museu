@@ -1,3 +1,5 @@
+import { AdminFormSection } from "./editor-layout";
+import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -9,9 +11,25 @@ import { canDelegateFeature, roleFeatures } from "lib/admin/roles";
 import { isInvitationRecord } from "lib/admin/invitations";
 import styles from "styles/admin.module.css";
 
+export const editorSections = [
+  {
+    id: "invitation-person",
+    title: "Pessoa convidada",
+    description: "Informe o e-mail que receberá o convite para criar a conta.",
+  },
+  {
+    id: "invitation-access",
+    title: "Papel e permissões",
+    description:
+      "Escolha o acesso inicial e revise as permissões que serão concedidas.",
+  },
+];
+
 export default function InvitationForm({
+  enhanced = false,
   viewerFeatures,
 }: {
+  enhanced?: boolean;
   viewerFeatures: string[];
 }) {
   const router = useRouter();
@@ -119,8 +137,16 @@ export default function InvitationForm({
   }
 
   return (
-    <form className={styles.panel} onSubmit={submit} aria-busy={saving}>
-      <div className={`${styles.formBody} ${styles.roleFormBody}`}>
+    <form
+      className={`${styles.panel} ${enhanced ? ui.form : ""}`}
+      onSubmit={submit}
+      aria-busy={saving}
+    >
+      <div
+        className={
+          enhanced ? ui.formBody : `${styles.formBody} ${styles.roleFormBody}`
+        }
+      >
         <p>
           Informe o e-mail e escolha o acesso inicial. A pessoa receberá um link
           válido por 48 horas para preencher seus dados e definir a própria
@@ -142,113 +168,129 @@ export default function InvitationForm({
             {error}
           </p>
         )}
-        <div className={styles.field}>
-          <label htmlFor="invitation-email">E-mail *</label>
-          <input
-            id="invitation-email"
-            type="email"
-            autoComplete="email"
-            required
-            maxLength={254}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            disabled={saving || uncertain}
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="invitation-role">Papel *</label>
-          <select
-            id="invitation-role"
-            required
-            value={roleId}
-            onChange={(event) => {
-              setRoleId(event.target.value);
-              resetPermissions();
-            }}
-            disabled={saving || uncertain || loading || !canReadRoles}
-          >
-            <option value="">
-              {loading ? "Carregando papéis…" : "Selecione um papel"}
-            </option>
-            {available.map((role) => (
-              <option key={role.id} value={role.id}>
-                {role.name}
-              </option>
-            ))}
-          </select>
-          <p>
-            São exibidos apenas os papéis cujas permissões você pode conceder.
-            Ao trocar o papel, os ajustes individuais serão reiniciados.
-          </p>
-        </div>
-        {rolesError && (
-          <div role="alert">
-            <p>{rolesError}</p>
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={reload}
-            >
-              Tentar novamente
-            </button>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[0]}
+          number={1}
+        >
+          <div className={styles.field}>
+            <label htmlFor="invitation-email">E-mail *</label>
+            <input
+              id="invitation-email"
+              type="email"
+              autoComplete="email"
+              required
+              maxLength={254}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              disabled={saving || uncertain}
+            />
           </div>
-        )}
-        {!loading && !rolesError && canReadRoles && available.length === 0 && (
-          <p>
-            Nenhum papel disponível para atribuição. Solicite a revisão das suas
-            permissões.
-          </p>
-        )}
-        {selected && (
-          <section
-            className={styles.invitationPermissions}
-            aria-label="Permissões individuais"
-          >
-            <div>
-              <h2>Permissões do convidado</h2>
-              <p>
-                O papel <strong>{selected.name}</strong> é a base do acesso.
-                Marque para adicionar permissões ou desmarque para removê-las
-                somente deste convidado.
-              </p>
-              {selected.description && <p>{selected.description}</p>}
-            </div>
-            <p role="status" className={styles.featuresHelp}>
-              Permissões no acesso final: {effectiveFeatures.length} ·
-              Adicionadas: {additionalFeatures.length} · Removidas:{" "}
-              {excludedFeatures.length}
-            </p>
-            <details
-              key={roleId}
-              className={styles.invitationPermissionDetails}
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[1]}
+          number={2}
+        >
+          <div className={styles.field}>
+            <label htmlFor="invitation-role">Papel *</label>
+            <select
+              id="invitation-role"
+              required
+              value={roleId}
+              onChange={(event) => {
+                setRoleId(event.target.value);
+                resetPermissions();
+              }}
+              disabled={saving || uncertain || loading || !canReadRoles}
             >
-              <summary>Personalizar permissões individuais</summary>
-              <FeatureChecklist
-                codes={availableFeatures}
-                selected={effectiveFeatures}
-                viewerFeatures={viewerFeatures}
-                onChange={changePermissions}
-                disabled={saving || uncertain}
-              />
-            </details>
-            {(additionalFeatures.length > 0 || excludedFeatures.length > 0) && (
-              <>
-                <InvitationPermissionChanges
-                  additionalFeatures={additionalFeatures}
-                  excludedFeatures={excludedFeatures}
-                />
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={resetPermissions}
-                  disabled={saving || uncertain}
-                >
-                  Restaurar permissões do papel
-                </button>
-              </>
+              <option value="">
+                {loading ? "Carregando papéis…" : "Selecione um papel"}
+              </option>
+              {available.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+            <p>
+              São exibidos apenas os papéis cujas permissões você pode conceder.
+              Ao trocar o papel, os ajustes individuais serão reiniciados.
+            </p>
+          </div>
+          {rolesError && (
+            <div role="alert">
+              <p>{rolesError}</p>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={reload}
+              >
+                Tentar novamente
+              </button>
+            </div>
+          )}
+          {!loading &&
+            !rolesError &&
+            canReadRoles &&
+            available.length === 0 && (
+              <p>
+                Nenhum papel disponível para atribuição. Solicite a revisão das
+                suas permissões.
+              </p>
             )}
-          </section>
-        )}
+          {selected && (
+            <section
+              className={styles.invitationPermissions}
+              aria-label="Permissões individuais"
+            >
+              <div>
+                <h2>Permissões do convidado</h2>
+                <p>
+                  O papel <strong>{selected.name}</strong> é a base do acesso.
+                  Marque para adicionar permissões ou desmarque para removê-las
+                  somente deste convidado.
+                </p>
+                {selected.description && <p>{selected.description}</p>}
+              </div>
+              <p role="status" className={styles.featuresHelp}>
+                Permissões no acesso final: {effectiveFeatures.length} ·
+                Adicionadas: {additionalFeatures.length} · Removidas:{" "}
+                {excludedFeatures.length}
+              </p>
+              <details
+                key={roleId}
+                className={styles.invitationPermissionDetails}
+              >
+                <summary>Personalizar permissões individuais</summary>
+                <FeatureChecklist
+                  codes={availableFeatures}
+                  selected={effectiveFeatures}
+                  viewerFeatures={viewerFeatures}
+                  onChange={changePermissions}
+                  disabled={saving || uncertain}
+                />
+              </details>
+              {(additionalFeatures.length > 0 ||
+                excludedFeatures.length > 0) && (
+                <>
+                  <InvitationPermissionChanges
+                    additionalFeatures={additionalFeatures}
+                    excludedFeatures={excludedFeatures}
+                  />
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={resetPermissions}
+                    disabled={saving || uncertain}
+                  >
+                    Restaurar permissões do papel
+                  </button>
+                </>
+              )}
+            </section>
+          )}
+        </AdminFormSection>
       </div>
       <div className={styles.formFooter}>
         {saving ? (

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
-import InvitationForm from "components/admin/invitation-form";
+import EditorLayout from "components/admin/editor-layout";
+import InvitationForm, {
+  editorSections,
+} from "components/admin/invitation-form";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
 import styles from "styles/admin.module.css";
@@ -20,7 +23,13 @@ export default function NewInvitationPage(props: AdminPageProps) {
           <p>Convide uma pessoa para fazer parte da equipe do museu.</p>
         </div>
       </div>
-      <InvitationForm viewerFeatures={props.viewer.features} />
+      <EditorLayout
+        sections={editorSections}
+        title="Convide e defina o acesso inicial"
+        description="O convite é válido por 48 horas. A pessoa escolhe a própria senha ao aceitar."
+      >
+        <InvitationForm enhanced viewerFeatures={props.viewer.features} />
+      </EditorLayout>
     </AdminLayout>
   );
 }
