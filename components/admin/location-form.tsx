@@ -1,3 +1,5 @@
+import { AdminFormSection } from "./editor-layout";
+import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -15,9 +17,31 @@ import {
 } from "lib/admin/locations";
 import styles from "styles/admin.module.css";
 
+export const editorSections = [
+  {
+    id: "location-identity",
+    title: "Identificação do espaço",
+    description: "Identifique o local com código, nome e tipo de espaço.",
+  },
+  {
+    id: "location-hierarchy",
+    title: "Hierarquia e endereço",
+    description:
+      "Posicione o local na estrutura física e registre o endereço quando necessário.",
+  },
+  {
+    id: "location-access",
+    title: "Acesso e disponibilidade",
+    description:
+      "Oriente a equipe sobre o acesso e a disponibilidade deste local.",
+  },
+];
+
 export default function LocationForm({
+  enhanced = false,
   location,
 }: {
+  enhanced?: boolean;
   location?: LocationRecord;
 }) {
   const editing = !!location;
@@ -166,12 +190,12 @@ export default function LocationForm({
 
   return (
     <form
-      className={styles.panel}
+      className={`${styles.panel} ${enhanced ? ui.form : ""}`}
       onSubmit={submit}
       noValidate
       aria-busy={saving}
     >
-      <div className={styles.panelHeading}>
+      <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
         <div>
           <h2>Informações da localização</h2>
           <p>
@@ -182,7 +206,7 @@ export default function LocationForm({
           {editing ? "EDIÇÃO" : "01 / CADASTRO"}
         </span>
       </div>
-      <div className={styles.formBody}>
+      <div className={enhanced ? ui.formBody : styles.formBody}>
         <p className={styles.requiredHint}>
           Os campos marcados com * são obrigatórios.
         </p>
@@ -205,212 +229,230 @@ export default function LocationForm({
             </div>
           </div>
         )}
-        <div className={styles.field}>
-          <label htmlFor="location-code">
-            Código <span>*</span>
-          </label>
-          <input
-            ref={codeRef}
-            id="location-code"
-            name="code"
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value);
-              setErrors((current) => ({ ...current, code: "" }));
-            }}
-            maxLength={30}
-            required
-            placeholder="Ex.: RT-SALA-01"
-            disabled={saving || uncertain}
-            aria-invalid={!!errors.code}
-            aria-describedby="code-hint"
-          />
-          <p
-            id="code-hint"
-            className={errors.code ? styles.fieldError : undefined}
-          >
-            {errors.code ||
-              "Código único. Use letras, números e hífens; as letras serão salvas em maiúsculas."}
-          </p>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="location-name">
-            Nome da localização <span>*</span>
-          </label>
-          <input
-            ref={nameRef}
-            id="location-name"
-            name="name"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-              setErrors((current) => ({ ...current, name: "" }));
-            }}
-            maxLength={150}
-            placeholder="Ex.: Sala de reserva técnica"
-            required
-            disabled={saving || uncertain}
-            aria-invalid={!!errors.name}
-            aria-describedby={errors.name ? "name-error" : "name-hint"}
-          />
-          {errors.name ? (
-            <p id="name-error" className={styles.fieldError}>
-              {errors.name}
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[0]}
+          number={1}
+        >
+          <div className={styles.field}>
+            <label htmlFor="location-code">
+              Código <span>*</span>
+            </label>
+            <input
+              ref={codeRef}
+              id="location-code"
+              name="code"
+              value={code}
+              onChange={(event) => {
+                setCode(event.target.value);
+                setErrors((current) => ({ ...current, code: "" }));
+              }}
+              maxLength={30}
+              required
+              placeholder="Ex.: RT-SALA-01"
+              disabled={saving || uncertain}
+              aria-invalid={!!errors.code}
+              aria-describedby="code-hint"
+            />
+            <p
+              id="code-hint"
+              className={errors.code ? styles.fieldError : undefined}
+            >
+              {errors.code ||
+                "Código único. Use letras, números e hífens; as letras serão salvas em maiúsculas."}
             </p>
-          ) : (
-            <p id="name-hint">
-              Use um nome que a equipe reconheça no espaço físico.
-            </p>
-          )}
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="location-type">
-            Tipo de localização <span>*</span>
-          </label>
-          <select
-            id="location-type"
-            value={locationType}
-            required
-            disabled={saving || uncertain}
-            onChange={(event) =>
-              setLocationType(
-                event.target.value as LocationRecord["location_type"],
-              )
-            }
-          >
-            {Object.entries(locationTypeLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="location-description">Descrição</label>
-          <textarea
-            ref={descriptionRef}
-            id="location-description"
-            name="description"
-            value={description}
-            onChange={(event) => {
-              setDescription(event.target.value);
-              setErrors((current) => ({ ...current, description: "" }));
-            }}
-            maxLength={1000}
-            rows={6}
-            placeholder="Descreva o espaço e sua finalidade…"
-            disabled={saving || uncertain}
-            aria-invalid={!!errors.description}
-            aria-describedby={
-              errors.description
-                ? "description-error description-count"
-                : "description-hint description-count"
-            }
-          />
-          <div className={styles.fieldMeta}>
-            {errors.description ? (
-              <p id="description-error" className={styles.fieldError}>
-                {errors.description}
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="location-name">
+              Nome da localização <span>*</span>
+            </label>
+            <input
+              ref={nameRef}
+              id="location-name"
+              name="name"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setErrors((current) => ({ ...current, name: "" }));
+              }}
+              maxLength={150}
+              placeholder="Ex.: Sala de reserva técnica"
+              required
+              disabled={saving || uncertain}
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "name-error" : "name-hint"}
+            />
+            {errors.name ? (
+              <p id="name-error" className={styles.fieldError}>
+                {errors.name}
               </p>
             ) : (
-              <p id="description-hint">
-                Opcional. Registre a finalidade e as características do local.
+              <p id="name-hint">
+                Use um nome que a equipe reconheça no espaço físico.
               </p>
             )}
-            <span id="description-count">{description.length}/1.000</span>
           </div>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="location-parent">Localização superior</label>
-          <select
-            id="location-parent"
-            value={parentId}
-            onChange={(event) => setParentId(event.target.value)}
-            disabled={saving || uncertain || loading || !!parentsError}
-            aria-describedby="parent-hint"
-          >
-            <option value="">Nenhuma — localização principal</option>
-            {parentId &&
-              !parentOptions.some((item) => item.id === parentId) && (
-                <option value={parentId}>
-                  {locations.find((item) => item.id === parentId)?.name ??
-                    "Localização superior atual"}{" "}
-                  (indisponível para nova seleção)
+          <div className={styles.field}>
+            <label htmlFor="location-type">
+              Tipo de localização <span>*</span>
+            </label>
+            <select
+              id="location-type"
+              value={locationType}
+              required
+              disabled={saving || uncertain}
+              onChange={(event) =>
+                setLocationType(
+                  event.target.value as LocationRecord["location_type"],
+                )
+              }
+            >
+              {Object.entries(locationTypeLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
                 </option>
+              ))}
+            </select>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="location-description">Descrição</label>
+            <textarea
+              ref={descriptionRef}
+              id="location-description"
+              name="description"
+              value={description}
+              onChange={(event) => {
+                setDescription(event.target.value);
+                setErrors((current) => ({ ...current, description: "" }));
+              }}
+              maxLength={1000}
+              rows={6}
+              placeholder="Descreva o espaço e sua finalidade…"
+              disabled={saving || uncertain}
+              aria-invalid={!!errors.description}
+              aria-describedby={
+                errors.description
+                  ? "description-error description-count"
+                  : "description-hint description-count"
+              }
+            />
+            <div className={styles.fieldMeta}>
+              {errors.description ? (
+                <p id="description-error" className={styles.fieldError}>
+                  {errors.description}
+                </p>
+              ) : (
+                <p id="description-hint">
+                  Opcional. Registre a finalidade e as características do local.
+                </p>
               )}
-            {parentOptions.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.code} · {item.name}
-              </option>
-            ))}
-          </select>
-          <p id="parent-hint">
-            {loading
-              ? "Carregando localizações…"
-              : "Selecione o local que contém este espaço, como o prédio de uma sala. A própria localização e seus descendentes não podem ser selecionados."}
-          </p>
-          {parentsError && (
-            <div role="alert">
-              <p>{parentsError}</p>
-              <button
-                type="button"
-                className={styles.textLink}
-                onClick={reload}
-              >
-                Tentar novamente
-              </button>
+              <span id="description-count">{description.length}/1.000</span>
             </div>
-          )}
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="location-address">Endereço</label>
-          <textarea
-            id="location-address"
-            value={address}
-            onChange={(event) => setAddress(event.target.value)}
-            maxLength={500}
-            rows={3}
-            disabled={saving || uncertain}
-            aria-describedby="address-hint"
-            placeholder="Rua, número, bairro e cidade, quando necessário."
-          />
-          <p id="address-hint">Opcional. Até 500 caracteres.</p>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="location-access-notes">Observações de acesso</label>
-          <textarea
-            id="location-access-notes"
-            value={accessNotes}
-            onChange={(event) => setAccessNotes(event.target.value)}
-            maxLength={2000}
-            rows={4}
-            disabled={saving || uncertain}
-            aria-describedby="access-hint"
-            placeholder="Orientações de acesso, horários ou procedimentos da equipe."
-          />
-          <p id="access-hint">
-            Opcional. Até 2.000 caracteres. Não registre senhas ou códigos de
-            segurança.
-          </p>
-        </div>
-        <div className={styles.statusField}>
-          <div>
-            <label htmlFor="location-active">Localização ativa</label>
-            <p>
-              Indique se a localização está disponível para uso na organização
-              do acervo.
+          </div>
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[1]}
+          number={2}
+        >
+          <div className={styles.field}>
+            <label htmlFor="location-parent">Localização superior</label>
+            <select
+              id="location-parent"
+              value={parentId}
+              onChange={(event) => setParentId(event.target.value)}
+              disabled={saving || uncertain || loading || !!parentsError}
+              aria-describedby="parent-hint"
+            >
+              <option value="">Nenhuma — localização principal</option>
+              {parentId &&
+                !parentOptions.some((item) => item.id === parentId) && (
+                  <option value={parentId}>
+                    {locations.find((item) => item.id === parentId)?.name ??
+                      "Localização superior atual"}{" "}
+                    (indisponível para nova seleção)
+                  </option>
+                )}
+              {parentOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.code} · {item.name}
+                </option>
+              ))}
+            </select>
+            <p id="parent-hint">
+              {loading
+                ? "Carregando localizações…"
+                : "Selecione o local que contém este espaço, como o prédio de uma sala. A própria localização e seus descendentes não podem ser selecionados."}
+            </p>
+            {parentsError && (
+              <div role="alert">
+                <p>{parentsError}</p>
+                <button
+                  type="button"
+                  className={styles.textLink}
+                  onClick={reload}
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            )}
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="location-address">Endereço</label>
+            <textarea
+              id="location-address"
+              value={address}
+              onChange={(event) => setAddress(event.target.value)}
+              maxLength={500}
+              rows={3}
+              disabled={saving || uncertain}
+              aria-describedby="address-hint"
+              placeholder="Rua, número, bairro e cidade, quando necessário."
+            />
+            <p id="address-hint">Opcional. Até 500 caracteres.</p>
+          </div>
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[2]}
+          number={3}
+        >
+          <div className={styles.field}>
+            <label htmlFor="location-access-notes">Observações de acesso</label>
+            <textarea
+              id="location-access-notes"
+              value={accessNotes}
+              onChange={(event) => setAccessNotes(event.target.value)}
+              maxLength={2000}
+              rows={4}
+              disabled={saving || uncertain}
+              aria-describedby="access-hint"
+              placeholder="Orientações de acesso, horários ou procedimentos da equipe."
+            />
+            <p id="access-hint">
+              Opcional. Até 2.000 caracteres. Não registre senhas ou códigos de
+              segurança.
             </p>
           </div>
-          <input
-            className={styles.switch}
-            type="checkbox"
-            role="switch"
-            id="location-active"
-            checked={active}
-            onChange={(event) => setActive(event.target.checked)}
-            disabled={saving || uncertain}
-          />
-        </div>
+          <div className={styles.statusField}>
+            <div>
+              <label htmlFor="location-active">Localização ativa</label>
+              <p>
+                Indique se a localização está disponível para uso na organização
+                do acervo.
+              </p>
+            </div>
+            <input
+              className={styles.switch}
+              type="checkbox"
+              role="switch"
+              id="location-active"
+              checked={active}
+              onChange={(event) => setActive(event.target.checked)}
+              disabled={saving || uncertain}
+            />
+          </div>
+        </AdminFormSection>
       </div>
       <div className={styles.formFooter}>
         {saving ? (
