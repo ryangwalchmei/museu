@@ -1,3 +1,4 @@
+import AcquisitionEntryPicker from "./acquisition-entry-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
@@ -35,6 +36,7 @@ export default function AcquisitionItemForm({
 }) {
   const router = useRouter();
   const [itemId, setItemId] = useState(item?.item_id ?? "");
+  const [entryTouched, setEntryTouched] = useState(false);
   const [entryId, setEntryId] = useState(item?.entry_item_id ?? "");
   const [created, setCreated] = useState<AcquisitionItemOption[]>([]);
   const [createTitle, setCreateTitle] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export default function AcquisitionItemForm({
       input.acquisition_id = acquisitionId;
       input.item_id = itemId;
     }
-    if (action !== "void" && entries.ready)
+    if (action !== "void" && (entries.ready || entryTouched))
       input.entry_item_id = entryId || null;
     lock.current = true;
     setSaving(true);
@@ -162,6 +164,7 @@ export default function AcquisitionItemForm({
               onChange={(id) => {
                 setItemId(id);
                 setEntryId("");
+                setEntryTouched(false);
               }}
               onCreate={
                 features.includes("create:collection_items")
@@ -172,7 +175,12 @@ export default function AcquisitionItemForm({
           )}
           {action !== "void" ? (
             <>
-              <EntryItemPicker
+              <AcquisitionEntryPicker
+                key={itemId}
+                itemId={itemId}
+                features={features}
+                ready={entries.ready}
+                onTouched={() => setEntryTouched(true)}
                 name="acquisition-entry-item"
                 label="Vínculo de entrada"
                 hint={
@@ -185,7 +193,7 @@ export default function AcquisitionItemForm({
                   id: entry.id,
                   label: entry.label,
                 }))}
-                disabled={saving || uncertain || !entries.ready}
+                disabled={saving || uncertain}
                 onChange={setEntryId}
               />
               {entries.error && <p role="alert">{entries.error}</p>}
