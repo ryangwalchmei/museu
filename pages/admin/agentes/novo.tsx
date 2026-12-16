@@ -1,8 +1,9 @@
+import EditorLayout from "components/admin/editor-layout";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import AgentGuidance from "components/admin/agent-guidance";
-import AgentForm from "components/admin/agent-form";
+import AgentForm, { editorSections } from "components/admin/agent-form";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
 import styles from "styles/admin.module.css";
@@ -22,10 +23,14 @@ export default function NewAgentPage(props: AdminPageProps) {
           <p>Registre pessoas, organizações e grupos relacionados ao acervo.</p>
         </div>
       </div>
-      <div className={styles.formGrid}>
-        <AgentForm />
-        <AgentGuidance />
-      </div>
+      <EditorLayout
+        title="Reconheça quem faz parte da história"
+        description="Organize a identificação, a trajetória e os contatos das pessoas e instituições relacionadas ao acervo."
+        sections={editorSections}
+        guidance={<AgentGuidance />}
+      >
+        <AgentForm enhanced />
+      </EditorLayout>
     </AdminLayout>
   );
 }
