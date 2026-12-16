@@ -1,3 +1,6 @@
+import AdminIcon from "components/admin/icons";
+import ui from "styles/admin-list-refresh.module.css";
+import access from "styles/admin-access.module.css";
 import InvitationPermissionChanges from "components/admin/invitation-permission-changes";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -74,8 +77,18 @@ export default function InvitationsPage(props: AdminPageProps) {
           onComplete={complete}
         />
       )}
+      <section className={access.intro} aria-label="Como funcionam os convites">
+        <AdminIcon name="users" />
+        <div>
+          <h2>O acesso começa com um convite</h2>
+          <p>
+            Escolha o papel da pessoa ao convidá-la. Acompanhe o aceite e a
+            validade de cada convite nesta página.
+          </p>
+        </div>
+      </section>
       <section
-        className={styles.panel}
+        className={ui.panel}
         aria-label="Lista de convites"
         aria-busy={loading}
       >
@@ -89,6 +102,17 @@ export default function InvitationsPage(props: AdminPageProps) {
             Atualizar
           </button>
         </div>
+        {!loading && !error && (
+          <div className={ui.summary}>
+            <p>
+              <strong>{items.length}</strong>{" "}
+              {items.length === 1
+                ? "convite nesta página"
+                : "convites nesta página"}
+            </p>
+            <span>Página {page + 1}</span>
+          </div>
+        )}
         {loading ? (
           <p className={styles.formBody} role="status">
             Carregando convites…
@@ -98,15 +122,29 @@ export default function InvitationsPage(props: AdminPageProps) {
             {error}
           </p>
         ) : items.length === 0 ? (
-          <p className={styles.formBody}>
-            {page === 0
-              ? "Nenhum convite enviado. Convide uma pessoa para começar."
-              : "Nenhum convite nesta página."}
-          </p>
+          <div className={styles.empty}>
+            <span className={styles.emptyIcon}>
+              <AdminIcon name="users" />
+            </span>
+            <h2>
+              {page === 0
+                ? "Nenhum convite enviado"
+                : "Nenhum convite nesta página"}
+            </h2>
+            <p>Convide uma pessoa para fazer parte da equipe do museu.</p>
+            {canReadRoles && (
+              <Link
+                href="/admin/convites/novo"
+                className={styles.primaryButton}
+              >
+                Convidar usuário
+              </Link>
+            )}
+          </div>
         ) : (
-          <ul className={styles.invitationList}>
+          <ul className={access.cards}>
             {items.map((invitation) => (
-              <li key={invitation.id} className={styles.invitationRow}>
+              <li key={invitation.id} className={access.card}>
                 <div className={styles.invitationDetails}>
                   <h3 className={styles.invitationEmail}>{invitation.email}</h3>
                   <p>
@@ -128,8 +166,13 @@ export default function InvitationsPage(props: AdminPageProps) {
                     </details>
                   )}
                   <p>
-                    <strong>{invitationStatus(invitation, now)}</strong> ·
-                    Enviado em {formatCollectionDate(invitation.last_sent_at)}
+                    <strong
+                      className={access.badge}
+                      data-status={invitationStatus(invitation, now)}
+                    >
+                      {invitationStatus(invitation, now)}
+                    </strong>{" "}
+                    · Enviado em {formatCollectionDate(invitation.last_sent_at)}
                   </p>
                   {!invitation.accepted_at && !invitation.revoked_at && (
                     <p>
@@ -170,7 +213,7 @@ export default function InvitationsPage(props: AdminPageProps) {
             ))}
           </ul>
         )}
-        <div className={styles.formFooter}>
+        <nav className={access.pagination} aria-label="Paginação de convites">
           <button
             className={styles.secondaryButton}
             disabled={loading || page === 0}
@@ -186,7 +229,7 @@ export default function InvitationsPage(props: AdminPageProps) {
           >
             Próxima
           </button>
-        </div>
+        </nav>
       </section>
     </AdminLayout>
   );
