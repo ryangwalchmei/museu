@@ -1,9 +1,10 @@
+import EditorLayout from "components/admin/editor-layout";
 import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import MaterialForm from "components/admin/material-form";
+import MaterialForm, { editorSections } from "components/admin/material-form";
 import MaterialGuidance from "components/admin/material-guidance";
 import { NotFoundError } from "infra/errors";
 import type { AdminPageProps, MaterialRecord } from "lib/admin/types";
@@ -76,10 +77,26 @@ export default function EditMaterialPage(props: EditMaterialProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
-            <MaterialForm key={props.material.id} material={props.material} />
-            <MaterialGuidance />
-          </div>
+          <EditorLayout
+            title="Revise o vocabulário do acervo"
+            description="Mantenha o nome, a descrição e a referência consistentes com os itens catalogados."
+            sections={editorSections}
+            guidance={<MaterialGuidance />}
+            record={{
+              name: props.material.name,
+              detail: props.material.is_active
+                ? "Material ativo"
+                : "Material inativo",
+              created_at: props.material.created_at,
+              updated_at: props.material.updated_at,
+            }}
+          >
+            <MaterialForm
+              enhanced
+              key={props.material.id}
+              material={props.material}
+            />
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>
