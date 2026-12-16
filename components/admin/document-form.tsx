@@ -1,3 +1,4 @@
+import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
@@ -70,6 +71,8 @@ export default function DocumentForm({
   const [dateDescription, setDateDescription] = useState(
     item?.date_description ?? "",
   );
+  const [authorTouched, setAuthorTouched] = useState(false);
+  const [locationTouched, setLocationTouched] = useState(false);
   const [author, setAuthor] = useState(item?.author_agent_id ?? "");
   const [location, setLocation] = useState(item?.physical_location_id ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
@@ -123,10 +126,11 @@ export default function DocumentForm({
         description: description.trim() || null,
         external_url: source === "link" ? externalUrl.trim() : null,
         access_level: access,
-        ...(options.agentsReady && author !== (item?.author_agent_id ?? "")
+        ...((options.agentsReady || authorTouched) &&
+        author !== (item?.author_agent_id ?? "")
           ? { author_agent_id: author || null }
           : {}),
-        ...(options.locationsReady &&
+        ...((options.locationsReady || locationTouched) &&
         location !== (item?.physical_location_id ?? "")
           ? { physical_location_id: location || null }
           : {}),
@@ -400,24 +404,22 @@ export default function DocumentForm({
             />
           </div>
           <div className={styles.field}>
-            <label htmlFor="document-author">Autor</label>
-            <select
-              id="document-author"
+            <RelationshipPicker
+              resource="agents"
+              name="author"
+              label="Autor"
               value={author}
-              onChange={(e) => setAuthor(e.target.value)}
-              disabled={busy || !options.agentsReady}
-            >
-              <option value="">Não informado</option>
-              {author &&
-                !options.agents.some((option) => option.id === author) && (
-                  <option value={author}>Autor vinculado</option>
-                )}
-              {options.agents.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
+              onChange={setAuthor}
+              onTouched={() => setAuthorTouched(true)}
+              options={options.agents.map((option) => ({
+                id: option.id,
+                label: option.name,
+              }))}
+              ready={options.agentsReady}
+              disabled={busy}
+              placeholder="Pesquisar…"
+              hint="Opcional. Pesquise ou cadastre sem sair deste formulário."
+            />
             <p>
               {!canReadAgents
                 ? "Sua conta não pode consultar autores. O vínculo existente será preservado."
@@ -428,24 +430,22 @@ export default function DocumentForm({
             </p>
           </div>
           <div className={styles.field}>
-            <label htmlFor="document-location">Localização física</label>
-            <select
-              id="document-location"
+            <RelationshipPicker
+              resource="locations"
+              name="location"
+              label="Localização física"
               value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              disabled={busy || !options.locationsReady}
-            >
-              <option value="">Não informada</option>
-              {location &&
-                !options.locations.some((option) => option.id === location) && (
-                  <option value={location}>Localização vinculada</option>
-                )}
-              {options.locations.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
+              onChange={setLocation}
+              onTouched={() => setLocationTouched(true)}
+              options={options.locations.map((option) => ({
+                id: option.id,
+                label: option.name,
+              }))}
+              ready={options.locationsReady}
+              disabled={busy}
+              placeholder="Pesquisar…"
+              hint="Opcional. Pesquise ou cadastre sem sair deste formulário."
+            />
             <p>
               {!canReadLocations
                 ? "Sua conta não pode consultar localizações. O vínculo existente será preservado."
