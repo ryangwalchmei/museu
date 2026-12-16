@@ -51,11 +51,19 @@ export default function EntryRecordForm({
   item,
   features,
   receiptOnly = false,
+  initialName = "",
+  onSaved,
+  onCancel,
+  onBusyChange,
 }: {
   enhanced?: boolean;
   item?: EntryRecordView;
   features: string[];
   receiptOnly?: boolean;
+  initialName?: string;
+  onSaved?: (record: EntryRecordView) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const router = useRouter();
   const errorRef = useRef<HTMLDivElement>(null);
@@ -75,7 +83,7 @@ export default function EntryRecordForm({
   );
   const [file, setFile] = useState<File | null>(null);
   const titleOnly = !!item && item.status !== "draft" && !item.title;
-  const [title, setTitle] = useState(item?.title ?? "");
+  const [title, setTitle] = useState(item?.title ?? initialName);
   const documentTitle = entryReceiptTitle(title);
   const [uploaded, setUploaded] = useState<{
     id: string;
@@ -137,6 +145,7 @@ export default function EntryRecordForm({
     }
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     setError("");
     let sent = false;
     let phase: "upload" | "entry" = "entry";
@@ -195,14 +204,16 @@ export default function EntryRecordForm({
       if (!response.ok) throw await entryResponseError(response);
       const saved: unknown = await response.json();
       if (!isEntryRecord(saved)) throw new Error();
-      await router.push(
-        savedAdminPath(
-          "/admin/entradas",
-          saved.id,
-          router.query.retorno,
-          item ? "atualizado" : "criada",
-        ),
-      );
+      if (onSaved) onSaved(saved);
+      else
+        await router.push(
+          savedAdminPath(
+            "/admin/entradas",
+            saved.id,
+            router.query.retorno,
+            item ? "atualizado" : "criada",
+          ),
+        );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
         await router.replace("/auth/login");
@@ -225,6 +236,7 @@ export default function EntryRecordForm({
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
       setUploading(false);
     }
   }
@@ -570,7 +582,16 @@ export default function EntryRecordForm({
           )}
         </div>
         <div className={styles.formFooter}>
-          {saving ? (
+          {onCancel ? (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={saving}
+              onClick={onCancel}
+            >
+              Cancelar
+            </button>
+          ) : saving ? (
             <button type="button" className={styles.secondaryButton} disabled>
               Cancelar
             </button>

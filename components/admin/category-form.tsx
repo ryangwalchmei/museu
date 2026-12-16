@@ -32,9 +32,17 @@ export const editorSections = [
 export default function CategoryForm({
   enhanced = false,
   category,
+  initialName = "",
+  onSaved,
+  onCancel,
+  onBusyChange,
 }: {
   enhanced?: boolean;
   category?: CategoryRecord;
+  initialName?: string;
+  onSaved?: (record: CategoryRecord) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const editing = !!category;
   const {
@@ -48,7 +56,7 @@ export default function CategoryForm({
   const [parentId, setParentId] = useState(category?.parent_id ?? "");
   const codeRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const [name, setName] = useState(category?.name ?? "");
+  const [name, setName] = useState(category?.name ?? initialName);
   const [description, setDescription] = useState(category?.description ?? "");
   const [active, setActive] = useState(category?.is_active ?? true);
   const [saving, setSaving] = useState(false);
@@ -90,6 +98,7 @@ export default function CategoryForm({
     }
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     let sent = false;
     try {
       await verifyAdminSession(
@@ -144,9 +153,11 @@ export default function CategoryForm({
       }
       const item: unknown = await response.json();
       if (!isCategoryRecord(item)) throw new Error();
-      await router.push(
-        `/admin/categorias?${editing ? "atualizada" : "criada"}=${encodeURIComponent(item.id)}`,
-      );
+      if (onSaved) onSaved(item);
+      else
+        await router.push(
+          `/admin/categorias?${editing ? "atualizada" : "criada"}=${encodeURIComponent(item.id)}`,
+        );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
         await router.replace("/auth/login");
@@ -169,6 +180,7 @@ export default function CategoryForm({
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -379,7 +391,16 @@ export default function CategoryForm({
         </AdminFormSection>
       </div>
       <div className={styles.formFooter}>
-        {saving ? (
+        {onCancel ? (
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            disabled={saving}
+            onClick={onCancel}
+          >
+            Cancelar
+          </button>
+        ) : saving ? (
           <button type="button" className={styles.secondaryButton} disabled>
             Cancelar
           </button>

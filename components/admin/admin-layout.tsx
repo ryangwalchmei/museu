@@ -1,3 +1,4 @@
+import { AdminFeaturesContext } from "./admin-features";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -457,7 +458,9 @@ export default function AdminLayout({
           </header>
           <main id="admin-content" className={styles.content} tabIndex={-1}>
             {allowed ? (
-              children
+              <AdminFeaturesContext value={viewer.features}>
+                {children}
+              </AdminFeaturesContext>
             ) : (
               <div className={styles.accessDenied}>
                 <span className={styles.emptyIcon}>

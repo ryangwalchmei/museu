@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "styles/admin.module.css";
 
 export default function EntryItemPicker({
@@ -45,7 +45,8 @@ export default function EntryItemPicker({
   const unavailable = disabled;
   const optionCount = matches.length + (onCreate ? 1 : 0);
   const expanded = open && !unavailable;
-  const id = `entry-${name}`;
+  const instanceId = useId();
+  const id = `entry-${name}-${instanceId}`;
 
   useEffect(() => {
     if (open && active >= 0) {

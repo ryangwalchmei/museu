@@ -33,13 +33,21 @@ export default function RoleForm({
   enhanced = false,
   role,
   viewerFeatures,
+  initialName = "",
+  onSaved,
+  onCancel,
+  onBusyChange,
 }: {
   enhanced?: boolean;
   role?: RoleRecord;
   viewerFeatures: string[];
+  initialName?: string;
+  onSaved?: (record: RoleRecord) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const router = useRouter();
-  const [name, setName] = useState(role?.name ?? "");
+  const [name, setName] = useState(role?.name ?? initialName);
   const [description, setDescription] = useState(role?.description ?? "");
   const [features, setFeatures] = useState(role?.features ?? []);
   const [reason, setReason] = useState("");
@@ -54,6 +62,7 @@ export default function RoleForm({
     if (lock.current || uncertain) return;
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     setError("");
     let sent = false;
     try {
@@ -89,7 +98,9 @@ export default function RoleForm({
         );
       }
       if (!isRoleRecord(body)) throw new Error();
-      await router.push(`/admin/papeis?salvo=${encodeURIComponent(body.id)}`);
+      if (onSaved) onSaved(body);
+      else
+        await router.push(`/admin/papeis?salvo=${encodeURIComponent(body.id)}`);
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
         await router.replace("/auth/login");
@@ -111,6 +122,7 @@ export default function RoleForm({
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -234,7 +246,16 @@ export default function RoleForm({
         </AdminFormSection>
       </div>
       <div className={styles.formFooter}>
-        {saving ? (
+        {onCancel ? (
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            disabled={saving}
+            onClick={onCancel}
+          >
+            Cancelar
+          </button>
+        ) : saving ? (
           <button type="button" className={styles.secondaryButton} disabled>
             Voltar para papéis
           </button>

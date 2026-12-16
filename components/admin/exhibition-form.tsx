@@ -42,10 +42,18 @@ export default function ExhibitionForm({
   enhanced = false,
   item,
   features,
+  initialName = "",
+  onSaved,
+  onCancel,
+  onBusyChange,
 }: {
   enhanced?: boolean;
   item?: ExhibitionView;
   features: string[];
+  initialName?: string;
+  onSaved?: (record: ExhibitionView) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const router = useRouter();
   const lock = useRef(false);
@@ -97,6 +105,7 @@ export default function ExhibitionForm({
     if (locationsReady) data.location_id = locationId || null;
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     setError("");
     let sent = false;
     try {
@@ -120,9 +129,11 @@ export default function ExhibitionForm({
       if (!response.ok) throw await entryResponseError(response);
       const saved: unknown = await response.json();
       if (!isExhibition(saved)) throw new Error();
-      await router.push(
-        `/admin/exposicoes?${item ? "atualizada" : "criada"}=${encodeURIComponent(saved.id)}`,
-      );
+      if (onSaved) onSaved(saved);
+      else
+        await router.push(
+          `/admin/exposicoes?${item ? "atualizada" : "criada"}=${encodeURIComponent(saved.id)}`,
+        );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
         void router.replace("/auth/login");
@@ -143,6 +154,7 @@ export default function ExhibitionForm({
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -198,7 +210,7 @@ export default function ExhibitionForm({
                   name="title"
                   required
                   maxLength={255}
-                  defaultValue={item?.title ?? ""}
+                  defaultValue={item?.title ?? initialName}
                 />
               </div>
               <div className={styles.field}>
@@ -346,7 +358,16 @@ export default function ExhibitionForm({
           </fieldset>
         </div>
         <div className={styles.formFooter}>
-          {saving ? (
+          {onCancel ? (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={saving}
+              onClick={onCancel}
+            >
+              Cancelar
+            </button>
+          ) : saving ? (
             <button type="button" className={styles.secondaryButton} disabled>
               Voltar
             </button>

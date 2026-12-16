@@ -14,13 +14,21 @@ import ui from "styles/collection-create.module.css";
 export default function CollectionForm({
   collection,
   guided = false,
+  initialName = "",
+  onSaved,
+  onCancel,
+  onBusyChange,
 }: {
   collection?: CollectionRecord;
   guided?: boolean;
+  initialName?: string;
+  onSaved?: (record: CollectionRecord) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const editing = !!collection;
   const router = useRouter();
-  const [name, setName] = useState(collection?.name ?? "");
+  const [name, setName] = useState(collection?.name ?? initialName);
   const [description, setDescription] = useState(collection?.description ?? "");
   const [active, setActive] = useState(collection?.is_active ?? true);
   const [saving, setSaving] = useState(false);
@@ -57,6 +65,7 @@ export default function CollectionForm({
     }
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     let sent = false;
     try {
       await verifyAdminSession(
@@ -107,9 +116,11 @@ export default function CollectionForm({
       }
       const item: unknown = await response.json();
       if (!isCollectionRecord(item)) throw new Error();
-      await router.push(
-        `/admin/colecoes?${editing ? "atualizada" : "criada"}=${encodeURIComponent(item.id)}`,
-      );
+      if (onSaved) onSaved(item);
+      else
+        await router.push(
+          `/admin/colecoes?${editing ? "atualizada" : "criada"}=${encodeURIComponent(item.id)}`,
+        );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
         await router.replace("/auth/login");
@@ -132,6 +143,7 @@ export default function CollectionForm({
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -255,7 +267,16 @@ export default function CollectionForm({
   );
   const footerActions = (
     <>
-      {saving ? (
+      {onCancel ? (
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          disabled={saving}
+          onClick={onCancel}
+        >
+          Cancelar
+        </button>
+      ) : saving ? (
         <button type="button" className={styles.secondaryButton} disabled>
           Cancelar
         </button>

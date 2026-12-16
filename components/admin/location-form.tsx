@@ -40,9 +40,17 @@ export const editorSections = [
 export default function LocationForm({
   enhanced = false,
   location,
+  initialName = "",
+  onSaved,
+  onCancel,
+  onBusyChange,
 }: {
   enhanced?: boolean;
   location?: LocationRecord;
+  initialName?: string;
+  onSaved?: (record: LocationRecord) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const editing = !!location;
   const [locationType, setLocationType] = useState<
@@ -61,7 +69,7 @@ export default function LocationForm({
   const [parentId, setParentId] = useState(location?.parent_id ?? "");
   const codeRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const [name, setName] = useState(location?.name ?? "");
+  const [name, setName] = useState(location?.name ?? initialName);
   const [description, setDescription] = useState(location?.description ?? "");
   const [active, setActive] = useState(location?.is_active ?? true);
   const [saving, setSaving] = useState(false);
@@ -103,6 +111,7 @@ export default function LocationForm({
     }
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     let sent = false;
     try {
       await verifyAdminSession(
@@ -160,9 +169,11 @@ export default function LocationForm({
       }
       const item: unknown = await response.json();
       if (!isLocationRecord(item)) throw new Error();
-      await router.push(
-        `/admin/localizacoes?${editing ? "atualizada" : "criada"}=${encodeURIComponent(item.id)}`,
-      );
+      if (onSaved) onSaved(item);
+      else
+        await router.push(
+          `/admin/localizacoes?${editing ? "atualizada" : "criada"}=${encodeURIComponent(item.id)}`,
+        );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
         await router.replace("/auth/login");
@@ -185,6 +196,7 @@ export default function LocationForm({
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -455,7 +467,16 @@ export default function LocationForm({
         </AdminFormSection>
       </div>
       <div className={styles.formFooter}>
-        {saving ? (
+        {onCancel ? (
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            disabled={saving}
+            onClick={onCancel}
+          >
+            Cancelar
+          </button>
+        ) : saving ? (
           <button type="button" className={styles.secondaryButton} disabled>
             Cancelar
           </button>
