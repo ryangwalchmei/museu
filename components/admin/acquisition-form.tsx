@@ -368,8 +368,9 @@ export default function AcquisitionForm({
                     <span className={ui.sectionNumber}>01</span>Origem e data
                   </legend>
                   <p className={ui.sectionDescription}>
-                    Registre como os itens serão adquiridos e as datas
-                    conhecidas.
+                    {item
+                      ? "Confira a forma de aquisição, o cedente e as datas registradas."
+                      : "Registre como os itens serão adquiridos e as datas conhecidas."}
                   </p>
                   {originFields}
                 </fieldset>
@@ -430,9 +431,11 @@ export default function AcquisitionForm({
           {guided && (
             <p className={ui.saveHint}>
               <AdminIcon name="edit" />
-              {draftItems.length
-                ? "O rascunho e os vínculos serão salvos juntos."
-                : "O registro será salvo como rascunho."}
+              {item
+                ? "As alterações manterão a aquisição em rascunho."
+                : draftItems.length
+                  ? "O rascunho e os vínculos serão salvos juntos."
+                  : "O registro será salvo como rascunho."}
             </p>
           )}
           {saving ? (

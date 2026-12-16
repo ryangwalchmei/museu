@@ -6,13 +6,19 @@ import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import AuditHistoryLink from "components/admin/audit-history-link";
 import AcquisitionForm from "components/admin/acquisition-form";
-import AcquisitionGuidance from "components/admin/acquisition-guidance";
 import { NotFoundError } from "infra/errors";
 import type { AdminPageProps } from "lib/admin/types";
-import type { AcquisitionView } from "lib/admin/acquisitions";
+import {
+  acquisitionMethodLabels,
+  acquisitionStatusLabels,
+  formatEntryDate,
+  type AcquisitionView,
+} from "lib/admin/acquisitions";
 import requireAdmin from "lib/require-admin";
 import acquisition from "models/core/acquisition";
 import styles from "styles/admin.module.css";
+import ui from "styles/acquisition-create.module.css";
+import edit from "styles/acquisition-edit.module.css";
 
 type EditAcquisitionProps = AdminPageProps & { entry: AcquisitionView | null };
 
@@ -67,14 +73,11 @@ export default function EditAcquisitionPage(props: EditAcquisitionProps) {
       </Link>
       {props.entry && editable ? (
         <>
-          <div className={styles.pageHeading}>
+          <div className={`${styles.pageHeading} ${edit.heading}`}>
             <div>
               <p className={styles.eyebrow}>PROCEDIMENTOS DO MUSEU</p>
               <h1>Editar aquisição</h1>
-              <p>
-                {props.entry.acquisition_number} · Atualize os dados do
-                rascunho.
-              </p>
+              <p>Revise a origem, os documentos e as condições da aquisição.</p>
             </div>
             <AuditHistoryLink
               entity="acquisitions"
@@ -82,13 +85,109 @@ export default function EditAcquisitionPage(props: EditAcquisitionProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
+          <section className={edit.record} aria-label="Aquisição em edição">
+            <div className={edit.identity}>
+              <span className={edit.recordIcon}>
+                <AdminIcon name="documents" />
+              </span>
+              <div>
+                <p className={styles.eyebrow}>AQUISIÇÃO EM EDIÇÃO</p>
+                <h2>{props.entry.acquisition_number}</h2>
+                <div className={edit.status}>
+                  <span className={edit.badge}>Rascunho</span>
+                  <span>{acquisitionMethodLabels[props.entry.method]}</span>
+                </div>
+              </div>
+            </div>
+            <dl className={edit.metadata}>
+              <div>
+                <dt>Cadastrada em</dt>
+                <dd>
+                  <time dateTime={props.entry.created_at}>
+                    {formatEntryDate(props.entry.created_at)}
+                  </time>
+                </dd>
+              </div>
+              <div>
+                <dt>Última atualização</dt>
+                <dd>
+                  <time dateTime={props.entry.updated_at}>
+                    {formatEntryDate(props.entry.updated_at)}
+                  </time>
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <div className={ui.layout}>
             <AcquisitionForm
               key={props.entry.id}
               item={props.entry}
               features={props.viewer.features}
+              guided
             />
-            <AcquisitionGuidance />
+            <aside className={ui.guide} aria-label="Orientações de edição">
+              <nav aria-label="Seções da edição">
+                <p className={styles.eyebrow}>NESTA EDIÇÃO</p>
+                <a href="#acquisition-origin">
+                  <span>01</span>
+                  <div>
+                    <strong>Origem e data</strong>
+                    <small>Forma, cedente e período</small>
+                  </div>
+                  <AdminIcon name="chevron" />
+                </a>
+                <a href="#acquisition-documentation">
+                  <span>02</span>
+                  <div>
+                    <strong>Documentação e valores</strong>
+                    <small>Comprovante, valor e moeda</small>
+                  </div>
+                  <AdminIcon name="chevron" />
+                </a>
+                <a href="#acquisition-observations">
+                  <span>03</span>
+                  <div>
+                    <strong>Condições e observações</strong>
+                    <small>Acordos e informações internas</small>
+                  </div>
+                  <AdminIcon name="chevron" />
+                </a>
+              </nav>
+              <div className={edit.reviewNote}>
+                <AdminIcon name="edit" />
+                <h2>Revise o rascunho</h2>
+                <p>
+                  A forma de aquisição é obrigatória. Complete os demais campos
+                  conforme as informações conhecidas. Se informar um valor,
+                  preencha também a moeda.
+                </p>
+                <p className={ui.draftNote}>
+                  Salvar alterações mantém a aquisição em rascunho. A aprovação
+                  é uma etapa separada.
+                </p>
+              </div>
+              <div className={ui.guideNote}>
+                <AdminIcon name="collections" />
+                <div>
+                  <h2>Itens e aprovação</h2>
+                  <p>
+                    Depois de salvar, os detalhes da aquisição serão abertos.
+                    Neles, você pode gerenciar os itens vinculados e revisar a
+                    aprovação, conforme suas permissões.
+                  </p>
+                </div>
+              </div>
+              <div className={ui.guideNote}>
+                <AdminIcon name="history" />
+                <div>
+                  <h2>Histórico preservado</h2>
+                  <p>
+                    As alterações ficam registradas no histórico. Confira os
+                    dados antes de concluir a revisão.
+                  </p>
+                </div>
+              </div>
+            </aside>
           </div>
         </>
       ) : (
@@ -96,6 +195,13 @@ export default function EditAcquisitionPage(props: EditAcquisitionProps) {
           <span className={styles.emptyIcon}>
             <AdminIcon name="documents" />
           </span>
+          {props.entry && (
+            <p className={edit.blockedRecord}>
+              {props.entry.acquisition_number} ·{" "}
+              {acquisitionStatusLabels[props.entry.status]}
+              {props.entry.voided_at ? " · Invalidada" : ""}
+            </p>
+          )}
           <h1>
             {props.entry
               ? "Esta aquisição não pode ser editada"
