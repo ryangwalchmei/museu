@@ -1,4 +1,10 @@
+import type { AcquisitionItemOption } from "lib/admin/acquisition-items";
+import AcquisitionDraftItems, {
+  type DraftAcquisitionItem,
+} from "./acquisition-draft-items";
+import CollectionItemCreateDialog from "./collection-item-create-dialog";
 import AdminDialog from "./admin-dialog";
+import AdminIcon from "./icons";
 import DocumentForm from "./document-form";
 import type { DocumentRecord } from "lib/admin/types";
 import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
@@ -17,15 +23,21 @@ import AgentPicker from "./agent-picker";
 import AgentCreateDialog from "./agent-create-dialog";
 import EntryItemPicker from "./entry-item-picker";
 import styles from "styles/admin.module.css";
+import ui from "styles/acquisition-create.module.css";
 
 export default function AcquisitionForm({
   item,
   features,
+  guided = false,
 }: {
   item?: AcquisitionView;
   features: string[];
+  guided?: boolean;
 }) {
   const router = useRouter();
+  const [draftItems, setDraftItems] = useState<DraftAcquisitionItem[]>([]);
+  const [createItemTitle, setCreateItemTitle] = useState<string | null>(null);
+  const [createdItems, setCreatedItems] = useState<AcquisitionItemOption[]>([]);
   const lock = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
@@ -71,6 +83,18 @@ export default function AcquisitionForm({
       createdDocuments.some((document) => document.id === documentId)
     )
       input.title_document_id = documentId || null;
+    if (
+      !item &&
+      features.includes("create:acquisition_items") &&
+      draftItems.length
+    ) {
+      input.items = draftItems.map((row) => ({
+        item_id: row.item.id,
+        entry_item_id: row.entry_item_id || null,
+        accessioned_on: row.accessioned_on || null,
+        notes: row.notes.trim() || null,
+      }));
+    }
     lock.current = true;
     setSaving(true);
     setError("");
@@ -80,6 +104,12 @@ export default function AcquisitionForm({
         AbortSignal.timeout(15000),
         item ? "update:acquisitions" : "create:acquisitions",
       );
+      if (!item && draftItems.length) {
+        await verifyAdminSession(
+          AbortSignal.timeout(15000),
+          "create:acquisition_items",
+        );
+      }
       sent = true;
       const response = await fetch(
         item
@@ -127,16 +157,182 @@ export default function AcquisitionForm({
     }
   }
 
+  const originFields = (
+    <>
+      <div className={styles.field}>
+        <label htmlFor="acquisition-method">Forma de aquisição *</label>
+        <select
+          id="acquisition-method"
+          name="method"
+          required
+          defaultValue={item?.method ?? ""}
+        >
+          <option value="" disabled>
+            Selecione a forma de aquisição
+          </option>
+          {Object.entries(acquisitionMethodLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <AgentPicker
+        name="acquisition-source"
+        label="Cedente ou vendedor"
+        hint="Quem doa, vende ou transfere os itens ao museu. Opcional."
+        value={sourceId}
+        agents={[...options.agents, ...createdAgents]}
+        disabled={saving || uncertain}
+        canRead={canReadAgents}
+        ready={options.agentsReady}
+        canCreate={features.includes("create:agents")}
+        hasCreatedSelection={createdAgents.some(
+          (agent) => agent.id === sourceId,
+        )}
+        onChange={setSourceId}
+        onCreate={setAgentName}
+      />
+      <div className={styles.field}>
+        <label htmlFor="acquisition-date">Data da aquisição</label>
+        <input
+          id="acquisition-date"
+          name="acquisition_date"
+          type="date"
+          defaultValue={item?.acquisition_date ?? ""}
+        />
+        <p>
+          Se a data exata for desconhecida, deixe em branco e use a descrição
+          abaixo.
+        </p>
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="acquisition-date-description">Descrição da data</label>
+        <textarea
+          id="acquisition-date-description"
+          name="date_description"
+          rows={2}
+          maxLength={10000}
+          defaultValue={item?.date_description ?? ""}
+          placeholder="Ex.: aproximadamente em 1980"
+        />
+      </div>
+    </>
+  );
+  const documentPicker = (
+    <EntryItemPicker
+      name="acquisition-document"
+      label="Documento de transferência de propriedade"
+      hint={
+        canReadDocuments
+          ? "Opcional. Selecione ou cadastre um documento que comprove a transferência. Documentos cadastrados permanecem salvos mesmo sem concluir a aquisição."
+          : guided && !item
+            ? "Você não tem permissão para consultar documentos. Este vínculo é opcional."
+            : "Você não tem permissão para consultar documentos. O vínculo atual será preservado."
+      }
+      value={documentId}
+      options={[
+        ...options.documents,
+        ...createdDocuments.map((document) => ({
+          id: document.id,
+          label: document.title,
+        })),
+      ]}
+      onChange={setDocumentId}
+      disabled={
+        saving ||
+        uncertain ||
+        (!options.documentsReady &&
+          !createdDocuments.length &&
+          !features.includes("create:documents"))
+      }
+      onCreate={
+        features.includes("create:documents") ? setNewDocument : undefined
+      }
+      createLabel="Cadastrar novo documento"
+    />
+  );
+  const documentationFields = (
+    <>
+      {guided ? (
+        <div className={ui.wide}>{documentPicker}</div>
+      ) : (
+        documentPicker
+      )}
+      <div className={styles.field}>
+        <label htmlFor="acquisition-amount">Valor total</label>
+        <input
+          id="acquisition-amount"
+          name="total_amount"
+          inputMode="decimal"
+          pattern="[0-9]{1,16}([.,][0-9]{1,2})?"
+          defaultValue={item?.total_amount ?? ""}
+          placeholder="Ex.: 1500,00"
+        />
+        <p>Opcional. Use até duas casas decimais, sem separador de milhar.</p>
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="acquisition-currency">Moeda</label>
+        <input
+          id="acquisition-currency"
+          name="currency"
+          maxLength={3}
+          pattern="[A-Za-z]{3}"
+          defaultValue={item?.currency ?? ""}
+          placeholder="BRL"
+        />
+        <p>
+          Obrigatória quando houver valor. Use três letras, como BRL, USD ou
+          EUR.
+        </p>
+      </div>
+    </>
+  );
+  const observationFields = (
+    <>
+      <div className={styles.field}>
+        <label htmlFor="acquisition-restrictions">Condições e restrições</label>
+        <textarea
+          id="acquisition-restrictions"
+          name="restrictions"
+          rows={3}
+          maxLength={10000}
+          defaultValue={item?.restrictions ?? ""}
+        />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="acquisition-notes">Observações internas</label>
+        <textarea
+          id="acquisition-notes"
+          name="notes"
+          rows={3}
+          maxLength={10000}
+          defaultValue={item?.notes ?? ""}
+        />
+      </div>
+    </>
+  );
+
   return (
     <>
-      <form className={styles.panel} onSubmit={submit} aria-busy={saving}>
-        <div className={styles.panelHeading}>
-          <h2>{item ? item.acquisition_number : "Informações da aquisição"}</h2>
-        </div>
-        <div className={styles.formBody}>
-          <p className={styles.requiredHint}>
-            Os campos marcados com * são obrigatórios.
-          </p>
+      <form
+        className={guided ? ui.form : styles.panel}
+        onSubmit={submit}
+        aria-busy={saving}
+      >
+        {!guided && (
+          <div className={styles.panelHeading}>
+            <h2>
+              {item ? item.acquisition_number : "Informações da aquisição"}
+            </h2>
+          </div>
+        )}
+        <div className={guided ? ui.formBody : styles.formBody}>
+          {!guided && (
+            <p className={styles.requiredHint}>
+              Os campos marcados com * são obrigatórios.
+            </p>
+          )}
           {error && (
             <div
               ref={errorRef}
@@ -161,153 +357,84 @@ export default function AcquisitionForm({
             className={styles.entryItemFields}
             disabled={saving || uncertain}
           >
-            <div className={styles.field}>
-              <label htmlFor="acquisition-method">Forma de aquisição *</label>
-              <select
-                id="acquisition-method"
-                name="method"
-                required
-                defaultValue={item?.method ?? ""}
-              >
-                <option value="" disabled>
-                  Selecione a forma de aquisição
-                </option>
-                {Object.entries(acquisitionMethodLabels).map(
-                  ([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ),
+            {guided ? (
+              <>
+                <fieldset
+                  className={ui.section}
+                  id="acquisition-origin"
+                  tabIndex={-1}
+                >
+                  <legend>
+                    <span className={ui.sectionNumber}>01</span>Origem e data
+                  </legend>
+                  <p className={ui.sectionDescription}>
+                    Registre como os itens serão adquiridos e as datas
+                    conhecidas.
+                  </p>
+                  {originFields}
+                </fieldset>
+                {!item && (
+                  <AcquisitionDraftItems
+                    items={draftItems}
+                    createdItems={createdItems}
+                    onChange={setDraftItems}
+                    features={features}
+                    disabled={saving || uncertain}
+                    onCreate={setCreateItemTitle}
+                  />
                 )}
-              </select>
-            </div>
-            <AgentPicker
-              name="acquisition-source"
-              label="Cedente ou vendedor"
-              hint="Quem doa, vende ou transfere os itens ao museu. Opcional."
-              value={sourceId}
-              agents={[...options.agents, ...createdAgents]}
-              disabled={saving || uncertain}
-              canRead={canReadAgents}
-              ready={options.agentsReady}
-              canCreate={features.includes("create:agents")}
-              hasCreatedSelection={createdAgents.some(
-                (agent) => agent.id === sourceId,
-              )}
-              onChange={setSourceId}
-              onCreate={setAgentName}
-            />
-            <div className={styles.field}>
-              <label htmlFor="acquisition-date">Data da aquisição</label>
-              <input
-                id="acquisition-date"
-                name="acquisition_date"
-                type="date"
-                defaultValue={item?.acquisition_date ?? ""}
-              />
-              <p>
-                Se a data exata for desconhecida, deixe em branco e use a
-                descrição abaixo.
-              </p>
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="acquisition-date-description">
-                Descrição da data
-              </label>
-              <textarea
-                id="acquisition-date-description"
-                name="date_description"
-                rows={2}
-                maxLength={10000}
-                defaultValue={item?.date_description ?? ""}
-                placeholder="Ex.: aproximadamente em 1980"
-              />
-            </div>
-            <EntryItemPicker
-              name="acquisition-document"
-              label="Documento de transferência de propriedade"
-              hint={
-                canReadDocuments
-                  ? "Opcional. Selecione ou cadastre um documento que comprove a transferência. Documentos cadastrados permanecem salvos mesmo sem concluir a aquisição."
-                  : "Você não tem permissão para consultar documentos. O vínculo atual será preservado."
-              }
-              value={documentId}
-              options={[
-                ...options.documents,
-                ...createdDocuments.map((document) => ({
-                  id: document.id,
-                  label: document.title,
-                })),
-              ]}
-              onChange={setDocumentId}
-              disabled={
-                saving ||
-                uncertain ||
-                (!options.documentsReady &&
-                  !createdDocuments.length &&
-                  !features.includes("create:documents"))
-              }
-              onCreate={
-                features.includes("create:documents")
-                  ? setNewDocument
-                  : undefined
-              }
-              createLabel="Cadastrar novo documento"
-            />
-            <div className={styles.field}>
-              <label htmlFor="acquisition-amount">Valor total</label>
-              <input
-                id="acquisition-amount"
-                name="total_amount"
-                inputMode="decimal"
-                pattern="[0-9]{1,16}([.,][0-9]{1,2})?"
-                defaultValue={item?.total_amount ?? ""}
-                placeholder="Ex.: 1500,00"
-              />
-              <p>
-                Opcional. Use até duas casas decimais, sem separador de milhar.
-              </p>
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="acquisition-currency">Moeda</label>
-              <input
-                id="acquisition-currency"
-                name="currency"
-                maxLength={3}
-                pattern="[A-Za-z]{3}"
-                defaultValue={item?.currency ?? ""}
-                placeholder="BRL"
-              />
-              <p>
-                Obrigatória quando houver valor. Use três letras, como BRL, USD
-                ou EUR.
-              </p>
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="acquisition-restrictions">
-                Condições e restrições
-              </label>
-              <textarea
-                id="acquisition-restrictions"
-                name="restrictions"
-                rows={3}
-                maxLength={10000}
-                defaultValue={item?.restrictions ?? ""}
-              />
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="acquisition-notes">Observações internas</label>
-              <textarea
-                id="acquisition-notes"
-                name="notes"
-                rows={3}
-                maxLength={10000}
-                defaultValue={item?.notes ?? ""}
-              />
-            </div>
+                <fieldset
+                  className={ui.section}
+                  id="acquisition-documentation"
+                  tabIndex={-1}
+                >
+                  <legend>
+                    <span className={ui.sectionNumber}>
+                      {item ? "02" : "03"}
+                    </span>
+                    Documentação e valores
+                  </legend>
+                  <p className={ui.sectionDescription}>
+                    Reúna as referências que ajudam a documentar a aquisição.
+                  </p>
+                  {documentationFields}
+                </fieldset>
+                <fieldset
+                  className={ui.section}
+                  id="acquisition-observations"
+                  tabIndex={-1}
+                >
+                  <legend>
+                    <span className={ui.sectionNumber}>
+                      {item ? "03" : "04"}
+                    </span>
+                    Condições e observações
+                  </legend>
+                  <p className={ui.sectionDescription}>
+                    Registre os acordos e as informações importantes para a
+                    equipe.
+                  </p>
+                  {observationFields}
+                </fieldset>
+              </>
+            ) : (
+              <>
+                {originFields}
+                {documentationFields}
+                {observationFields}
+              </>
+            )}
           </fieldset>
         </div>
-        <div className={styles.formFooter}>
+        <div className={guided ? ui.footer : styles.formFooter}>
+          {guided && (
+            <p className={ui.saveHint}>
+              <AdminIcon name="edit" />
+              {draftItems.length
+                ? "O rascunho e os vínculos serão salvos juntos."
+                : "O registro será salvo como rascunho."}
+            </p>
+          )}
           {saving ? (
             <button type="button" className={styles.secondaryButton} disabled>
               Voltar
@@ -333,6 +460,30 @@ export default function AcquisitionForm({
           </button>
         </div>
       </form>
+      {createItemTitle !== null && (
+        <CollectionItemCreateDialog
+          contextLabel="aquisição"
+          initialTitle={createItemTitle}
+          onClose={() => setCreateItemTitle(null)}
+          onSaved={(saved) => {
+            setCreatedItems((current) => [...current, saved]);
+            setDraftItems((current) =>
+              current.some((row) => row.item.id === saved.id)
+                ? current
+                : [
+                    ...current,
+                    {
+                      item: saved,
+                      entry_item_id: "",
+                      accessioned_on: "",
+                      notes: "",
+                    },
+                  ],
+            );
+            setCreateItemTitle(null);
+          }}
+        />
+      )}
       {agentName !== null && (
         <AgentCreateDialog
           contextLabel="aquisição"
