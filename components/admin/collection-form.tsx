@@ -236,7 +236,9 @@ export default function CollectionForm({
           {guided
             ? active
               ? "A coleção ficará disponível para uso na organização do acervo."
-              : "A coleção será criada como inativa e continuará disponível para consulta."
+              : editing
+                ? "A coleção ficará inativa e continuará disponível para consulta."
+                : "A coleção será criada como inativa e continuará disponível para consulta."
             : "Indique se a coleção está disponível para uso na organização do acervo."}
         </p>
       </div>
@@ -298,7 +300,11 @@ export default function CollectionForm({
             </span>
             <div>
               <h2 id="collection-identification-title">Identificação</h2>
-              <p>Apresente o conjunto e o que conecta seus itens.</p>
+              <p>
+                {editing
+                  ? "Revise o nome e o contexto que identificam este conjunto."
+                  : "Apresente o conjunto e o que conecta seus itens."}
+              </p>
             </div>
           </div>
           <div className={ui.fields}>
@@ -327,16 +333,22 @@ export default function CollectionForm({
             {statusField}
             <p className={ui.statusSummary} role="status">
               <AdminIcon name={active ? "check" : "pause"} />
-              {active
-                ? "Será cadastrada como ativa."
-                : "Será cadastrada como inativa."}
+              {editing
+                ? active
+                  ? "Ao salvar, a coleção ficará ativa."
+                  : "Ao salvar, a coleção ficará inativa."
+                : active
+                  ? "Será cadastrada como ativa."
+                  : "Será cadastrada como inativa."}
             </p>
           </div>
         </section>
         <div className={ui.footer}>
           <p className={ui.saveHint}>
             <AdminIcon name="info" />
-            Revise os dados antes de cadastrar.
+            {editing
+              ? "Revise as alterações antes de salvar."
+              : "Revise os dados antes de cadastrar."}
           </p>
           <div className={ui.footerActions}>{footerActions}</div>
         </div>
