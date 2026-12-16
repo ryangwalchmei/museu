@@ -1,9 +1,10 @@
+import EditorLayout from "components/admin/editor-layout";
 import { useRouter } from "next/router";
 import { adminReturnPath } from "lib/admin/navigation";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import LoanForm from "components/admin/loan-form";
+import LoanForm, { editorSections } from "components/admin/loan-form";
 import LoanGuidance from "components/admin/loan-guidance";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
@@ -32,10 +33,14 @@ export default function NewLoanPage(props: AdminPageProps) {
           </p>
         </div>
       </div>
-      <div className={styles.formGrid}>
-        <LoanForm features={props.viewer.features} />
-        <LoanGuidance />
-      </div>
+      <EditorLayout
+        title="Prepare o empréstimo"
+        description="Informe a direção, a finalidade e a outra parte. Salvar cria um rascunho; a aprovação e a movimentação dos itens são etapas separadas."
+        sections={editorSections}
+        guidance={<LoanGuidance />}
+      >
+        <LoanForm enhanced features={props.viewer.features} />
+      </EditorLayout>
     </AdminLayout>
   );
 }

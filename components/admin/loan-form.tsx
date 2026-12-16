@@ -1,3 +1,5 @@
+import { AdminFormSection } from "./editor-layout";
+import ui from "styles/admin-editor.module.css";
 import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -21,10 +23,33 @@ import styles from "styles/admin.module.css";
 
 type AgentField = "counterparty_agent_id" | "contact_agent_id";
 
+export const editorSections = [
+  {
+    id: "loan-identity",
+    title: "Finalidade e participantes",
+    description:
+      "Defina a direção do empréstimo e identifique a outra parte envolvida.",
+  },
+  {
+    id: "loan-period",
+    title: "Período e exposição",
+    description:
+      "Organize as datas previstas e a exposição relacionada, quando houver.",
+  },
+  {
+    id: "loan-documents",
+    title: "Documentos e condições",
+    description:
+      "Reúna os documentos de referência, as condições acordadas e as observações internas.",
+  },
+];
+
 export default function LoanForm({
+  enhanced = false,
   item,
   features,
 }: {
+  enhanced?: boolean;
   item?: LoanView;
   features: string[];
 }) {
@@ -163,11 +188,14 @@ export default function LoanForm({
 
   return (
     <>
-      <form className={styles.panel} onSubmit={submit}>
-        <div className={styles.panelHeading}>
+      <form
+        className={`${styles.panel} ${enhanced ? ui.form : ""}`}
+        onSubmit={submit}
+      >
+        <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
           <h2>{item ? item.loan_number : "Informações do empréstimo"}</h2>
         </div>
-        <div className={styles.formBody}>
+        <div className={enhanced ? ui.formBody : styles.formBody}>
           <p className={styles.requiredHint}>* Campos obrigatórios</p>
           {error && (
             <div
@@ -198,181 +226,201 @@ export default function LoanForm({
             className={`${styles.entryItemFields} ${styles.entryActionBody}`}
             disabled={saving || uncertain}
           >
-            <div className={styles.field}>
-              <label htmlFor="loan-direction">Direção *</label>
-              <select
-                id="loan-direction"
-                required
-                value={direction}
-                onChange={(event) => setDirection(event.target.value)}
-              >
-                <option value="" disabled>
-                  Selecione a direção
-                </option>
-                {Object.entries(loanDirectionLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
+            <AdminFormSection
+              enhanced={enhanced}
+              section={editorSections[0]}
+              number={1}
+            >
+              <div className={styles.field}>
+                <label htmlFor="loan-direction">Direção *</label>
+                <select
+                  id="loan-direction"
+                  required
+                  value={direction}
+                  onChange={(event) => setDirection(event.target.value)}
+                >
+                  <option value="" disabled>
+                    Selecione a direção
                   </option>
-                ))}
-              </select>
-              <p>
-                {direction === "incoming"
-                  ? "O museu receberá itens emprestados pela outra parte."
-                  : direction === "outgoing"
-                    ? "O museu emprestará itens à outra parte."
-                    : "Considere a direção do empréstimo em relação ao museu."}
-              </p>
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="loan-purpose">Finalidade *</label>
-              <textarea
-                id="loan-purpose"
-                name="purpose"
-                required
-                rows={3}
-                defaultValue={item?.purpose ?? ""}
-                placeholder="Ex.: fotografias para a exposição Plantas e memórias da região"
-              />
-            </div>
-            {(
-              [
-                ["counterparty_agent_id", "Outra parte envolvida *"],
-                ["contact_agent_id", "Contato da outra parte"],
-              ] as const
-            ).map(([field, label]) => (
-              <AgentPicker
-                key={field}
-                name={field}
-                label={label}
-                hint={
-                  field === "counterparty_agent_id"
-                    ? direction === "incoming"
-                      ? "Quem emprestará os itens ao museu."
-                      : direction === "outgoing"
-                        ? "Quem receberá os itens emprestados pelo museu."
-                        : "Pessoa ou instituição com quem o empréstimo será realizado."
-                    : "Pessoa com quem a equipe pode tratar dos detalhes. Opcional."
-                }
-                value={agents[field]}
-                agents={[...options.agents, ...createdAgents]}
-                disabled={saving || uncertain}
-                canRead={canReadAgents}
-                ready={options.agentsReady}
-                canCreate={features.includes("create:agents")}
-                hasCreatedSelection={createdAgents.some(
-                  (agent) => agent.id === agents[field],
+                  {Object.entries(loanDirectionLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <p>
+                  {direction === "incoming"
+                    ? "O museu receberá itens emprestados pela outra parte."
+                    : direction === "outgoing"
+                      ? "O museu emprestará itens à outra parte."
+                      : "Considere a direção do empréstimo em relação ao museu."}
+                </p>
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="loan-purpose">Finalidade *</label>
+                <textarea
+                  id="loan-purpose"
+                  name="purpose"
+                  required
+                  rows={3}
+                  defaultValue={item?.purpose ?? ""}
+                  placeholder="Ex.: fotografias para a exposição Plantas e memórias da região"
+                />
+              </div>
+              {(
+                [
+                  ["counterparty_agent_id", "Outra parte envolvida *"],
+                  ["contact_agent_id", "Contato da outra parte"],
+                ] as const
+              ).map(([field, label]) => (
+                <AgentPicker
+                  key={field}
+                  name={field}
+                  label={label}
+                  hint={
+                    field === "counterparty_agent_id"
+                      ? direction === "incoming"
+                        ? "Quem emprestará os itens ao museu."
+                        : direction === "outgoing"
+                          ? "Quem receberá os itens emprestados pelo museu."
+                          : "Pessoa ou instituição com quem o empréstimo será realizado."
+                      : "Pessoa com quem a equipe pode tratar dos detalhes. Opcional."
+                  }
+                  value={agents[field]}
+                  agents={[...options.agents, ...createdAgents]}
+                  disabled={saving || uncertain}
+                  canRead={canReadAgents}
+                  ready={options.agentsReady}
+                  canCreate={features.includes("create:agents")}
+                  hasCreatedSelection={createdAgents.some(
+                    (agent) => agent.id === agents[field],
+                  )}
+                  onChange={(value) =>
+                    setAgents((current) => ({ ...current, [field]: value }))
+                  }
+                  onCreate={(name) => setCreating({ field, name })}
+                />
+              ))}
+              {!item &&
+                !canReadAgents &&
+                !features.includes("create:agents") && (
+                  <p className={styles.errorNotice}>
+                    Para registrar um empréstimo, você precisa de permissão para
+                    pesquisar ou cadastrar a outra parte envolvida.
+                  </p>
                 )}
-                onChange={(value) =>
-                  setAgents((current) => ({ ...current, [field]: value }))
-                }
-                onCreate={(name) => setCreating({ field, name })}
-              />
-            ))}
-            {!item && !canReadAgents && !features.includes("create:agents") && (
-              <p className={styles.errorNotice}>
-                Para registrar um empréstimo, você precisa de permissão para
-                pesquisar ou cadastrar a outra parte envolvida.
-              </p>
-            )}
-            <div className={styles.field}>
-              <label htmlFor="loan-start">Início previsto</label>
-              <input
-                id="loan-start"
-                name="starts_on"
-                type="date"
-                value={startsOn}
-                onChange={(event) => setStartsOn(event.target.value)}
-              />
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="loan-due">Devolução prevista</label>
-              <input
-                id="loan-due"
-                name="due_on"
-                type="date"
-                min={startsOn || undefined}
-                defaultValue={item?.due_on ?? ""}
-              />
-            </div>
-            <EntryItemPicker
-              name="loan-exhibition"
-              label="Exposição relacionada"
-              hint={
-                features.includes("read:exhibitions")
-                  ? "Opcional. Pesquise a exposição à qual o empréstimo se destina."
-                  : "Sem permissão para consultar exposições. O vínculo atual será preservado."
-              }
-              value={exhibitionId}
-              options={exhibitions.items
-                .filter((exhibition) => exhibition.status !== "cancelled")
-                .map((exhibition) => ({
-                  id: exhibition.id,
-                  label: `${exhibition.code} · ${exhibition.title}`,
-                }))}
-              onChange={setExhibitionId}
-              disabled={saving || uncertain || !exhibitions.ready}
-              placeholder="Pesquisar exposição…"
-              emptyMessage="Nenhuma exposição disponível."
-            />
-            {(
-              [
-                ["agreement_document_id", "Termo de empréstimo"],
-                ["insurance_document_id", "Documento de seguro"],
-              ] as const
-            ).map(([field, label]) => (
+            </AdminFormSection>
+            <AdminFormSection
+              enhanced={enhanced}
+              section={editorSections[1]}
+              number={2}
+            >
+              <div className={styles.field}>
+                <label htmlFor="loan-start">Início previsto</label>
+                <input
+                  id="loan-start"
+                  name="starts_on"
+                  type="date"
+                  value={startsOn}
+                  onChange={(event) => setStartsOn(event.target.value)}
+                />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="loan-due">Devolução prevista</label>
+                <input
+                  id="loan-due"
+                  name="due_on"
+                  type="date"
+                  min={startsOn || undefined}
+                  defaultValue={item?.due_on ?? ""}
+                />
+              </div>
               <EntryItemPicker
-                key={field}
-                name={field}
-                label={label}
-                hint="Opcional, inclusive para aprovar e ativar. Selecione um documento existente ou cadastre um novo, conforme suas permissões. Documentos cadastrados permanecem salvos mesmo se você não concluir o empréstimo."
-                value={documents[field]}
-                options={[
-                  ...options.documents,
-                  ...createdDocuments.map((document) => ({
-                    id: document.id,
-                    label: document.title,
-                  })),
-                ]}
-                onChange={(value) =>
-                  setDocuments((current) => ({ ...current, [field]: value }))
+                name="loan-exhibition"
+                label="Exposição relacionada"
+                hint={
+                  features.includes("read:exhibitions")
+                    ? "Opcional. Pesquise a exposição à qual o empréstimo se destina."
+                    : "Sem permissão para consultar exposições. O vínculo atual será preservado."
                 }
-                disabled={
-                  saving ||
-                  uncertain ||
-                  (!options.documentsReady &&
-                    !createdDocuments.length &&
-                    !features.includes("create:documents"))
-                }
-                onCreate={
-                  features.includes("create:documents")
-                    ? (title) => setNewDocument({ field, title })
-                    : undefined
-                }
-                createLabel="Cadastrar novo documento"
-                placeholder="Pesquisar documento…"
-                emptyMessage="Nenhum documento encontrado."
+                value={exhibitionId}
+                options={exhibitions.items
+                  .filter((exhibition) => exhibition.status !== "cancelled")
+                  .map((exhibition) => ({
+                    id: exhibition.id,
+                    label: `${exhibition.code} · ${exhibition.title}`,
+                  }))}
+                onChange={setExhibitionId}
+                disabled={saving || uncertain || !exhibitions.ready}
+                placeholder="Pesquisar exposição…"
+                emptyMessage="Nenhuma exposição disponível."
               />
-            ))}
-            <div className={styles.field}>
-              <label htmlFor="loan-terms">Condições acordadas</label>
-              <textarea
-                id="loan-terms"
-                name="terms"
-                rows={4}
-                defaultValue={item?.terms ?? ""}
-                placeholder="Ex.: cuidados de transporte, acondicionamento e uso dos itens."
-              />
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="loan-notes">Observações internas</label>
-              <textarea
-                id="loan-notes"
-                name="notes"
-                rows={4}
-                maxLength={10000}
-                defaultValue={item?.notes ?? ""}
-              />
-            </div>
+            </AdminFormSection>
+            <AdminFormSection
+              enhanced={enhanced}
+              section={editorSections[2]}
+              number={3}
+            >
+              {(
+                [
+                  ["agreement_document_id", "Termo de empréstimo"],
+                  ["insurance_document_id", "Documento de seguro"],
+                ] as const
+              ).map(([field, label]) => (
+                <EntryItemPicker
+                  key={field}
+                  name={field}
+                  label={label}
+                  hint="Opcional, inclusive para aprovar e ativar. Selecione um documento existente ou cadastre um novo, conforme suas permissões. Documentos cadastrados permanecem salvos mesmo se você não concluir o empréstimo."
+                  value={documents[field]}
+                  options={[
+                    ...options.documents,
+                    ...createdDocuments.map((document) => ({
+                      id: document.id,
+                      label: document.title,
+                    })),
+                  ]}
+                  onChange={(value) =>
+                    setDocuments((current) => ({ ...current, [field]: value }))
+                  }
+                  disabled={
+                    saving ||
+                    uncertain ||
+                    (!options.documentsReady &&
+                      !createdDocuments.length &&
+                      !features.includes("create:documents"))
+                  }
+                  onCreate={
+                    features.includes("create:documents")
+                      ? (title) => setNewDocument({ field, title })
+                      : undefined
+                  }
+                  createLabel="Cadastrar novo documento"
+                  placeholder="Pesquisar documento…"
+                  emptyMessage="Nenhum documento encontrado."
+                />
+              ))}
+              <div className={styles.field}>
+                <label htmlFor="loan-terms">Condições acordadas</label>
+                <textarea
+                  id="loan-terms"
+                  name="terms"
+                  rows={4}
+                  defaultValue={item?.terms ?? ""}
+                  placeholder="Ex.: cuidados de transporte, acondicionamento e uso dos itens."
+                />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="loan-notes">Observações internas</label>
+                <textarea
+                  id="loan-notes"
+                  name="notes"
+                  rows={4}
+                  maxLength={10000}
+                  defaultValue={item?.notes ?? ""}
+                />
+              </div>
+            </AdminFormSection>
           </fieldset>
         </div>
         <div className={styles.formFooter}>
