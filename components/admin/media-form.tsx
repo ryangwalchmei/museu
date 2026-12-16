@@ -275,7 +275,15 @@ export default function MediaForm({
         )}
         <AdminFormSection
           enhanced={enhanced}
-          section={editorSections[0]}
+          section={
+            media
+              ? {
+                  ...editorSections[0],
+                  description:
+                    "Atualize o nome de identificação do arquivo preservado.",
+                }
+              : editorSections[0]
+          }
           number={1}
         >
           {!media ? (

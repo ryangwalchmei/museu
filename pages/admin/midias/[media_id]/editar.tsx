@@ -1,9 +1,10 @@
+import EditorLayout from "components/admin/editor-layout";
 import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import MediaForm from "components/admin/media-form";
+import MediaForm, { editorSections } from "components/admin/media-form";
 import MediaGuidance from "components/admin/media-guidance";
 import { NotFoundError } from "infra/errors";
 import type { AdminPageProps, MediaRecord } from "lib/admin/types";
@@ -71,14 +72,35 @@ export default function EditMediaPage(props: EditMediaProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
+          <EditorLayout
+            title="Revise as informações da mídia"
+            description="Atualize os créditos e confira os direitos antes de permitir a publicação."
+            sections={editorSections.map((section, index) =>
+              index === 0
+                ? {
+                    ...section,
+                    description:
+                      "Atualize o nome de identificação do arquivo preservado.",
+                  }
+                : section,
+            )}
+            guidance={<MediaGuidance />}
+            record={{
+              name: props.media.original_filename,
+              detail: props.media.publication_allowed
+                ? "Publicação permitida"
+                : "Mídia privada",
+              created_at: props.media.created_at,
+              updated_at: props.media.updated_at,
+            }}
+          >
             <MediaForm
+              enhanced
               key={props.media.id}
               media={props.media}
               canReadAgents={props.viewer.features.includes("read:agents")}
             />
-            <MediaGuidance />
-          </div>
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>
