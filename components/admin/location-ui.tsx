@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { locationTypeLabels } from "lib/admin/locations";
@@ -81,7 +82,7 @@ export function LocationTable({
   const byId = new Map(locations.map((location) => [location.id, location]));
   return (
     <div className={styles.tableWrapper}>
-      <table className={styles.table}>
+      <table className={ui.table}>
         <caption className={styles.srOnly}>Localizações do museu</caption>
         <thead>
           <tr>
@@ -141,13 +142,13 @@ export function LocationTable({
                   </div>
                 </div>
               </td>
-              <td>
+              <td data-label="Tipo">
                 <span>{locationTypeLabels[item.location_type]}</span>
               </td>
-              <td>
+              <td data-label="Situação">
                 <LocationStatus active={item.is_active} />
               </td>
-              <td>
+              <td data-label="Cadastrada em">
                 <time dateTime={item.created_at}>
                   {formatCollectionDate(item.created_at)}
                 </time>
