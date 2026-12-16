@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import type { DocumentRecord } from "lib/admin/types";
@@ -81,7 +82,7 @@ export function DocumentTable({
 }) {
   return (
     <div className={styles.tableWrapper}>
-      <table className={styles.table}>
+      <table className={ui.table}>
         <caption className={styles.srOnly}>Documentos do museu</caption>
         <thead>
           <tr>
@@ -146,7 +147,7 @@ export function DocumentTable({
                   </div>
                 </div>
               </td>
-              <td>
+              <td data-label="Tipo / suporte">
                 <span className={styles.description}>{item.document_type}</span>
                 <small>
                   {item.storage_key
@@ -156,10 +157,10 @@ export function DocumentTable({
                       : "Sem arquivo digital"}
                 </small>
               </td>
-              <td>
+              <td data-label="Acesso">
                 <DocumentStatus access={item.access_level} />
               </td>
-              <td>
+              <td data-label="Cadastrado em">
                 <time dateTime={item.created_at}>
                   {formatCollectionDate(item.created_at)}
                 </time>
