@@ -1,3 +1,4 @@
+import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
@@ -55,6 +56,7 @@ export default function MediaForm({
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [filename, setFilename] = useState(media?.original_filename ?? "");
+  const [creatorTouched, setCreatorTouched] = useState(false);
   const [creator, setCreator] = useState(media?.creator_agent_id ?? "");
   const [creators, setCreators] = useState<Creator[]>([]);
   const [creatorsReady, setCreatorsReady] = useState(false);
@@ -151,7 +153,8 @@ export default function MediaForm({
     }
     const metadata: MediaMetadata = {
       ...(media ? { original_filename: filename.trim() } : {}),
-      ...(creatorsReady && creator !== (media?.creator_agent_id ?? "")
+      ...((creatorsReady || creatorTouched) &&
+      creator !== (media?.creator_agent_id ?? "")
         ? { creator_agent_id: creator || null }
         : {}),
       captured_at:
@@ -373,25 +376,22 @@ export default function MediaForm({
           number={2}
         >
           <div className={styles.field}>
-            <label htmlFor="media-creator">Agente criador</label>
-            <select
-              id="media-creator"
+            <RelationshipPicker
+              resource="agents"
               name="creator_agent_id"
+              label="Agente criador"
               value={creator}
-              disabled={busy || !creatorsReady}
-              aria-describedby="media-creator-hint"
-              onChange={(event) => setCreator(event.target.value)}
-            >
-              <option value="">Não informado</option>
-              {creator && !creators.some((item) => item.id === creator) && (
-                <option value={creator}>Agente vinculado</option>
-              )}
-              {creators.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
+              onChange={setCreator}
+              onTouched={() => setCreatorTouched(true)}
+              options={creators.map((option) => ({
+                id: option.id,
+                label: option.name,
+              }))}
+              ready={creatorsReady}
+              disabled={busy}
+              placeholder="Pesquisar agente…"
+              hint="Opcional. Pesquise ou cadastre o responsável pela criação."
+            />
             <p id="media-creator-hint">
               {creatorsError ||
                 (!canReadAgents
