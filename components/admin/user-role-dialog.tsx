@@ -1,3 +1,4 @@
+import RelationshipPicker from "./relationship-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
@@ -180,6 +181,13 @@ function UserRoleForm({
   onRefresh: () => void;
 }) {
   const router = useRouter();
+  const [createdRoles, setCreatedRoles] = useState<RoleRecord[]>([]);
+  const allRoles = [
+    ...roles,
+    ...createdRoles.filter(
+      (role) => !roles.some((existing) => existing.id === role.id),
+    ),
+  ];
   const [roleId, setRoleId] = useState(access.role_id ?? "");
   const [exclusions, setExclusions] = useState(access.excluded_features);
   const [reason, setReason] = useState("");
@@ -187,7 +195,7 @@ function UserRoleForm({
   const [uncertain, setUncertain] = useState(false);
   const lock = useRef(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const role = roles.find((entry) => entry.id === roleId);
+  const role = allRoles.find((entry) => entry.id === roleId);
   const canManage = canManageCurrentAccess(viewerFeatures, access, roles);
   const canAssign =
     !!role &&
@@ -315,36 +323,28 @@ function UserRoleForm({
         </p>
       )}
       <div className={styles.field}>
-        <label htmlFor="user-role">Papel *</label>
-        <select
-          id="user-role"
-          required
+        <RelationshipPicker
+          resource="roles"
+          features={viewerFeatures}
+          name="role_id"
+          label="Papel *"
+          hint="Selecione um papel cujas permissões você pode conceder."
+          placeholder="Pesquisar papel…"
           value={roleId}
-          disabled={saving || uncertain || !canManage}
-          onChange={(event) => setRoleId(event.target.value)}
-        >
-          <option value="" disabled>
-            Selecione um papel
-          </option>
-          {roles.map((entry) => (
-            <option
-              key={entry.id}
-              value={entry.id}
-              disabled={
-                !entry.features.every((code) =>
-                  canDelegateFeature(viewerFeatures, code),
-                )
-              }
-            >
-              {entry.name}
-              {entry.features.every((code) =>
+          options={allRoles
+            .filter((role) =>
+              role.features.every((code) =>
                 canDelegateFeature(viewerFeatures, code),
-              )
-                ? ""
-                : " · acesso protegido"}
-            </option>
-          ))}
-        </select>
+              ),
+            )
+            .map((role) => ({ id: role.id, label: role.name }))}
+          onChange={setRoleId}
+          onCreated={(record) => {
+            if (isRoleRecord(record))
+              setCreatedRoles((current) => [...current, record]);
+          }}
+          disabled={saving || uncertain || !canManage}
+        />
         {role?.description && <p>{role.description}</p>}
       </div>
       {role ? (
