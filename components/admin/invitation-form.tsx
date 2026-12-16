@@ -1,3 +1,5 @@
+import RelationshipPicker from "./relationship-picker";
+import { isRoleRecord, type RoleRecord } from "lib/admin/roles";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
@@ -36,6 +38,7 @@ export default function InvitationForm({
   const canReadRoles = viewerFeatures.includes("read:roles");
   const { roles, loading, error: rolesError, reload } = useRoles(canReadRoles);
   const [email, setEmail] = useState("");
+  const [createdRoles, setCreatedRoles] = useState<RoleRecord[]>([]);
   const [roleId, setRoleId] = useState("");
   const [additionalFeatures, setAdditionalFeatures] = useState<string[]>([]);
   const [excludedFeatures, setExcludedFeatures] = useState<string[]>([]);
@@ -44,7 +47,12 @@ export default function InvitationForm({
   const [error, setError] = useState("");
   const lock = useRef(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const available = roles.filter((role) =>
+  const available = [
+    ...roles,
+    ...createdRoles.filter(
+      (role) => !roles.some((existing) => existing.id === role.id),
+    ),
+  ].filter((role) =>
     role.features.every((code) => canDelegateFeature(viewerFeatures, code)),
   );
   const selected = available.find((role) => role.id === roleId);
@@ -193,26 +201,29 @@ export default function InvitationForm({
           number={2}
         >
           <div className={styles.field}>
-            <label htmlFor="invitation-role">Papel *</label>
-            <select
-              id="invitation-role"
-              required
+            <RelationshipPicker
+              resource="roles"
+              features={viewerFeatures}
+              name="role_id"
+              label="Papel *"
+              hint="Pesquise ou cadastre um papel com as permissões necessárias."
+              placeholder="Pesquisar papel…"
               value={roleId}
-              onChange={(event) => {
-                setRoleId(event.target.value);
+              options={available.map((role) => ({
+                id: role.id,
+                label: role.name,
+              }))}
+              onChange={(value) => {
+                setRoleId(value);
                 resetPermissions();
               }}
-              disabled={saving || uncertain || loading || !canReadRoles}
-            >
-              <option value="">
-                {loading ? "Carregando papéis…" : "Selecione um papel"}
-              </option>
-              {available.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
+              onCreated={(record) => {
+                if (isRoleRecord(record))
+                  setCreatedRoles((current) => [...current, record]);
+              }}
+              ready={canReadRoles && !loading && !rolesError}
+              disabled={saving || uncertain}
+            />
             <p>
               São exibidos apenas os papéis cujas permissões você pode conceder.
               Ao trocar o papel, os ajustes individuais serão reiniciados.
