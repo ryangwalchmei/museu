@@ -61,7 +61,7 @@
 .layout > * {
   min-width: 0;
 }
-.form {
+.form.form {
   border: 0;
   background: transparent;
   min-width: 0;
@@ -298,6 +298,6 @@
   }
 }
 
-.section > .wide {
+.form .section > .wide {
   grid-column: 1 / -1;
 }
