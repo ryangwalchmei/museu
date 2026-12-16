@@ -1,9 +1,12 @@
+import EditorLayout from "components/admin/editor-layout";
 import { useRouter } from "next/router";
 import { adminReturnPath } from "lib/admin/navigation";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import EntryRecordForm from "components/admin/entry-record-form";
+import EntryRecordForm, {
+  editorSections,
+} from "components/admin/entry-record-form";
 import EntryRecordGuidance from "components/admin/entry-record-guidance";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
@@ -32,10 +35,14 @@ export default function NewEntryRecordPage(props: AdminPageProps) {
           </p>
         </div>
       </div>
-      <div className={styles.formGrid}>
-        <EntryRecordForm features={props.viewer.features} />
-        <EntryRecordGuidance />
-      </div>
+      <EditorLayout
+        title="Prepare o recebimento"
+        description="Identifique o material e registre as condições antes de confirmar a entrada."
+        sections={editorSections}
+        guidance={<EntryRecordGuidance />}
+      >
+        <EntryRecordForm enhanced features={props.viewer.features} />
+      </EditorLayout>
     </AdminLayout>
   );
 }

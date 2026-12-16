@@ -297,3 +297,7 @@
     flex: 1;
   }
 }
+
+.section > .wide {
+  grid-column: 1 / -1;
+}
