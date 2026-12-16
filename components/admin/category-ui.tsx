@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { formatCollectionDate } from "lib/admin/client";
@@ -80,7 +81,7 @@ export function CategoryTable({
   const byId = new Map(categories.map((category) => [category.id, category]));
   return (
     <div className={styles.tableWrapper}>
-      <table className={styles.table}>
+      <table className={ui.table}>
         <caption className={styles.srOnly}>Categorias do museu</caption>
         <thead>
           <tr>
@@ -138,7 +139,7 @@ export function CategoryTable({
                   </div>
                 </div>
               </td>
-              <td>
+              <td data-label="Descrição">
                 <span
                   className={styles.description}
                   title={item.description || undefined}
@@ -146,10 +147,10 @@ export function CategoryTable({
                   {item.description || "Sem descrição."}
                 </span>
               </td>
-              <td>
+              <td data-label="Situação">
                 <CategoryStatus active={item.is_active} />
               </td>
-              <td>
+              <td data-label="Cadastrada em">
                 <time dateTime={item.created_at}>
                   {formatCollectionDate(item.created_at)}
                 </time>
