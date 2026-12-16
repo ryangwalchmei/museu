@@ -44,6 +44,7 @@ export default function AdminDialog({
       setResumeContainer(
         ref.current.parentElement?.closest("dialog[open]") ??
           parentDialog.current ??
+          ref.current.closest(`.${styles.shell}`) ??
           document.body,
       );
       ref.current.close();

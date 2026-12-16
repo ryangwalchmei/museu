@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { createPortal } from "react-dom";
+import AdminFormPortal from "./admin-form-portal";
 import { useRouter } from "next/router";
 import { AdminRequestError, verifyEmbeddedAdminAction } from "lib/admin/client";
 import {
@@ -85,8 +85,8 @@ export default function EntryForItemCreateDialog({
       setBusy(false);
     }
   }
-  return createPortal(
-    <div onSubmit={(event) => event.stopPropagation()}>
+  return (
+    <AdminFormPortal>
       <AdminDialog
         titleId={id}
         initialFocus={heading}
@@ -175,7 +175,6 @@ export default function EntryForItemCreateDialog({
           </form>
         )}
       </AdminDialog>
-    </div>,
-    document.body,
+    </AdminFormPortal>
   );
 }

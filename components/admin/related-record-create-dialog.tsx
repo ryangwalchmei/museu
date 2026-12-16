@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import AdminFormPortal from "./admin-form-portal";
 import AdminDialog from "./admin-dialog";
 import { AdminFeaturesContext } from "./admin-features";
 import styles from "styles/admin.module.css";
@@ -55,9 +55,8 @@ export default function RelatedRecordCreateDialog({
   const heading = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
   const callbacks = { onSaved, onCancel: onClose, onBusyChange: setBusy };
-  // Portals keep native forms separate; stop React submit bubbling to the parent.
-  return createPortal(
-    <div onSubmit={(event) => event.stopPropagation()}>
+  return (
+    <AdminFormPortal>
       <AdminFeaturesContext value={features}>
         {resource === "collection_items" ? (
           <CollectionItemCreateDialog
@@ -124,7 +123,6 @@ export default function RelatedRecordCreateDialog({
           </AdminDialog>
         )}
       </AdminFeaturesContext>
-    </div>,
-    document.body,
+    </AdminFormPortal>
   );
 }
