@@ -1,3 +1,5 @@
+import { useRouter } from "next/router";
+import ui from "styles/admin-overview.module.css";
 import { useState } from "react";
 import CollectionDetailsDialog from "components/admin/collection-details-dialog";
 import MediaPreviewDialog from "components/admin/media-preview-dialog";
@@ -31,6 +33,7 @@ import styles from "styles/admin.module.css";
 export const getServerSideProps = requireAdmin();
 
 export default function AdminOverview(props: AdminPageProps) {
+  const router = useRouter();
   const [selected, setSelected] = useState<
     | { kind: "collection"; item: CollectionRecord }
     | { kind: "media"; item: MediaRecord }
@@ -52,6 +55,7 @@ export default function AdminOverview(props: AdminPageProps) {
     {
       visible: showItems,
       label: "Itens do acervo",
+      key: "items",
       icon: "collections" as const,
       href: "/admin/pecas",
       count: collectionItems.collectionItems.length,
@@ -74,6 +78,7 @@ export default function AdminOverview(props: AdminPageProps) {
     {
       visible: showCollections,
       label: "Coleções",
+      key: "collections",
       icon: "collections" as const,
       href: "/admin/colecoes",
       count: collections.collections.length,
@@ -94,6 +99,7 @@ export default function AdminOverview(props: AdminPageProps) {
     {
       visible: showMedia,
       label: "Mídias",
+      key: "media",
       icon: "media" as const,
       href: "/admin/midias",
       count: media.media.length,
@@ -119,6 +125,7 @@ export default function AdminOverview(props: AdminPageProps) {
     {
       visible: showDocuments,
       label: "Documentos",
+      key: "documents",
       icon: "documents" as const,
       href: "/admin/documentos",
       count: documents.documents.length,
@@ -209,6 +216,26 @@ export default function AdminOverview(props: AdminPageProps) {
   ].filter((item) => item.visible);
   const otherModules = [
     {
+      visible: features.includes("read:acquisitions"),
+      label: "Aquisições",
+      href: "/admin/aquisicoes",
+    },
+    {
+      visible: features.includes("read:roles"),
+      label: "Papéis e permissões",
+      href: "/admin/papeis",
+    },
+    {
+      visible: features.includes("create:user"),
+      label: "Convites",
+      href: "/admin/convites",
+    },
+    {
+      visible: features.includes("read:audit_events"),
+      label: "Auditoria",
+      href: "/admin/auditoria",
+    },
+    {
       visible: features.includes("read:loans"),
       label: "Empréstimos",
       href: "/admin/emprestimos",
@@ -249,19 +276,33 @@ export default function AdminOverview(props: AdminPageProps) {
       href: "/admin/usuarios",
     },
   ].filter((item) => props.allowed && item.visible);
-  const activeFilter = modules.some((item) => item.icon === recentFilter)
+  const activeFilter = modules.some((item) => item.key === recentFilter)
     ? recentFilter
     : "all";
   const recentModules = modules.filter(
-    (item) => activeFilter === "all" || item.icon === activeFilter,
+    (item) => activeFilter === "all" || item.key === activeFilter,
   );
   const recent = [
+    ...(showItems && !collectionItems.error
+      ? collectionItems.collectionItems.map((item) => ({
+          id: item.id,
+          name: item.title,
+          date: item.created_at,
+          type: "Item",
+          key: "items",
+          icon: "collections" as const,
+          open: () => {
+            void router.push(`/admin/pecas/${encodeURIComponent(item.id)}`);
+          },
+        }))
+      : []),
     ...(showCollections && !collections.error
       ? collections.collections.map((item) => ({
           id: item.id,
           name: item.name,
           date: item.created_at,
           type: "Coleção",
+          key: "collections",
           icon: "collections" as const,
           open: () => setSelected({ kind: "collection", item }),
         }))
@@ -272,6 +313,7 @@ export default function AdminOverview(props: AdminPageProps) {
           name: item.original_filename,
           date: item.created_at,
           type: "Mídia",
+          key: "media",
           icon: "media" as const,
           open: () => setSelected({ kind: "media", item }),
         }))
@@ -282,12 +324,13 @@ export default function AdminOverview(props: AdminPageProps) {
           name: item.title,
           date: item.created_at,
           type: "Documento",
+          key: "documents",
           icon: "documents" as const,
           open: () => setSelected({ kind: "document", item }),
         }))
       : []),
   ]
-    .filter((item) => activeFilter === "all" || item.icon === activeFilter)
+    .filter((item) => activeFilter === "all" || item.key === activeFilter)
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
     .slice(0, 6);
   const loading = recentModules.some((item) => item.loading);
@@ -324,10 +367,10 @@ export default function AdminOverview(props: AdminPageProps) {
           onClose={() => setSelected(null)}
         />
       )}
-      <div className={styles.pageHeading}>
+      <div className={`${styles.pageHeading} ${ui.hero}`}>
         <div>
           <p className={styles.eyebrow}>GESTÃO DO ACERVO</p>
-          <h1>Um olhar sobre o museu.</h1>
+          <h1>Visão geral do museu</h1>
           <p>
             Bem-vindo, {props.viewer.username}. Acompanhe os registros e
             encontre o que precisa para trabalhar.
@@ -335,7 +378,7 @@ export default function AdminOverview(props: AdminPageProps) {
         </div>
       </div>
       {!!modules.length && (
-        <div className={styles.overviewRefresh}>
+        <div className={ui.refresh}>
           <p role="status">
             {refreshing ? (
               "Atualizando dados…"
@@ -366,11 +409,11 @@ export default function AdminOverview(props: AdminPageProps) {
         </div>
       )}
       {!!modules.length && (
-        <section className={styles.overviewStats} aria-label="Resumo do acervo">
+        <section className={ui.stats} aria-label="Resumo do acervo">
           {modules.map((item) => (
             <article
               key={item.label}
-              className={styles.statCard}
+              className={`${styles.statCard} ${ui.statCard}`}
               aria-busy={item.loading}
             >
               <div>
@@ -424,24 +467,22 @@ export default function AdminOverview(props: AdminPageProps) {
         </section>
       )}
       {!!actions.length && (
-        <section
-          className={styles.overviewActions}
-          aria-label="Atalhos de trabalho"
-        >
+        <section className={ui.actions} aria-label="Atalhos de trabalho">
+          <div className={ui.sectionHeading}>
+            <h2>Comece uma tarefa</h2>
+            <p>Atalhos para os registros que fazem parte do seu trabalho.</p>
+          </div>
           {actions.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={styles.secondaryButton}
-            >
+            <Link key={item.href} href={item.href} className={ui.action}>
               <AdminIcon name={item.icon} />
-              {item.label}
+              <span>{item.label}</span>
+              <AdminIcon name="arrow" />
             </Link>
           ))}
         </section>
       )}
       {!!modules.length && (
-        <section className={styles.panel}>
+        <section className={ui.panel}>
           <div className={styles.panelHeading}>
             <div>
               <h2>Cadastros recentes</h2>
@@ -453,13 +494,13 @@ export default function AdminOverview(props: AdminPageProps) {
             role="group"
             aria-label="Filtrar cadastros recentes"
           >
-            {[{ icon: "all", label: "Todos" }, ...modules].map((item) => (
+            {[{ key: "all", label: "Todos" }, ...modules].map((item) => (
               <button
-                key={item.icon}
+                key={item.key}
                 type="button"
-                aria-pressed={activeFilter === item.icon}
+                aria-pressed={activeFilter === item.key}
                 aria-controls="overview-recent-results"
-                onClick={() => setRecentFilter(item.icon)}
+                onClick={() => setRecentFilter(item.key)}
               >
                 {item.label}
               </button>
@@ -484,7 +525,7 @@ export default function AdminOverview(props: AdminPageProps) {
                   </p>
                 )}
                 {recent.length ? (
-                  <ul className={styles.overviewRecent}>
+                  <ul className={ui.recent}>
                     {recent.map((item) => (
                       <li key={`${item.type}-${item.id}`}>
                         <span className={styles.overviewRecordIcon}>
@@ -501,7 +542,9 @@ export default function AdminOverview(props: AdminPageProps) {
                           onClick={item.open}
                           className={styles.overviewOpenButton}
                           aria-label={`Consultar ${item.type.toLowerCase()} ${item.name}`}
-                          aria-haspopup="dialog"
+                          aria-haspopup={
+                            item.type === "Item" ? undefined : "dialog"
+                          }
                         >
                           Consultar
                           <AdminIcon name="arrow" />
@@ -525,14 +568,14 @@ export default function AdminOverview(props: AdminPageProps) {
       )}
       {!!otherModules.length && (
         <section
-          className={styles.overviewDirectories}
+          className={ui.directories}
           aria-label="Cadastros e administração"
         >
           <h2>
             {modules.length ? "Cadastros e administração" : "Seus módulos"}
           </h2>
           <p>Consulte os módulos disponíveis para sua conta.</p>
-          <div className={styles.overviewActions}>
+          <div className={ui.actions}>
             {otherModules.map((item) => (
               <Link
                 key={item.href}
