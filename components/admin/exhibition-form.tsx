@@ -1,3 +1,4 @@
+import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
@@ -5,7 +6,6 @@ import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
 import AgentPicker from "./agent-picker";
 import AgentCreateDialog from "./agent-create-dialog";
-import EntryItemPicker from "./entry-item-picker";
 import useEntryOptions from "hooks/use-entry-options";
 import useLocations from "hooks/use-locations";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
@@ -58,6 +58,7 @@ export default function ExhibitionForm({
   const router = useRouter();
   const lock = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
+  const [locationTouched, setLocationTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
@@ -102,7 +103,8 @@ export default function ExhibitionForm({
       )
         data[field] = agents[field] || null;
     }
-    if (locationsReady) data.location_id = locationId || null;
+    if (locationsReady || locationTouched)
+      data.location_id = locationId || null;
     lock.current = true;
     setSaving(true);
     onBusyChange?.(true);
@@ -299,7 +301,10 @@ export default function ExhibitionForm({
                   onCreate={(name) => setCreating({ field, name })}
                 />
               ))}
-              <EntryItemPicker
+              <RelationshipPicker
+                resource="locations"
+                ready={locationsReady}
+                onTouched={() => setLocationTouched(true)}
                 name="exhibition-location"
                 label="Localização"
                 hint={
@@ -314,7 +319,7 @@ export default function ExhibitionForm({
                     id: location.id,
                     label: `${location.code} · ${location.name}`,
                   }))}
-                disabled={saving || uncertain || !locationsReady}
+                disabled={saving || uncertain}
                 onChange={setLocationId}
                 placeholder="Pesquisar localização…"
                 emptyMessage="Nenhuma localização encontrada."
