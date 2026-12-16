@@ -1,3 +1,4 @@
+import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
 import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
@@ -72,6 +73,7 @@ export default function EntryRecordForm({
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
   const canUpload = features.includes("create:documents");
+  const [receiptId, setReceiptId] = useState(item?.receipt_document_id ?? "");
   const [receiptMode, setReceiptMode] = useState(
     item?.receipt_document_id
       ? "existing"
@@ -432,9 +434,11 @@ export default function EntryRecordForm({
                       {canUpload && (
                         <option value="upload">Enviar arquivo agora</option>
                       )}
-                      {(canReadDocuments || item?.receipt_document_id) && (
+                      {(canReadDocuments ||
+                        canUpload ||
+                        item?.receipt_document_id) && (
                         <option value="existing">
-                          Selecionar documento existente
+                          Selecionar ou cadastrar documento
                         </option>
                       )}
                       {!receiptOnly && (
@@ -507,33 +511,18 @@ export default function EntryRecordForm({
                   )}
                   {receiptMode === "existing" && (
                     <div className={styles.field}>
-                      <label htmlFor="entry-document">
-                        Documento existente
-                      </label>
-                      <select
-                        id="entry-document"
+                      <RelationshipPicker
+                        resource="documents"
+                        features={features}
                         name="receipt_document_id"
-                        defaultValue={item?.receipt_document_id ?? ""}
-                        disabled={
-                          saving || uncertain || !options.documentsReady
-                        }
-                      >
-                        <option value="">Sem comprovante vinculado</option>
-                        {item?.receipt_document_id &&
-                          !options.documents.some(
-                            (document) =>
-                              document.id === item.receipt_document_id,
-                          ) && (
-                            <option value={item.receipt_document_id}>
-                              Documento vinculado (consulta indisponível)
-                            </option>
-                          )}
-                        {options.documents.map((document) => (
-                          <option key={document.id} value={document.id}>
-                            {document.label}
-                          </option>
-                        ))}
-                      </select>
+                        label="Documento existente"
+                        hint="Pesquise ou cadastre o comprovante sem sair da entrada."
+                        value={receiptId}
+                        onChange={setReceiptId}
+                        options={options.documents}
+                        ready={options.documentsReady}
+                        disabled={saving || uncertain || !!uploaded}
+                      />
                       <p>
                         {canReadDocuments
                           ? "Selecione um documento já cadastrado no museu."
