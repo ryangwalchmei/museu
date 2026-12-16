@@ -1,3 +1,6 @@
+import RelationshipPicker from "./relationship-picker";
+import { HierarchyExclusionsContext, useAdminFeatures } from "./admin-features";
+import { useContext, useId } from "react";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
@@ -44,14 +47,20 @@ export default function CategoryForm({
   onCancel?: () => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const formId = useId();
+  const features = useAdminFeatures();
+  const exclusions = useContext(HierarchyExclusionsContext);
   const editing = !!category;
   const {
     categories,
     loading,
     error: parentsError,
     reload,
-  } = useCategories(true);
-  const parentOptions = getCategoryParentOptions(categories, category?.id);
+  } = useCategories(features.includes("read:categories"));
+  const parentOptions = getCategoryParentOptions(
+    categories,
+    category?.id,
+  ).filter((option) => !exclusions.categories?.includes(option.id));
   const [code, setCode] = useState(category?.code ?? "");
   const [parentId, setParentId] = useState(category?.parent_id ?? "");
   const codeRef = useRef<HTMLInputElement>(null);
@@ -185,248 +194,271 @@ export default function CategoryForm({
   }
 
   return (
-    <form
-      className={`${styles.panel} ${enhanced ? ui.form : ""}`}
-      onSubmit={submit}
-      noValidate
-      aria-busy={saving}
+    <HierarchyExclusionsContext
+      value={{
+        ...exclusions,
+        categories: [
+          ...(exclusions.categories ?? []),
+          ...categories
+            .filter(
+              (option) =>
+                !parentOptions.some((parent) => parent.id === option.id),
+            )
+            .map((option) => option.id),
+          ...(category ? [category.id] : []),
+        ],
+      }}
     >
-      <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
-        <div>
-          <h2>Informações da categoria</h2>
-          <p>Defina a classificação e a posição desta categoria no acervo.</p>
+      <form
+        className={`${styles.panel} ${enhanced ? ui.form : ""}`}
+        onSubmit={submit}
+        noValidate
+        aria-busy={saving}
+      >
+        <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
+          <div>
+            <h2>Informações da categoria</h2>
+            <p>Defina a classificação e a posição desta categoria no acervo.</p>
+          </div>
+          <span className={styles.formStep}>
+            {editing ? "EDIÇÃO" : "01 / CADASTRO"}
+          </span>
         </div>
-        <span className={styles.formStep}>
-          {editing ? "EDIÇÃO" : "01 / CADASTRO"}
-        </span>
-      </div>
-      <div className={enhanced ? ui.formBody : styles.formBody}>
-        <p className={styles.requiredHint}>
-          Os campos marcados com * são obrigatórios.
-        </p>
-        {error && (
-          <div
-            ref={errorRef}
-            className={styles.errorNotice}
-            role="alert"
-            tabIndex={-1}
-          >
-            <AdminIcon name="info" />
-            <div>
-              {error}
-              {uncertain && (
-                <Link href="/admin/categorias">
-                  Consultar categorias
-                  <AdminIcon name="arrow" />
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
-        <AdminFormSection
-          enhanced={enhanced}
-          section={editorSections[0]}
-          number={1}
-        >
-          <div className={styles.field}>
-            <label htmlFor="category-code">
-              Código <span>*</span>
-            </label>
-            <input
-              ref={codeRef}
-              id="category-code"
-              name="code"
-              value={code}
-              onChange={(event) => {
-                setCode(event.target.value);
-                setErrors((current) => ({ ...current, code: "" }));
-              }}
-              maxLength={30}
-              required
-              placeholder="Ex.: CERAMICA"
-              disabled={saving || uncertain}
-              aria-invalid={!!errors.code}
-              aria-describedby="code-hint"
-            />
-            <p
-              id="code-hint"
-              className={errors.code ? styles.fieldError : undefined}
+        <div className={enhanced ? ui.formBody : styles.formBody}>
+          <p className={styles.requiredHint}>
+            Os campos marcados com * são obrigatórios.
+          </p>
+          {error && (
+            <div
+              ref={errorRef}
+              className={styles.errorNotice}
+              role="alert"
+              tabIndex={-1}
             >
-              {errors.code ||
-                "Código único. Use letras, números e hífens; as letras serão salvas em maiúsculas."}
-            </p>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="category-name">
-              Nome da categoria <span>*</span>
-            </label>
-            <input
-              ref={nameRef}
-              id="category-name"
-              name="name"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                setErrors((current) => ({ ...current, name: "" }));
-              }}
-              maxLength={150}
-              placeholder="Ex.: Cerâmica"
-              required
-              disabled={saving || uncertain}
-              aria-invalid={!!errors.name}
-              aria-describedby={errors.name ? "name-error" : "name-hint"}
-            />
-            {errors.name ? (
-              <p id="name-error" className={styles.fieldError}>
-                {errors.name}
+              <AdminIcon name="info" />
+              <div>
+                {error}
+                {uncertain && (
+                  <Link href="/admin/categorias">
+                    Consultar categorias
+                    <AdminIcon name="arrow" />
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+          <AdminFormSection
+            enhanced={enhanced}
+            section={editorSections[0]}
+            number={1}
+          >
+            <div className={styles.field}>
+              <label htmlFor={`${formId}-category-code`}>
+                Código <span>*</span>
+              </label>
+              <input
+                ref={codeRef}
+                id={`${formId}-category-code`}
+                name="code"
+                value={code}
+                onChange={(event) => {
+                  setCode(event.target.value);
+                  setErrors((current) => ({ ...current, code: "" }));
+                }}
+                maxLength={30}
+                required
+                placeholder="Ex.: CERAMICA"
+                disabled={saving || uncertain}
+                aria-invalid={!!errors.code}
+                aria-describedby={`${formId}-code-hint`}
+              />
+              <p
+                id={`${formId}-code-hint`}
+                className={errors.code ? styles.fieldError : undefined}
+              >
+                {errors.code ||
+                  "Código único. Use letras, números e hífens; as letras serão salvas em maiúsculas."}
               </p>
-            ) : (
-              <p id="name-hint">
-                Use um nome claro que represente esta classificação.
-              </p>
-            )}
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="category-description">Descrição</label>
-            <textarea
-              ref={descriptionRef}
-              id="category-description"
-              name="description"
-              value={description}
-              onChange={(event) => {
-                setDescription(event.target.value);
-                setErrors((current) => ({ ...current, description: "" }));
-              }}
-              maxLength={1000}
-              rows={6}
-              placeholder="Descreva os critérios e os tipos de itens desta categoria…"
-              disabled={saving || uncertain}
-              aria-invalid={!!errors.description}
-              aria-describedby={
-                errors.description
-                  ? "description-error description-count"
-                  : "description-hint description-count"
-              }
-            />
-            <div className={styles.fieldMeta}>
-              {errors.description ? (
-                <p id="description-error" className={styles.fieldError}>
-                  {errors.description}
+            </div>
+            <div className={styles.field}>
+              <label htmlFor={`${formId}-category-name`}>
+                Nome da categoria <span>*</span>
+              </label>
+              <input
+                ref={nameRef}
+                id={`${formId}-category-name`}
+                name="name"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setErrors((current) => ({ ...current, name: "" }));
+                }}
+                maxLength={150}
+                placeholder="Ex.: Cerâmica"
+                required
+                disabled={saving || uncertain}
+                aria-invalid={!!errors.name}
+                aria-describedby={
+                  errors.name ? `${formId}-name-error` : `${formId}-name-hint`
+                }
+              />
+              {errors.name ? (
+                <p id={`${formId}-name-error`} className={styles.fieldError}>
+                  {errors.name}
                 </p>
               ) : (
-                <p id="description-hint">
-                  Opcional. Explique quando esta classificação deve ser
-                  utilizada.
+                <p id={`${formId}-name-hint`}>
+                  Use um nome claro que represente esta classificação.
                 </p>
               )}
-              <span id="description-count">{description.length}/1.000</span>
             </div>
-          </div>
-        </AdminFormSection>
-        <AdminFormSection
-          enhanced={enhanced}
-          section={editorSections[1]}
-          number={2}
-        >
-          <div className={styles.field}>
-            <label htmlFor="category-parent">Categoria superior</label>
-            <select
-              id="category-parent"
-              value={parentId}
-              onChange={(event) => setParentId(event.target.value)}
-              disabled={saving || uncertain || loading || !!parentsError}
-              aria-describedby="parent-hint"
-            >
-              <option value="">Nenhuma — categoria principal</option>
-              {parentId &&
-                !parentOptions.some((item) => item.id === parentId) && (
-                  <option value={parentId}>
-                    {categories.find((item) => item.id === parentId)?.name ??
-                      "Categoria superior atual"}{" "}
-                    (indisponível para nova seleção)
-                  </option>
+            <div className={styles.field}>
+              <label htmlFor={`${formId}-category-description`}>
+                Descrição
+              </label>
+              <textarea
+                ref={descriptionRef}
+                id={`${formId}-category-description`}
+                name="description"
+                value={description}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  setErrors((current) => ({ ...current, description: "" }));
+                }}
+                maxLength={1000}
+                rows={6}
+                placeholder="Descreva os critérios e os tipos de itens desta categoria…"
+                disabled={saving || uncertain}
+                aria-invalid={!!errors.description}
+                aria-describedby={
+                  errors.description
+                    ? `${formId}-description-error ${formId}-description-count`
+                    : `${formId}-description-hint ${formId}-description-count`
+                }
+              />
+              <div className={styles.fieldMeta}>
+                {errors.description ? (
+                  <p
+                    id={`${formId}-description-error`}
+                    className={styles.fieldError}
+                  >
+                    {errors.description}
+                  </p>
+                ) : (
+                  <p id={`${formId}-description-hint`}>
+                    Opcional. Explique quando esta classificação deve ser
+                    utilizada.
+                  </p>
                 )}
-              {parentOptions.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} · {item.name}
-                </option>
-              ))}
-            </select>
-            <p id="parent-hint">
-              {loading
-                ? "Carregando categorias…"
-                : "Selecione uma categoria ativa para criar uma subcategoria. A própria categoria e suas descendentes não podem ser selecionadas."}
-            </p>
-            {parentsError && (
-              <div role="alert">
-                <p>{parentsError}</p>
-                <button
-                  type="button"
-                  className={styles.textLink}
-                  onClick={reload}
-                >
-                  Tentar novamente
-                </button>
+                <span id={`${formId}-description-count`}>
+                  {description.length}/1.000
+                </span>
               </div>
-            )}
-          </div>
-          <div className={styles.statusField}>
-            <div>
-              <label htmlFor="category-active">Categoria ativa</label>
-              <p>
-                Indique se a categoria está disponível para uso na organização
-                do acervo.
-              </p>
             </div>
-            <input
-              className={styles.switch}
-              type="checkbox"
-              role="switch"
-              id="category-active"
-              checked={active}
-              onChange={(event) => setActive(event.target.checked)}
-              disabled={saving || uncertain}
-            />
-          </div>
-        </AdminFormSection>
-      </div>
-      <div className={styles.formFooter}>
-        {onCancel ? (
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            disabled={saving}
-            onClick={onCancel}
+          </AdminFormSection>
+          <AdminFormSection
+            enhanced={enhanced}
+            section={editorSections[1]}
+            number={2}
           >
-            Cancelar
-          </button>
-        ) : saving ? (
-          <button type="button" className={styles.secondaryButton} disabled>
-            Cancelar
-          </button>
-        ) : (
-          <Link href="/admin/categorias" className={styles.secondaryButton}>
-            Cancelar
-          </Link>
-        )}
-        <button
-          type="submit"
-          className={styles.primaryButton}
-          disabled={saving || uncertain}
-        >
-          {saving ? (
-            <>
-              <span className={styles.spinner} />
-              {editing ? "Salvando…" : "Cadastrando…"}
-            </>
+            <div className={styles.field}>
+              <RelationshipPicker
+                resource="categories"
+                name="parent_id"
+                label="Categoria superior"
+                value={parentId}
+                onChange={setParentId}
+                options={parentOptions.map((option) => ({
+                  id: option.id,
+                  label: `${option.code} · ${option.name}`,
+                }))}
+                disabled={saving || uncertain}
+                ready={
+                  features.includes("read:categories") &&
+                  !loading &&
+                  !parentsError
+                }
+                placeholder="Pesquisar superior…"
+                hint="Opcional. Pesquise um registro ativo ou cadastre um novo."
+              />
+              <p id={`${formId}-parent-hint`}>
+                {loading
+                  ? "Carregando categorias…"
+                  : "Selecione uma categoria ativa para criar uma subcategoria. A própria categoria e suas descendentes não podem ser selecionadas."}
+              </p>
+              {parentsError && (
+                <div role="alert">
+                  <p>{parentsError}</p>
+                  <button
+                    type="button"
+                    className={styles.textLink}
+                    onClick={reload}
+                  >
+                    Tentar novamente
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className={styles.statusField}>
+              <div>
+                <label htmlFor={`${formId}-category-active`}>
+                  Categoria ativa
+                </label>
+                <p>
+                  Indique se a categoria está disponível para uso na organização
+                  do acervo.
+                </p>
+              </div>
+              <input
+                className={styles.switch}
+                type="checkbox"
+                role="switch"
+                id={`${formId}-category-active`}
+                checked={active}
+                onChange={(event) => setActive(event.target.checked)}
+                disabled={saving || uncertain}
+              />
+            </div>
+          </AdminFormSection>
+        </div>
+        <div className={styles.formFooter}>
+          {onCancel ? (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={saving}
+              onClick={onCancel}
+            >
+              Cancelar
+            </button>
+          ) : saving ? (
+            <button type="button" className={styles.secondaryButton} disabled>
+              Cancelar
+            </button>
           ) : (
-            <>
-              <AdminIcon name={editing ? "check" : "plus"} />
-              {editing ? "Salvar alterações" : "Cadastrar categoria"}
-            </>
+            <Link href="/admin/categorias" className={styles.secondaryButton}>
+              Cancelar
+            </Link>
           )}
-        </button>
-      </div>
-    </form>
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={saving || uncertain}
+          >
+            {saving ? (
+              <>
+                <span className={styles.spinner} />
+                {editing ? "Salvando…" : "Cadastrando…"}
+              </>
+            ) : (
+              <>
+                <AdminIcon name={editing ? "check" : "plus"} />
+                {editing ? "Salvar alterações" : "Cadastrar categoria"}
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+    </HierarchyExclusionsContext>
   );
 }
