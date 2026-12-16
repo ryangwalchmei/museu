@@ -97,7 +97,7 @@
   outline: 2px solid var(--green);
   outline-offset: 3px;
 }
-.section legend {
+.section > legend {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -109,7 +109,7 @@
   font-weight: 600;
   line-height: 1.5;
 }
-.section legend > span {
+.section > legend > span {
   display: grid;
   place-items: center;
   flex-shrink: 0;

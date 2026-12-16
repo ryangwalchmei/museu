@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
-import RoleForm from "components/admin/role-form";
+import EditorLayout from "components/admin/editor-layout";
+import RoleForm, { editorSections } from "components/admin/role-form";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
 import styles from "styles/admin.module.css";
@@ -22,7 +23,13 @@ export default function NewRolePage(props: AdminPageProps) {
           </p>
         </div>
       </div>
-      <RoleForm viewerFeatures={props.viewer.features} />
+      <EditorLayout
+        sections={editorSections}
+        title="Acesso de acordo com a responsabilidade"
+        description="Organize as permissões e registre o motivo da criação deste papel."
+      >
+        <RoleForm enhanced viewerFeatures={props.viewer.features} />
+      </EditorLayout>
     </AdminLayout>
   );
 }

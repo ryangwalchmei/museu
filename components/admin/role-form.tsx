@@ -1,3 +1,5 @@
+import { AdminFormSection } from "./editor-layout";
+import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -6,10 +8,33 @@ import { isRoleRecord, roleFeatures, type RoleRecord } from "lib/admin/roles";
 import FeatureChecklist from "./feature-checklist";
 import styles from "styles/admin.module.css";
 
+export const editorSections = [
+  {
+    id: "role-identity",
+    title: "Identificação do papel",
+    description:
+      "Dê um nome claro e descreva a responsabilidade deste grupo de acesso.",
+  },
+  {
+    id: "role-permissions",
+    title: "Permissões",
+    description:
+      "Selecione os acessos necessários para as atividades da equipe.",
+  },
+  {
+    id: "role-justification",
+    title: "Justificativa da alteração",
+    description:
+      "Documente o motivo para manter o histórico das decisões de acesso.",
+  },
+];
+
 export default function RoleForm({
+  enhanced = false,
   role,
   viewerFeatures,
 }: {
+  enhanced?: boolean;
   role?: RoleRecord;
   viewerFeatures: string[];
 }) {
@@ -90,8 +115,12 @@ export default function RoleForm({
   }
 
   return (
-    <form className={styles.panel} onSubmit={submit} aria-busy={saving}>
-      <div className={styles.panelHeading}>
+    <form
+      className={`${styles.panel} ${enhanced ? ui.form : ""}`}
+      onSubmit={submit}
+      aria-busy={saving}
+    >
+      <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
         <div>
           <h2>{role ? "Editar papel" : "Novo papel"}</h2>
           <p>
@@ -100,7 +129,11 @@ export default function RoleForm({
           </p>
         </div>
       </div>
-      <div className={`${styles.formBody} ${styles.roleFormBody}`}>
+      <div
+        className={
+          enhanced ? ui.formBody : `${styles.formBody} ${styles.roleFormBody}`
+        }
+      >
         <p className={styles.requiredHint}>
           Os campos marcados com * são obrigatórios.
         </p>
@@ -127,60 +160,78 @@ export default function RoleForm({
             {error}
           </p>
         )}
-        <div className={styles.field}>
-          <label htmlFor="role-name">Nome do papel *</label>
-          <input
-            id="role-name"
-            required
-            maxLength={100}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            disabled={saving || uncertain}
-            placeholder="Ex.: Catalogador"
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="role-description">Descrição</label>
-          <textarea
-            id="role-description"
-            rows={3}
-            maxLength={2000}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            disabled={saving || uncertain}
-            placeholder="Para quem este papel se destina?"
-          />
-        </div>
-        <section aria-label="Permissões do papel">
-          <h3>Permissões</h3>
-          <p className={styles.featuresHelp}>
-            Marque apenas os acessos necessários. As descrições explicam o poder
-            de cada feature.
-          </p>
-          <FeatureChecklist
-            codes={roleFeatures}
-            selected={features}
-            viewerFeatures={viewerFeatures}
-            onChange={setFeatures}
-            disabled={saving || uncertain}
-          />
-        </section>
-        <div className={styles.field}>
-          <label htmlFor="role-reason">Justificativa *</label>
-          <textarea
-            id="role-reason"
-            required
-            rows={3}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            disabled={saving || uncertain}
-            aria-describedby="role-reason-hint"
-          />
-          <p id="role-reason-hint">
-            Explique o motivo. A justificativa e o responsável ficam registrados
-            na auditoria.
-          </p>
-        </div>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[0]}
+          number={1}
+        >
+          <div className={styles.field}>
+            <label htmlFor="role-name">Nome do papel *</label>
+            <input
+              id="role-name"
+              required
+              maxLength={100}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              disabled={saving || uncertain}
+              placeholder="Ex.: Catalogador"
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="role-description">Descrição</label>
+            <textarea
+              id="role-description"
+              rows={3}
+              maxLength={2000}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              disabled={saving || uncertain}
+              placeholder="Para quem este papel se destina?"
+            />
+          </div>
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[1]}
+          number={2}
+        >
+          <section aria-label="Permissões do papel">
+            <h3>Permissões</h3>
+            <p className={styles.featuresHelp}>
+              Marque apenas os acessos necessários. As descrições explicam o
+              poder de cada feature.
+            </p>
+            <FeatureChecklist
+              codes={roleFeatures}
+              selected={features}
+              viewerFeatures={viewerFeatures}
+              onChange={setFeatures}
+              disabled={saving || uncertain}
+            />
+          </section>
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[2]}
+          number={3}
+        >
+          <div className={styles.field}>
+            <label htmlFor="role-reason">Justificativa *</label>
+            <textarea
+              id="role-reason"
+              required
+              rows={3}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              disabled={saving || uncertain}
+              aria-describedby="role-reason-hint"
+            />
+            <p id="role-reason-hint">
+              Explique o motivo. A justificativa e o responsável ficam
+              registrados na auditoria.
+            </p>
+          </div>
+        </AdminFormSection>
       </div>
       <div className={styles.formFooter}>
         {saving ? (
