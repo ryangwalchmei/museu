@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import Link from "next/link";
 import { canManageInvitations } from "lib/admin/types";
 import { useRef, useState } from "react";
@@ -197,7 +198,7 @@ export default function UsersPage(props: AdminPageProps) {
           </div>
         ))}
       </div>
-      <section className={styles.panel} aria-label="Gerenciar usuários">
+      <section className={ui.panel} aria-label="Gerenciar usuários">
         <div className={styles.panelHeading}>
           <div>
             <h2>Todos os usuários</h2>
@@ -214,7 +215,7 @@ export default function UsersPage(props: AdminPageProps) {
             <AdminIcon name="refresh" />
           </button>
         </div>
-        <div className={styles.toolbar}>
+        <div className={`${styles.toolbar} ${ui.catalogToolbar}`}>
           <div className={styles.userFilters}>
             <label htmlFor="user-status">Situação</label>
             <select
@@ -247,6 +248,28 @@ export default function UsersPage(props: AdminPageProps) {
             />
           </div>
         </div>
+        {!loading && !error && (
+          <div className={ui.summary}>
+            <p>
+              <strong>{filtered.length}</strong> usuários{" "}
+              {query.trim() || status !== "all"
+                ? "com os filtros selecionados"
+                : "no cadastro"}
+            </p>
+            {(query.trim() || status !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setPage(1);
+                  setStatus("all");
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        )}
         {loading ? (
           <div className={styles.loading} role="status">
             <span className={styles.spinner} />

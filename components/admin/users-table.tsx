@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import { formatCollectionDate } from "lib/admin/client";
 import type { AdminUserRecord } from "lib/admin/types";
 import {
@@ -28,7 +29,7 @@ export default function UsersTable({
 }) {
   return (
     <div className={styles.tableWrapper}>
-      <table className={`${styles.table} ${styles.usersTable}`}>
+      <table className={ui.table}>
         <caption className={styles.srOnly}>Usuários do sistema</caption>
         <thead>
           <tr>
@@ -103,21 +104,16 @@ export default function UsersTable({
                     </span>
                     <div>
                       <strong>{name}</strong>
-                      <span className={styles.mobileUserContact}>
-                        {emailContact}
-                        <br />
-                        {phoneContact}
-                      </span>
                     </div>
                   </div>
                 </td>
-                <td>
+                <td data-label="Contato">
                   <div className={styles.userContact}>
                     <span>{emailContact}</span>
                     <small>{phoneContact}</small>
                   </div>
                 </td>
-                <td>
+                <td data-label="Situação">
                   <span
                     className={`${styles.statusBadge} ${status === "active" ? styles.activeStatus : status === "blocked" ? styles.blockedStatus : status === "pending" ? styles.pendingStatus : styles.inactiveStatus}`}
                   >
@@ -130,12 +126,12 @@ export default function UsersTable({
                     </small>
                   )}
                 </td>
-                <td>
+                <td data-label="Cadastrado em">
                   <time dateTime={user.created_at}>
                     {formatCollectionDate(user.created_at)}
                   </time>
                 </td>
-                <td>
+                <td data-label="Ações">
                   <UserActionsMenu
                     user={user}
                     canReadAudit={canReadAudit}
