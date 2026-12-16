@@ -1,3 +1,4 @@
+import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
 import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
@@ -56,6 +57,7 @@ export default function LoanForm({
   const router = useRouter();
   const lock = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
+  const [exhibitionTouched, setExhibitionTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
@@ -131,7 +133,8 @@ export default function LoanForm({
       )
         data[field] = documents[field] || null;
     }
-    if (exhibitions.ready) data.exhibition_id = exhibitionId || null;
+    if (exhibitions.ready || exhibitionTouched)
+      data.exhibition_id = exhibitionId || null;
     lock.current = true;
     setSaving(true);
     setError("");
@@ -335,7 +338,10 @@ export default function LoanForm({
                   defaultValue={item?.due_on ?? ""}
                 />
               </div>
-              <EntryItemPicker
+              <RelationshipPicker
+                resource="exhibitions"
+                ready={exhibitions.ready}
+                onTouched={() => setExhibitionTouched(true)}
                 name="loan-exhibition"
                 label="Exposição relacionada"
                 hint={
@@ -351,7 +357,7 @@ export default function LoanForm({
                     label: `${exhibition.code} · ${exhibition.title}`,
                   }))}
                 onChange={setExhibitionId}
-                disabled={saving || uncertain || !exhibitions.ready}
+                disabled={saving || uncertain}
                 placeholder="Pesquisar exposição…"
                 emptyMessage="Nenhuma exposição disponível."
               />
