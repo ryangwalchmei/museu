@@ -1,3 +1,4 @@
+import AcquisitionEntryPicker from "./acquisition-entry-picker";
 import { useEffect, useRef, useState } from "react";
 import type { AcquisitionItemOption } from "lib/admin/acquisition-items";
 import useAcquisitionEntryOptions from "hooks/use-acquisition-entry-options";
@@ -266,7 +267,11 @@ function DraftItem({
         </summary>
         <div className={ui.draftItemFields}>
           <div className={ui.wide}>
-            <EntryItemPicker
+            <AcquisitionEntryPicker
+              key={row.item.id}
+              itemId={row.item.id}
+              features={features}
+              ready={entries.ready}
               name={`draft-entry-${row.item.id}`}
               label="Vínculo de entrada"
               hint={
@@ -279,7 +284,7 @@ function DraftItem({
                 id: item.id,
                 label: item.label,
               }))}
-              disabled={disabled || !entries.ready}
+              disabled={disabled}
               onChange={(id) => onChange({ ...row, entry_item_id: id })}
             />
             {entries.error && <p role="alert">{entries.error}</p>}
