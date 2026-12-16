@@ -1,3 +1,5 @@
+import { AdminFormSection } from "./editor-layout";
+import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -17,7 +19,29 @@ import useDocumentOptions from "hooks/use-document-options";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
 
+export const editorSections = [
+  {
+    id: "document-identity",
+    title: "Identificação e acesso",
+    description:
+      "Dê um título ao documento, classifique seu tipo e defina quem pode consultá-lo.",
+  },
+  {
+    id: "document-format",
+    title: "Suporte e arquivo",
+    description:
+      "Indique se o documento é físico, um arquivo digital ou um link externo.",
+  },
+  {
+    id: "document-context",
+    title: "Contexto e localização",
+    description:
+      "Complete a data, a autoria e a localização para facilitar consultas futuras.",
+  },
+];
+
 export default function DocumentForm({
+  enhanced = false,
   item,
   canReadAgents,
   canReadLocations,
@@ -27,6 +51,7 @@ export default function DocumentForm({
   onCancel,
   onBusyChange,
 }: {
+  enhanced?: boolean;
   item?: DocumentRecord;
   canReadAgents: boolean;
   canReadLocations: boolean;
@@ -172,19 +197,23 @@ export default function DocumentForm({
 
   return (
     <form
-      className={embedded ? styles.documentEmbeddedForm : styles.panel}
+      className={
+        embedded
+          ? styles.documentEmbeddedForm
+          : `${styles.panel} ${enhanced ? ui.form : ""}`
+      }
       onSubmit={submit}
       aria-busy={saving}
     >
       {!embedded && (
-        <div className={styles.panelHeading}>
+        <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
           <div>
             <h2>Informações do documento</h2>
             <p>Registre a identificação, a origem e as condições de acesso.</p>
           </div>
         </div>
       )}
-      <div className={styles.formBody}>
+      <div className={enhanced ? ui.formBody : styles.formBody}>
         <p className={styles.requiredHint}>
           Os campos marcados com * são obrigatórios.
         </p>
@@ -204,221 +233,240 @@ export default function DocumentForm({
             </div>
           </div>
         )}
-        <div className={styles.field}>
-          <label htmlFor="document-title">
-            Título <span>*</span>
-          </label>
-          <input
-            id="document-title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={255}
-            required
-            disabled={busy}
-            placeholder="Ex.: Termo de doação da coleção"
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="document-type">
-            Tipo documental <span>*</span>
-          </label>
-          <input
-            id="document-type"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            maxLength={255}
-            required
-            disabled={busy}
-            placeholder="Ex.: Termo de doação, inventário, relatório"
-          />
-          <p>Use a mesma denominação para documentos do mesmo tipo.</p>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="document-reference">Número de referência</label>
-          <input
-            id="document-reference"
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-            maxLength={100}
-            disabled={busy}
-            placeholder="Ex.: DOC-2026-001"
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="document-access">Nível de acesso</label>
-          <select
-            id="document-access"
-            value={access}
-            onChange={(e) => setAccess(e.target.value as AccessLevel)}
-            disabled={busy}
-          >
-            {Object.entries(accessLevelLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <p>
-            Interno e restrito são visíveis à equipe com acesso aos documentos.
-            Público permite também a consulta por leitores públicos autorizados.
-          </p>
-        </div>
-        {item?.storage_key ? (
-          <div className={styles.asideNote}>
-            <AdminIcon name="documents" />
-            <p>
-              Este documento possui um arquivo armazenado. A edição preserva o
-              arquivo e altera apenas suas informações.
-            </p>
-          </div>
-        ) : (
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[0]}
+          number={1}
+        >
           <div className={styles.field}>
-            <label htmlFor="document-source">Formato do registro</label>
+            <label htmlFor="document-title">
+              Título <span>*</span>
+            </label>
+            <input
+              id="document-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={255}
+              required
+              disabled={busy}
+              placeholder="Ex.: Termo de doação da coleção"
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="document-type">
+              Tipo documental <span>*</span>
+            </label>
+            <input
+              id="document-type"
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              maxLength={255}
+              required
+              disabled={busy}
+              placeholder="Ex.: Termo de doação, inventário, relatório"
+            />
+            <p>Use a mesma denominação para documentos do mesmo tipo.</p>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="document-reference">Número de referência</label>
+            <input
+              id="document-reference"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              maxLength={100}
+              disabled={busy}
+              placeholder="Ex.: DOC-2026-001"
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="document-access">Nível de acesso</label>
             <select
-              id="document-source"
-              value={source}
-              onChange={(e) => setSource(e.target.value)}
+              id="document-access"
+              value={access}
+              onChange={(e) => setAccess(e.target.value as AccessLevel)}
               disabled={busy}
             >
-              <option value="physical">
-                Sem arquivo digital / documento físico
-              </option>
-              {!item && <option value="file">Enviar arquivo</option>}
-              <option value="link">Link externo</option>
+              {Object.entries(accessLevelLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
-          </div>
-        )}
-        {!item && source === "file" && (
-          <div className={styles.field}>
-            <label htmlFor="document-file">
-              Arquivo <span>*</span>
-            </label>
-            <input
-              id="document-file"
-              className={styles.documentFileInput}
-              type="file"
-              accept={DOCUMENT_FILE_ACCEPT}
-              required
-              disabled={busy}
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
             <p>
-              Até 50 MB. PDF, JPEG, PNG, TIFF, WebP, DOCX, XLSX, PPTX, ODT, ODS
-              ou ODP.
+              Interno e restrito são visíveis à equipe com acesso aos
+              documentos. Público permite também a consulta por leitores
+              públicos autorizados.
             </p>
           </div>
-        )}
-        {source === "link" && (
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[1]}
+          number={2}
+        >
+          {item?.storage_key ? (
+            <div className={styles.asideNote}>
+              <AdminIcon name="documents" />
+              <p>
+                Este documento possui um arquivo armazenado. A edição preserva o
+                arquivo e altera apenas suas informações.
+              </p>
+            </div>
+          ) : (
+            <div className={styles.field}>
+              <label htmlFor="document-source">Formato do registro</label>
+              <select
+                id="document-source"
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+                disabled={busy}
+              >
+                <option value="physical">
+                  Sem arquivo digital / documento físico
+                </option>
+                {!item && <option value="file">Enviar arquivo</option>}
+                <option value="link">Link externo</option>
+              </select>
+            </div>
+          )}
+          {!item && source === "file" && (
+            <div className={styles.field}>
+              <label htmlFor="document-file">
+                Arquivo <span>*</span>
+              </label>
+              <input
+                id="document-file"
+                className={styles.documentFileInput}
+                type="file"
+                accept={DOCUMENT_FILE_ACCEPT}
+                required
+                disabled={busy}
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+              <p>
+                Até 50 MB. PDF, JPEG, PNG, TIFF, WebP, DOCX, XLSX, PPTX, ODT,
+                ODS ou ODP.
+              </p>
+            </div>
+          )}
+          {source === "link" && (
+            <div className={styles.field}>
+              <label htmlFor="document-url">
+                URL externa <span>*</span>
+              </label>
+              <input
+                id="document-url"
+                type="url"
+                value={externalUrl}
+                onChange={(e) => setExternalUrl(e.target.value)}
+                maxLength={2048}
+                required
+                disabled={busy}
+                placeholder="https://..."
+              />
+            </div>
+          )}
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[2]}
+          number={3}
+        >
           <div className={styles.field}>
-            <label htmlFor="document-url">
-              URL externa <span>*</span>
-            </label>
+            <label htmlFor="document-date">Data do documento</label>
             <input
-              id="document-url"
-              type="url"
-              value={externalUrl}
-              onChange={(e) => setExternalUrl(e.target.value)}
-              maxLength={2048}
-              required
+              id="document-date"
+              type="date"
+              max="9999-12-31"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
               disabled={busy}
-              placeholder="https://..."
+            />
+            <p>
+              Se a data for aproximada, deixe este campo vazio e descreva-a
+              abaixo.
+            </p>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="document-date-description">Descrição da data</label>
+            <textarea
+              id="document-date-description"
+              value={dateDescription}
+              onChange={(e) => setDateDescription(e.target.value)}
+              maxLength={2000}
+              rows={2}
+              disabled={busy}
+              placeholder="Ex.: Década de 1950"
             />
           </div>
-        )}
-        <div className={styles.field}>
-          <label htmlFor="document-date">Data do documento</label>
-          <input
-            id="document-date"
-            type="date"
-            max="9999-12-31"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            disabled={busy}
-          />
-          <p>
-            Se a data for aproximada, deixe este campo vazio e descreva-a
-            abaixo.
-          </p>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="document-date-description">Descrição da data</label>
-          <textarea
-            id="document-date-description"
-            value={dateDescription}
-            onChange={(e) => setDateDescription(e.target.value)}
-            maxLength={2000}
-            rows={2}
-            disabled={busy}
-            placeholder="Ex.: Década de 1950"
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="document-author">Autor</label>
-          <select
-            id="document-author"
-            value={author}
-            onChange={(e) => setAuthor(e.target.value)}
-            disabled={busy || !options.agentsReady}
-          >
-            <option value="">Não informado</option>
-            {author &&
-              !options.agents.some((option) => option.id === author) && (
-                <option value={author}>Autor vinculado</option>
-              )}
-            {options.agents.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-          <p>
-            {!canReadAgents
-              ? "Sua conta não pode consultar autores. O vínculo existente será preservado."
-              : options.agentsError ||
-                (!options.agentsReady
-                  ? "Carregando autores…"
-                  : "Selecione a pessoa ou instituição responsável.")}
-          </p>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="document-location">Localização física</label>
-          <select
-            id="document-location"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            disabled={busy || !options.locationsReady}
-          >
-            <option value="">Não informada</option>
-            {location &&
-              !options.locations.some((option) => option.id === location) && (
-                <option value={location}>Localização vinculada</option>
-              )}
-            {options.locations.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-          <p>
-            {!canReadLocations
-              ? "Sua conta não pode consultar localizações. O vínculo existente será preservado."
-              : options.locationsError ||
-                (!options.locationsReady
-                  ? "Carregando localizações…"
-                  : "Indique onde o original está guardado, quando houver.")}
-          </p>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="document-description">Descrição</label>
-          <textarea
-            id="document-description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={2000}
-            rows={5}
-            disabled={busy}
-          />
-        </div>
+          <div className={styles.field}>
+            <label htmlFor="document-author">Autor</label>
+            <select
+              id="document-author"
+              value={author}
+              onChange={(e) => setAuthor(e.target.value)}
+              disabled={busy || !options.agentsReady}
+            >
+              <option value="">Não informado</option>
+              {author &&
+                !options.agents.some((option) => option.id === author) && (
+                  <option value={author}>Autor vinculado</option>
+                )}
+              {options.agents.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+            <p>
+              {!canReadAgents
+                ? "Sua conta não pode consultar autores. O vínculo existente será preservado."
+                : options.agentsError ||
+                  (!options.agentsReady
+                    ? "Carregando autores…"
+                    : "Selecione a pessoa ou instituição responsável.")}
+            </p>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="document-location">Localização física</label>
+            <select
+              id="document-location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              disabled={busy || !options.locationsReady}
+            >
+              <option value="">Não informada</option>
+              {location &&
+                !options.locations.some((option) => option.id === location) && (
+                  <option value={location}>Localização vinculada</option>
+                )}
+              {options.locations.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+            <p>
+              {!canReadLocations
+                ? "Sua conta não pode consultar localizações. O vínculo existente será preservado."
+                : options.locationsError ||
+                  (!options.locationsReady
+                    ? "Carregando localizações…"
+                    : "Indique onde o original está guardado, quando houver.")}
+            </p>
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="document-description">Descrição</label>
+            <textarea
+              id="document-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={2000}
+              rows={5}
+              disabled={busy}
+            />
+          </div>
+        </AdminFormSection>
       </div>
       <div className={styles.formFooter}>
         {onCancel ? (
