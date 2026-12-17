@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import RelationshipPicker from "./relationship-picker";
 import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
 import Link from "next/link";
@@ -284,6 +285,7 @@ export default function CollectionItemForm({
               value={relations.collection_id}
               options={collections.collections.map((option) => ({
                 id: option.id,
+                searchTerms: recordSearchTerms(option),
                 label: option.name,
               }))}
               ready={
@@ -330,6 +332,7 @@ export default function CollectionItemForm({
               value={relations.category_id}
               options={categories.categories.map((option) => ({
                 id: option.id,
+                searchTerms: recordSearchTerms(option),
                 label: `${option.code} · ${option.name}`,
               }))}
               ready={
@@ -375,6 +378,7 @@ export default function CollectionItemForm({
                 .filter((option) => option.id !== item?.id)
                 .map((option) => ({
                   id: option.id,
+                  searchTerms: recordSearchTerms(option),
                   label: `${option.record_code} · ${option.title}`,
                 }))}
               ready={

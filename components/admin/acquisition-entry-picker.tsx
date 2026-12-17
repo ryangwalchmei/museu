@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { useState, type ComponentProps } from "react";
 import EntryItemPicker from "./entry-item-picker";
 import EntryForItemCreateDialog from "./entry-for-item-create-dialog";
@@ -73,6 +74,10 @@ export default function AcquisitionEntryPicker({
               ...records,
               {
                 id: link.id,
+                searchTerms: [
+                  ...recordSearchTerms(link),
+                  ...recordSearchTerms(entry),
+                ],
                 label: `${entry.entry_number} · ${entry.title} · Rascunho`,
                 entryId: entry.id,
               },

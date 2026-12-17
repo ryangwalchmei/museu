@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import type { AcquisitionItemOption } from "lib/admin/acquisition-items";
 import AcquisitionDraftItems, {
   type DraftAcquisitionItem,
@@ -235,6 +236,7 @@ export default function AcquisitionForm({
         ...options.documents,
         ...createdDocuments.map((document) => ({
           id: document.id,
+          searchTerms: recordSearchTerms(document),
           label: document.title,
         })),
       ]}
@@ -495,7 +497,11 @@ export default function AcquisitionForm({
           onSaved={(agent) => {
             setCreatedAgents((current) => [
               ...current,
-              { id: agent.id, label: agent.name },
+              {
+                id: agent.id,
+                searchTerms: recordSearchTerms(agent),
+                label: agent.name,
+              },
             ]);
             setSourceId(agent.id);
             setAgentName(null);

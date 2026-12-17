@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
@@ -221,12 +222,14 @@ export default function LoanItemForm({
         >
           {action === "create" && (
             <EntryItemPicker
+              searchItemIdentifiers={features.includes("read:item_identifiers")}
               name="loan-catalog-item"
               label="Item do acervo *"
               hint="Pesquise pelo título ou código. Se necessário, cadastre um novo item sem sair do empréstimo."
               value={itemId}
               options={[...options, ...created].map((option) => ({
                 id: option.id,
+                searchTerms: recordSearchTerms(option),
                 label: `${option.title} · ${option.record_code}`,
               }))}
               disabled={saving || uncertain}

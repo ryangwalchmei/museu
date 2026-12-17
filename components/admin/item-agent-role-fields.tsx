@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import RelationshipPicker from "./relationship-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AgentRecord } from "lib/admin/types";
@@ -108,6 +109,7 @@ export default function ItemAgentRoleFields({
             value={agentId}
             agents={options.map((agent) => ({
               id: agent.id,
+              searchTerms: recordSearchTerms(agent),
               label: agent.name,
             }))}
             disabled={disabled}

@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { verifyEmbeddedAdminAction } from "lib/admin/client";
 import RelationshipPicker from "./relationship-picker";
 import { HierarchyExclusionsContext, useAdminFeatures } from "./admin-features";
@@ -371,6 +372,7 @@ export default function CategoryForm({
                 onChange={setParentId}
                 options={parentOptions.map((option) => ({
                   id: option.id,
+                  searchTerms: recordSearchTerms(option),
                   label: `${option.code} · ${option.name}`,
                 }))}
                 disabled={saving || uncertain}

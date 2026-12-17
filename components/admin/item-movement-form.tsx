@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import RelationshipPicker from "./relationship-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
@@ -227,6 +228,7 @@ export default function ItemMovementForm({
               value={destination}
               options={candidates.map((place) => ({
                 id: place.id,
+                searchTerms: recordSearchTerms(place),
                 label: `${place.name} · ${place.code}`,
               }))}
               disabled={saving || uncertain}

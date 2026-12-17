@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import RelationshipPicker from "./relationship-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
@@ -337,7 +338,11 @@ function UserRoleForm({
                 canDelegateFeature(viewerFeatures, code),
               ),
             )
-            .map((role) => ({ id: role.id, label: role.name }))}
+            .map((role) => ({
+              id: role.id,
+              searchTerms: recordSearchTerms(role),
+              label: role.name,
+            }))}
           onChange={setRoleId}
           onCreated={(record) => {
             if (isRoleRecord(record))

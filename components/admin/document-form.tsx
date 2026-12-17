@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
@@ -413,6 +414,7 @@ export default function DocumentForm({
               onTouched={() => setAuthorTouched(true)}
               options={options.agents.map((option) => ({
                 id: option.id,
+                searchTerms: recordSearchTerms(option),
                 label: option.name,
               }))}
               ready={options.agentsReady}
@@ -439,6 +441,7 @@ export default function DocumentForm({
               onTouched={() => setLocationTouched(true)}
               options={options.locations.map((option) => ({
                 id: option.id,
+                searchTerms: recordSearchTerms(option),
                 label: option.name,
               }))}
               ready={options.locationsReady}

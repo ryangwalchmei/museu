@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import RelationshipPicker from "./relationship-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
@@ -182,11 +183,13 @@ export default function EntryItemForm({
         >
           {choosing && (
             <EntryItemPicker
+              searchItemIdentifiers={features.includes("read:item_identifiers")}
               name="linked-item"
               label="Item do acervo *"
               hint="Pesquise pelo título ou código e selecione uma sugestão. Itens já vinculados não aparecem novamente."
               options={[...options, ...createdItems].map((option) => ({
                 id: option.id,
+                searchTerms: recordSearchTerms(option),
                 label: `${option.title} · ${option.record_code}`,
               }))}
               value={itemId}

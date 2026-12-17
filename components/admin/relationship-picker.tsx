@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { useState, type ComponentProps } from "react";
 import EntryItemPicker from "./entry-item-picker";
 import { useAdminFeatures } from "./admin-features";
@@ -36,12 +37,20 @@ export default function RelationshipPicker({
     ...options,
     ...created
       .filter((record) => !options.some((option) => option.id === record.id))
-      .map((record) => ({ id: record.id, label: relatedLabel(record) })),
+      .map((record) => ({
+        id: record.id,
+        searchTerms: recordSearchTerms(record),
+        label: relatedLabel(record),
+      })),
   ];
   return (
     <>
       <EntryItemPicker
         {...props}
+        searchItemIdentifiers={
+          resource === "collection_items" &&
+          features.includes("read:item_identifiers")
+        }
         options={merged}
         disabled={disabled || (!ready && !canCreate && !created.length)}
         onChange={(value) => {

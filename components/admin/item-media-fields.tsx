@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CollectionItemRecord, MediaRecord } from "lib/admin/types";
 import type { ItemMediaRecord } from "lib/admin/item-media";
@@ -129,6 +130,7 @@ export default function ItemMediaFields({
                 value={selected}
                 options={options.map((row) => ({
                   id: row.id,
+                  searchTerms: recordSearchTerms(row),
                   label: row.original_filename,
                 }))}
                 disabled={disabled || (!ready && uploaded.length === 0)}

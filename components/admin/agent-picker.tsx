@@ -1,3 +1,4 @@
+import { matchesOption, type SearchOption } from "lib/admin/option-search";
 import { useEffect, useRef, useState } from "react";
 import styles from "styles/admin.module.css";
 
@@ -19,7 +20,7 @@ export default function AgentPicker({
   label: string;
   hint: string;
   value: string;
-  agents: { id: string; label: string }[];
+  agents: SearchOption[];
   disabled: boolean;
   canRead: boolean;
   ready: boolean;
@@ -33,14 +34,7 @@ export default function AgentPicker({
   const [active, setActive] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const normalize = (text: string) =>
-    text
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLocaleLowerCase("pt-BR");
-  const matches = agents.filter((agent) =>
-    normalize(agent.label).includes(normalize(search?.trim() ?? "")),
-  );
+  const matches = agents.filter((agent) => matchesOption(agent, search ?? ""));
   const selected = agents.find((agent) => agent.id === value);
   const selectedLabel =
     selected?.label ?? (value ? "Vínculo atual (consulta indisponível)" : "");
@@ -105,7 +99,9 @@ export default function AgentPicker({
             aria-describedby={`${id}-hint`}
             autoComplete="off"
             placeholder={
-              canRead && !ready ? "Carregando agentes…" : "Pesquisar pelo nome…"
+              canRead && !ready
+                ? "Carregando agentes…"
+                : "Pesquisar por nome, ID ou palavras-chave…"
             }
             value={search ?? selectedLabel}
             disabled={unavailable}

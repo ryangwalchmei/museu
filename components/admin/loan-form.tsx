@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
@@ -354,6 +355,7 @@ export default function LoanForm({
                   .filter((exhibition) => exhibition.status !== "cancelled")
                   .map((exhibition) => ({
                     id: exhibition.id,
+                    searchTerms: recordSearchTerms(exhibition),
                     label: `${exhibition.code} · ${exhibition.title}`,
                   }))}
                 onChange={setExhibitionId}
@@ -383,6 +385,7 @@ export default function LoanForm({
                     ...options.documents,
                     ...createdDocuments.map((document) => ({
                       id: document.id,
+                      searchTerms: recordSearchTerms(document),
                       label: document.title,
                     })),
                   ]}
@@ -463,7 +466,11 @@ export default function LoanForm({
           onSaved={(agent) => {
             setCreatedAgents((current) => [
               ...current,
-              { id: agent.id, label: agent.name },
+              {
+                id: agent.id,
+                searchTerms: recordSearchTerms(agent),
+                label: agent.name,
+              },
             ]);
             setAgents((current) => ({
               ...current,

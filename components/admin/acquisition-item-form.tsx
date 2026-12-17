@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import AcquisitionEntryPicker from "./acquisition-entry-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
@@ -152,12 +153,14 @@ export default function AcquisitionItemForm({
         >
           {action === "create" && (
             <EntryItemPicker
+              searchItemIdentifiers={features.includes("read:item_identifiers")}
               name="acquisition-catalog-item"
               label="Item do acervo *"
               hint="Selecione um item ainda não incorporado ou cadastre um novo item."
               value={itemId}
               options={[...options, ...created].map((option) => ({
                 id: option.id,
+                searchTerms: recordSearchTerms(option),
                 label: `${option.title} · ${option.record_code}`,
               }))}
               disabled={saving || uncertain}
@@ -191,6 +194,7 @@ export default function AcquisitionItemForm({
                 value={entryId}
                 options={entries.items.map((entry) => ({
                   id: entry.id,
+                  searchTerms: recordSearchTerms(entry),
                   label: entry.label,
                 }))}
                 disabled={saving || uncertain}

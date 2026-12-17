@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import AcquisitionEntryPicker from "./acquisition-entry-picker";
 import { useEffect, useRef, useState } from "react";
 import type { AcquisitionItemOption } from "lib/admin/acquisition-items";
@@ -129,6 +130,7 @@ export default function AcquisitionDraftItems({
           </div>
           <div className={ui.wide} ref={picker}>
             <EntryItemPicker
+              searchItemIdentifiers={features.includes("read:item_identifiers")}
               name="acquisition-draft-item"
               label="Adicionar item do acervo"
               hint={
@@ -143,6 +145,7 @@ export default function AcquisitionDraftItems({
                 )
                 .map((option) => ({
                   id: option.id,
+                  searchTerms: recordSearchTerms(option),
                   label: `${option.title} · ${option.record_code}`,
                 }))}
               disabled={
@@ -282,6 +285,7 @@ function DraftItem({
               value={row.entry_item_id}
               options={entries.items.map((item) => ({
                 id: item.id,
+                searchTerms: recordSearchTerms(item),
                 label: item.label,
               }))}
               disabled={disabled}

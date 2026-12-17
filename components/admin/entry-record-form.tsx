@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { verifyEmbeddedAdminAction } from "lib/admin/client";
 import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
@@ -113,7 +114,11 @@ export default function EntryRecordForm({
       .filter(
         (agent) => !options.agents.some((option) => option.id === agent.id),
       )
-      .map((agent) => ({ id: agent.id, label: agent.name })),
+      .map((agent) => ({
+        id: agent.id,
+        searchTerms: recordSearchTerms(agent),
+        label: agent.name,
+      })),
   ];
 
   async function submit(event: FormEvent<HTMLFormElement>) {

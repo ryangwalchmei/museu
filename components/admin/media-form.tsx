@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
 import ui from "styles/admin-editor.module.css";
@@ -104,7 +105,7 @@ export default function MediaForm({
       )
         throw new Error();
       if (!controller.signal.aborted) {
-        setCreators(data.map(({ id, name }) => ({ id, name })));
+        setCreators(data);
         setCreatorsReady(true);
       }
     }
@@ -385,6 +386,7 @@ export default function MediaForm({
               onTouched={() => setCreatorTouched(true)}
               options={creators.map((option) => ({
                 id: option.id,
+                searchTerms: recordSearchTerms(option),
                 label: option.name,
               }))}
               ready={creatorsReady}

@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import RelationshipPicker from "./relationship-picker";
 import { isRoleRecord, type RoleRecord } from "lib/admin/roles";
 import { AdminFormSection } from "./editor-layout";
@@ -211,6 +212,7 @@ export default function InvitationForm({
               value={roleId}
               options={available.map((role) => ({
                 id: role.id,
+                searchTerms: recordSearchTerms(role),
                 label: role.name,
               }))}
               onChange={(value) => {

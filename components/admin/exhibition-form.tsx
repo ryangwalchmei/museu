@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { verifyEmbeddedAdminAction } from "lib/admin/client";
 import RelationshipPicker from "./relationship-picker";
 import { AdminFormSection } from "./editor-layout";
@@ -318,6 +319,7 @@ export default function ExhibitionForm({
                   .filter((location) => location.is_active)
                   .map((location) => ({
                     id: location.id,
+                    searchTerms: recordSearchTerms(location),
                     label: `${location.code} · ${location.name}`,
                   }))}
                 disabled={saving || uncertain}
@@ -403,7 +405,11 @@ export default function ExhibitionForm({
           onSaved={(agent) => {
             setCreatedAgents((current) => [
               ...current,
-              { id: agent.id, label: agent.name },
+              {
+                id: agent.id,
+                searchTerms: recordSearchTerms(agent),
+                label: agent.name,
+              },
             ]);
             setAgents((current) => ({
               ...current,
