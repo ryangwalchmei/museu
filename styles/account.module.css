@@ -1056,3 +1056,36 @@
     right: 10px;
   }
 }
+
+.passwordSuccess {
+  max-width: 620px;
+  margin: 0 auto;
+  text-align: center;
+}
+.passwordSuccess > svg {
+  width: 42px;
+  height: 42px;
+  color: var(--green);
+  margin-bottom: 20px;
+}
+.passwordSuccess h2 {
+  font-size: 22px;
+}
+.passwordSuccess > p {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.passwordSuccess > a {
+  margin-top: 24px;
+}
+@media (max-width: 500px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .tabs button {
+    width: 100%;
+  }
+}

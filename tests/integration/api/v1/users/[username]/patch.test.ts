@@ -346,7 +346,7 @@ describe("PATCH /api/v1/users/:username", () => {
         },
       );
       expect(response.status).toBe(400);
-      expect((await response.json()).message).toContain("recuperação de senha");
+      expect((await response.json()).message).toContain("Minha conta");
       const stored = await user.findOneById(createdUser.id);
       expect(stored.email).toBe(createdUser.email);
       expect(stored.password).toBe(createdUser.password);

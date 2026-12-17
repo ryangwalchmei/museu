@@ -10,6 +10,7 @@ import {
 import { useTheme } from "components/theme-provider";
 import AdminIcon from "components/admin/icons";
 import EmailSettings from "components/account/email-settings";
+import PasswordSettings from "components/account/password-settings";
 import { canAccessAdmin } from "lib/admin/types";
 import { accountFetch, type AccountProfile } from "lib/account";
 import requireAccount from "lib/require-account";
@@ -18,9 +19,9 @@ import styles from "styles/account.module.css";
 
 export const getServerSideProps = requireAccount;
 
-type Tab = "profile" | "email" | "access";
+type Tab = "profile" | "email" | "password" | "access";
 type Feedback = { text: string; error?: boolean } | null;
-const tabs = ["profile", "email", "access"] as const;
+const tabs = ["profile", "email", "password", "access"] as const;
 function profileDraft(profile: AccountProfile) {
   return {
     username: profile.username,
@@ -64,6 +65,10 @@ export default function AccountPage() {
   const [photoFeedback, setPhotoFeedback] = useState<Feedback>(null);
   const [usernameTouched, setUsernameTouched] = useState(false);
   const [busy, setBusy] = useState("");
+  const [securityBusy, setSecurityBusy] = useState(false);
+  const [passwordResult, setPasswordResult] = useState<{
+    noticeSent: boolean;
+  } | null>(null);
   const [tab, setTab] = useState<Tab>("profile");
   const [search, setSearch] = useState("");
   const [brokenPhoto, setBrokenPhoto] = useState<string | null>(null);
@@ -200,6 +205,7 @@ export default function AccountPage() {
     tabButtons.current[next]?.focus();
   }
   function canLeave() {
+    if (securityBusy) return false;
     return (
       !dirty ||
       window.confirm("Você tem alterações não salvas. Deseja sair sem salvar?")
@@ -270,13 +276,39 @@ export default function AccountPage() {
               <h1>Minha conta</h1>
               <span>Cuide dos seus dados e conheça seu acesso.</span>
             </div>
-            {profile && (
+            {profile && !passwordResult && (
               <span className={styles.status}>
                 <i aria-hidden="true" /> Conta ativa
               </span>
             )}
           </div>
-          {loading ? (
+          {passwordResult ? (
+            <section
+              className={`${styles.card} ${styles.passwordSuccess}`}
+              aria-labelledby="password-success-title"
+            >
+              <AdminIcon name="check" />
+              <h2 id="password-success-title" tabIndex={-1}>
+                Senha alterada com sucesso
+              </h2>
+              <p>
+                Suas sessões foram encerradas. Entre novamente com sua nova
+                senha para continuar.
+              </p>
+              {!passwordResult.noticeSent && (
+                <p className={styles.error} role="status">
+                  Sua senha foi alterada, mas não foi possível enviar o aviso
+                  por e-mail.
+                </p>
+              )}
+              <Link
+                href="/auth/login?retorno=%2Fconta"
+                className={styles.primary}
+              >
+                Entrar com a nova senha <AdminIcon name="arrow" />
+              </Link>
+            </section>
+          ) : loading ? (
             <div className={styles.loading} role="status">
               <span className={styles.loadingDot} />
               Carregando sua conta…
@@ -319,6 +351,7 @@ export default function AccountPage() {
                         ref={(node) => {
                           tabButtons.current[index] = node;
                         }}
+                        disabled={!!busy || securityBusy}
                         role="tab"
                         id={`tab-${item}`}
                         aria-selected={tab === item}
@@ -341,7 +374,9 @@ export default function AccountPage() {
                             ? "Meu perfil"
                             : item === "email"
                               ? "E-mail"
-                              : "Acesso e permissões"}
+                              : item === "password"
+                                ? "Senha"
+                                : "Acesso e permissões"}
                         </span>
                         {item === "profile" && dirty ? (
                           <i
@@ -597,6 +632,34 @@ export default function AccountPage() {
                     tabIndex={0}
                   >
                     {tab === "email" && <EmailSettings email={profile.email} />}
+                  </section>
+                  <section
+                    className={styles.card}
+                    id="panel-password"
+                    role="tabpanel"
+                    aria-labelledby="tab-password"
+                    hidden={tab !== "password"}
+                    tabIndex={0}
+                  >
+                    {tab === "password" && (
+                      <PasswordSettings
+                        changedAt={profile.password_changed_at}
+                        hasUnsavedProfile={dirty}
+                        onBusyChange={setSecurityBusy}
+                        onEditProfile={() => {
+                          setTab("profile");
+                          tabButtons.current[0]?.focus();
+                        }}
+                        onSuccess={(noticeSent) => {
+                          setPasswordResult({ noticeSent });
+                          requestAnimationFrame(() =>
+                            document
+                              .getElementById("password-success-title")
+                              ?.focus(),
+                          );
+                        }}
+                      />
+                    )}
                   </section>
                   <section
                     className={styles.card}

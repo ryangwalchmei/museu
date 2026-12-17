@@ -85,8 +85,7 @@ async function patchHandler(
     }
     if (Object.prototype.hasOwnProperty.call(inputInsecure, "password")) {
       throw new ValidationError({
-        message:
-          "Use a recuperação de senha para alterar sua senha com segurança.",
+        message: "Altere sua senha em Minha conta, informando sua senha atual.",
       });
     }
   }
