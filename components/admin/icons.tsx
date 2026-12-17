@@ -1,5 +1,17 @@
 import type { SVGProps } from "react";
 const paths = {
+  sidebarExpand: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16m4-11 3 3-3 3" />
+    </>
+  ),
+  sidebarCollapse: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16m7-11-3 3 3 3" />
+    </>
+  ),
   phone: (
     <>
       <rect x="6" y="2" width="12" height="20" rx="2" />

@@ -131,19 +131,32 @@ export default function AdminLayout({
 
   const sidebar = (
     <>
-      <Link
-        href="/admin"
-        className={styles.brand}
-        onClick={closeMenu}
-        aria-label="Museu Flora — Administração"
-      >
-        <span className={styles.brandMark}>
-          <AdminIcon name="museum" />
-        </span>
-        <span className={styles.brandName}>
-          Museu Flora<small>Administração</small>
-        </span>
-      </Link>
+      <div className={styles.sidebarHeader}>
+        <Link
+          href="/admin"
+          className={styles.brand}
+          onClick={closeMenu}
+          aria-label="Museu Flora — Administração"
+        >
+          <span className={styles.brandMark}>
+            <AdminIcon name="museum" />
+          </span>
+          <span className={styles.brandName}>
+            Museu Flora<small>Administração</small>
+          </span>
+        </Link>
+        <button
+          type="button"
+          className={`${styles.iconButton} ${styles.sidebarToggle}`}
+          onClick={toggleSidebar}
+          aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+          title={collapsed ? "Expandir menu" : "Recolher menu"}
+          aria-expanded={!collapsed}
+          aria-controls="admin-sidebar"
+        >
+          <AdminIcon name={collapsed ? "sidebarExpand" : "sidebarCollapse"} />
+        </button>
+      </div>
       <nav aria-label="Navegação administrativa" className={styles.navigation}>
         {canAccessAdmin(viewer.features) && (
           <Link
@@ -352,6 +365,8 @@ export default function AdminLayout({
         </Link>
         <AccountMenu
           username={viewer.username}
+          email={viewer.email}
+          avatarUrl={viewer.avatar_url}
           loggingOut={loggingOut}
           onNavigate={closeMenu}
           onLogout={logout}
@@ -405,17 +420,6 @@ export default function AdminLayout({
         <div className={styles.mainShell}>
           <header className={styles.topbar}>
             <div className={styles.breadcrumb}>
-              <button
-                type="button"
-                className={`${styles.iconButton} ${styles.sidebarToggle}`}
-                onClick={toggleSidebar}
-                aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-                title={collapsed ? "Expandir menu" : "Recolher menu"}
-                aria-expanded={!collapsed}
-                aria-controls="admin-sidebar"
-              >
-                <AdminIcon name={collapsed ? "chevron" : "back"} />
-              </button>
               <button
                 ref={menuButton}
                 className={`${styles.iconButton} ${styles.menuTrigger}`}

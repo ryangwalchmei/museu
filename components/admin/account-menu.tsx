@@ -1,3 +1,4 @@
+import ProfileAvatar from "components/profile-avatar";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import AdminIcon from "./icons";
@@ -5,11 +6,15 @@ import styles from "styles/admin.module.css";
 
 export default function AccountMenu({
   username,
+  email,
+  avatarUrl,
   loggingOut,
   onNavigate,
   onLogout,
 }: {
   username: string;
+  email: string;
+  avatarUrl?: string | null;
   loggingOut: boolean;
   onNavigate: () => void;
   onLogout: () => Promise<void>;
@@ -88,12 +93,12 @@ export default function AccountMenu({
           className={`${styles.avatar} ${styles.accountAvatar}`}
           aria-hidden="true"
         >
-          {username.slice(0, 2).toUpperCase()}
+          <ProfileAvatar username={username} avatarUrl={avatarUrl} />
         </span>
         <span className={styles.accountName}>
           <strong title={username}>{username}</strong>
-          <small>
-            {loggingOut ? "Saindo da conta…" : "Área administrativa"}
+          <small title={loggingOut ? undefined : email}>
+            {loggingOut ? "Saindo da conta…" : email}
           </small>
         </span>
         <span className={styles.accountChevron}>
@@ -124,7 +129,7 @@ export default function AccountMenu({
       >
         <div className={styles.accountPopoverHeader} role="presentation">
           <span className={styles.accountPopoverAvatar} aria-hidden="true">
-            {username.slice(0, 2).toUpperCase()}
+            <ProfileAvatar username={username} avatarUrl={avatarUrl} />
           </span>
           <div>
             <span>SUA CONTA</span>

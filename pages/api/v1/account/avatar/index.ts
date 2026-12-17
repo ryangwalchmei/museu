@@ -9,9 +9,11 @@ import sharp from "sharp";
 import controller from "infra/controller";
 import { accountUploadRequest } from "infra/controller/account";
 import type { RequestWithContext } from "infra/controller/types";
-import { NotFoundError, ValidationError } from "infra/errors";
+import { ForbiddenError, NotFoundError, ValidationError } from "infra/errors";
 import storage from "infra/storage";
 import account from "models/account";
+import user from "models/user";
+import authorization from "models/authorization";
 
 export const config = { api: { bodyParser: false } };
 
@@ -20,7 +22,28 @@ export default createRouter<RequestWithContext, NextApiResponse>()
   .use(controller.injectAnonymousOrUser)
   .use(controller.canRequest("read:session"))
   .get(async (req, res) => {
-    const profile = await account.profile(req.cookies.session_id);
+    let profile = await account.profile(req.cookies.session_id);
+    const targetId = req.query.user_id;
+    if (targetId !== undefined && targetId !== profile.id) {
+      if (
+        !authorization.can(req.context.user, "read:user") ||
+        !authorization.can(req.context.user, "read:user:others")
+      ) {
+        throw new ForbiddenError({
+          message: "Você não possui permissão para ver esta foto.",
+        });
+      }
+      if (
+        typeof targetId !== "string" ||
+        !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+          targetId,
+        )
+      ) {
+        throw new ValidationError({ message: "Usuário inválido." });
+      }
+      const target = await user.findOneById(targetId);
+      profile = { ...profile, id: target.id, avatar_url: target.avatar_url };
+    }
     const key = account.avatarStorageKey(profile.id, profile.avatar_url);
     if (!key) throw new NotFoundError({ message: "Foto não encontrada." });
     res.setHeader("Content-Type", "image/webp");

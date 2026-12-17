@@ -57,6 +57,7 @@ describe("GET /api/v1/users", () => {
           "username",
           "email",
           "phone",
+          "avatar_url",
           "features",
           "banned_at",
           "deactivated_at",

@@ -645,6 +645,7 @@ function filterOutput(
       username: entry.username,
       email: entry.email,
       phone: entry.phone,
+      avatar_url: entry.avatar_url,
       features: entry.features,
       banned_at: entry.banned_at,
       deactivated_at: entry.deactivated_at,

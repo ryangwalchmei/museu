@@ -90,7 +90,7 @@
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
-  width: 248px;
+  width: 280px;
   display: flex;
   flex-direction: column;
   padding: 30px 18px 16px;
@@ -208,6 +208,7 @@
   margin-top: 14px;
 }
 .avatar {
+  overflow: hidden;
   width: 34px;
   height: 34px;
   display: grid;
@@ -227,6 +228,9 @@
 }
 .accountName small {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10px;
   color: var(--muted);
   margin-top: 3px;
@@ -258,7 +262,7 @@
 .accountAvatar {
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: 50%;
   border-color: transparent;
   background: var(--green-tint);
   color: var(--green);
@@ -317,6 +321,7 @@
   border-bottom: 1px solid var(--border);
 }
 .accountPopoverAvatar {
+  overflow: hidden;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -468,7 +473,7 @@
   height: 17px;
 }
 .mainShell {
-  margin-left: 248px;
+  margin-left: 280px;
   display: flex;
   flex-direction: column;
   min-height: 100svh;
@@ -1331,11 +1336,11 @@
 }
 @media (max-width: 1200px) {
   .sidebar {
-    width: 220px;
-    padding-inline: 13px;
+    width: 260px;
+    padding-inline: 18px;
   }
   .mainShell {
-    margin-left: 220px;
+    margin-left: 260px;
   }
   .content {
     padding: 32px 26px 45px;
@@ -1823,6 +1828,7 @@
   font-weight: 500;
 }
 .userAvatar {
+  overflow: hidden;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -2494,23 +2500,71 @@
   }
 }
 
+.sidebarHeader {
+  flex-shrink: 0;
+}
 .sidebarToggle {
   display: none;
+  border-color: var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sidebarToggle:hover:not(:disabled) {
+  color: var(--green);
+  background: var(--green-tint);
+}
+.sidebarToggle:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.sidebarToggle svg {
+  width: 20px;
+  height: 20px;
 }
 @media (min-width: 901px) {
+  .sidebarHeader {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+    padding-right: 52px;
+    margin-bottom: 24px;
+  }
+  .sidebarHeader .brand {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+    padding-inline: 0;
+    gap: 8px;
+    font-size: 20px;
+  }
+  .sidebarHeader .brandName {
+    white-space: nowrap;
+  }
+  .sidebarCollapsed .sidebarHeader {
+    padding: 0;
+    margin-bottom: 24px;
+  }
   .sidebarToggle {
+    position: absolute;
+    top: 7px;
+    right: 0;
     display: inline-flex;
   }
+  .sidebarCollapsed .sidebarToggle {
+    right: 50%;
+    transform: translateX(50%);
+  }
   .sidebarCollapsed .sidebar {
-    width: 76px;
-    padding-inline: 10px;
+    width: 88px;
+    padding-inline: 14px;
   }
   .sidebarCollapsed .mainShell {
-    margin-left: 76px;
+    margin-left: 88px;
   }
   .sidebarCollapsed .sidebar .brand {
-    justify-content: center;
-    padding-inline: 0;
+    display: none;
   }
   .sidebarCollapsed .sidebar .brandName,
   .sidebarCollapsed .sidebar .accountName,
@@ -2537,7 +2591,7 @@
   }
   .sidebarCollapsed .sidebar .navText {
     position: fixed;
-    left: 72px;
+    left: 84px;
     z-index: 50;
     width: max-content;
     max-width: 240px;

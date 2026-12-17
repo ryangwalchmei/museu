@@ -258,6 +258,36 @@ describe("Minha conta — perfil privado", () => {
         })
       ).status,
     ).toBe(404);
+    // Other profiles must never resolve to the viewer's own photo.
+    const targetUrl = `${webserver.origin}${avatar}&user_id=${user.id}`;
+    expect(
+      (
+        await fetch(targetUrl, {
+          headers: { Cookie: `session_id=${other.session.token}` },
+        })
+      ).status,
+    ).toBe(403);
+    const manager = await orchestrator.createAuthenticatedUser({
+      features: ["read:user", "read:user:others"],
+    });
+    const managedPhoto = await fetch(targetUrl, {
+      headers: { Cookie: `session_id=${manager.session.token}` },
+    });
+    expect(managedPhoto.status).toBe(200);
+    expect(managedPhoto.headers.get("cache-control")).toContain("no-store");
+    expect(
+      await sharp(Buffer.from(await managedPhoto.arrayBuffer())).metadata(),
+    ).toMatchObject({ format: "webp", width: 512, height: 512 });
+    expect(
+      (
+        await fetch(
+          `${webserver.origin}/api/v1/account/avatar?user_id=${other.user.id}`,
+          {
+            headers: { Cookie: `session_id=${manager.session.token}` },
+          },
+        )
+      ).status,
+    ).toBe(404);
     const oldKey = `avatars/${user.id}/${new URL(avatar, webserver.origin).searchParams.get("version")}.webp`;
     const replacement = await upload();
     expect(replacement.status).toBe(200);

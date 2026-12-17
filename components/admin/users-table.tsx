@@ -1,3 +1,4 @@
+import ProfileAvatar from "components/profile-avatar";
 import ui from "styles/admin-list-refresh.module.css";
 import { formatCollectionDate } from "lib/admin/client";
 import type { AdminUserRecord } from "lib/admin/types";
@@ -100,7 +101,11 @@ export default function UsersTable({
                 <td>
                   <div className={styles.userIdentity}>
                     <span className={styles.userAvatar} aria-hidden="true">
-                      {user.username.slice(0, 2).toUpperCase()}
+                      <ProfileAvatar
+                        username={user.username}
+                        avatarUrl={user.avatar_url}
+                        userId={user.id}
+                      />
                     </span>
                     <div>
                       <strong>{name}</strong>

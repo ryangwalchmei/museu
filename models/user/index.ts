@@ -25,7 +25,7 @@ async function listAll() {
     const results = await database.query({
       text: `
         SELECT
-          id, username, email, phone, effective_user_features(users) AS features,
+          id, username, email, phone, avatar_url, effective_user_features(users) AS features,
           banned_at, deactivated_at, created_at, updated_at
         FROM
           users
