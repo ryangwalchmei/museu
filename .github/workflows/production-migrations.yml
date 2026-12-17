@@ -10,59 +10,66 @@ permissions:
 jobs:
   inspect-event:
     if: >-
-      github.event.client_payload.project.id == 'prj_mTs0f1uq7qL1jU19vX9QARP9C2mX' &&
-      github.event.client_payload.environment == 'production'
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Conferir a origem do deploy sem acesso ao banco
-        env:
-          SENDER: ${{ github.event.sender.login }}
-          DEPLOY_REF: ${{ github.event.client_payload.git.ref }}
-          DEPLOY_STATE: ${{ github.event.client_payload.state.type }}
-        shell: bash
-        run: printf 'Remetente=%q branch=%q estado=%q\n' "$SENDER" "$DEPLOY_REF" "$DEPLOY_STATE"
-
-  migrate:
-    if: >-
-      vars.PRODUCTION_MIGRATIONS_ENABLED == 'true' &&
       github.event.sender.login == 'vercel[bot]' &&
       github.event.client_payload.project.id == 'prj_mTs0f1uq7qL1jU19vX9QARP9C2mX' &&
       github.event.client_payload.environment == 'production' &&
       github.event.client_payload.git.ref == 'main' &&
       github.event.client_payload.state.type == 'success'
     runs-on: ubuntu-latest
-    environment: production-migrations
-    timeout-minutes: 15
-    concurrency:
-      group: museu-production-migrations
-      cancel-in-progress: false
+    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          ref: refs/heads/main
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Selecionar o commit publicado
+      - name: Confirmar o evento sem acesso ao banco
         env:
+          DEPLOY_REF: ${{ github.event.client_payload.git.ref }}
           DEPLOY_SHA: ${{ github.event.client_payload.git.sha }}
         shell: bash
-        run: |
-          [[ "$DEPLOY_SHA" =~ ^[a-f0-9]{40}$ ]]
-          git merge-base --is-ancestor "$DEPLOY_SHA" HEAD
-          git checkout --detach "$DEPLOY_SHA"
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
-        with:
-          node-version: "24"
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts
-      - name: Aplicar migrations pendentes
+        run: printf 'Produção READY; branch=%q sha=%q\n' "$DEPLOY_REF" "$DEPLOY_SHA"
+
+  migrate:
+    needs: inspect-event
+    if: vars.PRODUCTION_MIGRATIONS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production-migrations
+    timeout-minutes: 10
+    concurrency:
+      group: museu-production-migrations
+      queue: max
+    steps:
+      - name: Solicitar migrations ao n8n e aguardar o resultado
         env:
-          DATABASE_URL: ${{ secrets.MIGRATIONS_DATABASE_URL }}
+          N8N_WEBHOOK_URL: ${{ secrets.N8N_PRODUCTION_WEBHOOK_URL }}
+          N8N_WEBHOOK_TOKEN: ${{ secrets.N8N_PRODUCTION_WEBHOOK_TOKEN }}
         shell: bash
         run: |
-          if [[ -z "$DATABASE_URL" ]]; then
-            echo '::error::Configure MIGRATIONS_DATABASE_URL no ambiente production-migrations.'
-            exit 1
-          fi
-          ./node_modules/.bin/node-pg-migrate -m infra/migrations --migrations-table pgmigrations up
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          const payload = event.client_payload;
+          const webhook = process.env.N8N_WEBHOOK_URL;
+          const token = process.env.N8N_WEBHOOK_TOKEN;
+          if (!webhook || !token || token.length < 32) {
+            throw new Error('Configure N8N_PRODUCTION_WEBHOOK_URL e N8N_PRODUCTION_WEBHOOK_TOKEN no ambiente production-migrations.');
+          }
+          if (new URL(webhook).protocol !== 'https:') throw new Error('O webhook deve usar HTTPS.');
+          if (!/^[a-f0-9]{40}$/.test(payload.git?.sha ?? '')) throw new Error('Commit inválido.');
+          const response = await fetch(webhook, {
+            method: 'POST',
+            redirect: 'error',
+            headers: { 'Content-Type': 'application/json', 'X-Museu-Webhook-Token': token },
+            body: JSON.stringify({
+              project_id: payload.project.id,
+              environment: payload.environment,
+              state: payload.state.type,
+              url: payload.url,
+              sha: payload.git.sha,
+              ref: payload.git.ref,
+            }),
+            signal: AbortSignal.timeout(240000),
+          });
+          if (!response.ok) throw new Error(`n8n retornou HTTP ${response.status}. Confira a execução no n8n.`);
+          const result = await response.json();
+          if (result.ok !== true || result.sha !== payload.git.sha || !Number.isInteger(result.applied)) {
+            throw new Error('O n8n não confirmou a conclusão das migrations deste deploy.');
+          }
+          console.log(`Produção migrado: ${result.sha}; migrations aplicadas: ${result.applied}`);
+          NODE
