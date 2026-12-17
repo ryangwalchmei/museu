@@ -169,7 +169,7 @@ describe("PATCH /activations/[token_id]", () => {
 
       expect(responseBody).toEqual({
         name: "ForbiddenError",
-        message: "Você não pode mais utilizar tokens de ativaçãos.",
+        message: "Você não pode mais utilizar tokens de ativação.",
         action: "Entre em contato com o suporte.",
         status_code: 403,
       });

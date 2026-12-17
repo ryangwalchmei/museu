@@ -272,7 +272,7 @@ describe("GET /api/v1/materials", () => {
 
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "Filtro de materiales inativos é inválido.",
+        message: "Filtro de materiais inativos é inválido.",
         action: "Informe true ou false para include_inactive.",
         status_code: 400,
       });

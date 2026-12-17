@@ -134,7 +134,7 @@ async function activatedUserByUserId(userId: string) {
         !authorization.can(userToActivate, "read:activation_token")
       ) {
         throw new ForbiddenError({
-          message: "Você não pode mais utilizar tokens de ativaçãos.",
+          message: "Você não pode mais utilizar tokens de ativação.",
           action: "Entre em contato com o suporte.",
         });
       }

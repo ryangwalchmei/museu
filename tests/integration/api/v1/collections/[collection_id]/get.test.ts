@@ -10,7 +10,7 @@ beforeAll(async () => {
 
 describe("GET /api/v1/collections/:collection_id", () => {
   describe("Anonymous user", () => {
-    test("reatriving a collection", async () => {
+    test("retrieving a collection", async () => {
       const collectionCreated = await orchestrator.createACollection();
 
       const response = await fetch(
@@ -31,7 +31,7 @@ describe("GET /api/v1/collections/:collection_id", () => {
   });
 
   describe("Default user", () => {
-    test("reatriving a collection", async () => {
+    test("retrieving a collection", async () => {
       const collectionCreated = await orchestrator.createACollection();
       const { session } = await orchestrator.createAuthenticatedUser();
 
@@ -54,7 +54,7 @@ describe("GET /api/v1/collections/:collection_id", () => {
   });
 
   describe("Privileged user", () => {
-    test("reatriving a collection", async () => {
+    test("retrieving a collection", async () => {
       const collectionCreated = await orchestrator.createACollection();
       const { session } = await orchestrator.createAuthenticatedUser({
         features: ["read:collections"],
