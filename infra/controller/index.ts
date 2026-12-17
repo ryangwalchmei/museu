@@ -109,6 +109,8 @@ async function injectAnonymousOrUser(
       ...request.context,
       user: userObject,
     };
+    if (userObject.features.includes("read:session"))
+      await session.touch(sessionObject.id);
   }
 
   async function injectAnonymousUser(request: RequestWithContext) {

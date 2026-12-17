@@ -36,6 +36,7 @@ describe("PATCH /api/v1/password-resets", () => {
       expect(response.status).toBe(200);
       expect(responseBody).toEqual({
         message: "Senha redefinida com sucesso. Entre com sua nova senha.",
+        notice_sent: true,
       });
       expect(response.headers.get("set-cookie")).toContain(
         "session_id=invalid",
@@ -75,8 +76,8 @@ describe("PATCH /api/v1/password-resets", () => {
         text: "SELECT * FROM sessions WHERE token=$1",
         values: [newBody.token],
       });
-      expect(newBody).toEqual(
-        JSON.parse(JSON.stringify(storedSession.rows[0])),
+      expect(JSON.parse(JSON.stringify(storedSession.rows[0]))).toMatchObject(
+        newBody,
       );
     });
     test("Reject concurrent reuse of a token", async () => {
@@ -363,7 +364,7 @@ describe("PATCH /api/v1/password-resets", () => {
       await orchestrator.createSession(user);
       await passwordReset.requestReset({ email: user.email });
       await database.query({
-        text: "UPDATE password_reset_tokens SET created_at=created_at-interval '2 minutes' WHERE user_id=$1",
+        text: "UPDATE account_security_attempts SET created_at=created_at-interval '2 minutes' WHERE user_id=$1 AND action='password_reset'",
         values: [user.id],
       });
       await passwordReset.requestReset({ email: user.email });
@@ -385,6 +386,7 @@ describe("PATCH /api/v1/password-resets", () => {
       expect(response.status).toBe(200);
       expect(responseBody).toEqual({
         message: "Senha redefinida com sucesso. Entre com sua nova senha.",
+        notice_sent: true,
       });
       const tokens = await database.query({
         text: "SELECT used_at FROM password_reset_tokens WHERE user_id=$1",

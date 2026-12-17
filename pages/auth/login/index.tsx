@@ -6,6 +6,7 @@ import { loginReturnPath } from "lib/login-return";
 import AuthLayout from "components/auth-layout";
 import { useRef, useState, type FormEvent } from "react";
 import styles from "styles/login.module.css";
+import loginDevice from "lib/login-device";
 
 export const getServerSideProps = requireGuest;
 
@@ -62,11 +63,12 @@ export default function Login() {
     setPending(true);
 
     try {
+      const device = await loginDevice();
       const response = await fetch("/api/v1/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, device }),
         signal: AbortSignal.timeout(15000),
       });
 

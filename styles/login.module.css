@@ -616,3 +616,65 @@
 .invitationSuccess a {
   text-decoration: none;
 }
+
+.recoveryResult {
+  border: 1px solid var(--auth-border, #dfe3d6);
+  border-radius: 10px;
+  background: var(--auth-soft-bg, #f0f1e7);
+  padding: 24px;
+}
+.recoveryResult > svg {
+  width: 28px;
+  height: 28px;
+  color: var(--auth-accent, #4e6541);
+  margin-bottom: 16px;
+}
+.recoveryResult p {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0;
+}
+.recoveryResult p + p,
+.recoveryAddress + p {
+  margin-top: 16px;
+  color: var(--auth-muted, #6b726b);
+}
+.recoveryAddress {
+  display: block;
+  margin-top: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.recoveryPrimaryLink {
+  text-decoration: none;
+}
+.recoveryPrimaryLink svg {
+  width: 18px;
+  height: 18px;
+}
+.recoveryTextButton {
+  display: block;
+  margin: 8px auto 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: transparent;
+  border: 0;
+  color: var(--auth-accent, #56664b);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.recoveryTextButton:focus-visible {
+  outline: 2px solid var(--auth-accent, #65794e);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.recoverySecurityNote {
+  font-size: 11px;
+  line-height: 1.7;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--auth-border, #dfe3d6);
+  color: var(--auth-muted, #6b726b);
+}

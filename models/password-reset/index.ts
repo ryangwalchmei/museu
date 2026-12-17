@@ -6,6 +6,8 @@ import { NotFoundError, ValidationError } from "infra/errors";
 import password from "models/password";
 import type { User } from "models/user/types";
 import type { RequestResetInput, ResetPasswordInput } from "./types";
+import { recordChange } from "models/account/shared";
+import { sendPasswordChangedNotice } from "models/account/security-notice";
 
 const EXPIRATION_IN_MILLISECONDS = 15 * 60 * 1000;
 const REQUEST_MESSAGE =
@@ -76,22 +78,22 @@ async function requestReset(input: RequestResetInput) {
       const user = result.rows[0];
 
       if (user && eligible(user)) {
-        // Serialize requests per account and limit delivery to once a minute.
+        // Preserve throttling even when SMTP fails and its unusable token is removed.
         const recent = await client.query({
-          text: `
-            SELECT
-              1
-            FROM
-              password_reset_tokens
-            WHERE
-              user_id = $1
-              AND created_at > now() - interval '1 minute'
-            LIMIT
-              1
-            ;`,
+          text: `SELECT count(*) AS total,
+            count(*) FILTER (WHERE created_at > clock_timestamp() - interval '1 minute') AS recent
+            FROM account_security_attempts WHERE user_id=$1 AND action='password_reset'
+            AND created_at > clock_timestamp() - interval '15 minutes'`,
           values: [user.id],
         });
-        if (!recent.rowCount) {
+        if (
+          Number(recent.rows[0].recent) === 0 &&
+          Number(recent.rows[0].total) < 5
+        ) {
+          await client.query(
+            "INSERT INTO account_security_attempts (user_id, action) VALUES ($1, 'password_reset')",
+            [user.id],
+          );
           const token = randomBytes(32).toString("hex");
           const inserted = await client.query({
             text: `
@@ -145,6 +147,7 @@ async function validate(token: unknown) {
           AND tokens.created_at >= users.password_changed_at
           AND users.banned_at IS NULL
           AND NOT ('banned' = ANY(users.features))
+          AND NOT ('read:activation_token' = ANY(effective_user_features(users)))
           AND users.deactivated_at IS NULL
           AND 'create:session' = ANY(effective_user_features(users))
         ;`,
@@ -178,9 +181,13 @@ async function reset(input: ResetPasswordInput) {
     });
   }
 
-  await runUpdateQuery(tokenHash, input.password);
+  const recipient = await runUpdateQuery(tokenHash, input.password);
+  const noticeSent = await sendPasswordChangedNotice(recipient);
 
-  return { message: "Senha redefinida com sucesso. Entre com sua nova senha." };
+  return {
+    message: "Senha redefinida com sucesso. Entre com sua nova senha.",
+    notice_sent: noticeSent,
+  };
 
   async function runUpdateQuery(tokenHash: string, newPassword: string) {
     const client = await database.getNewClient();
@@ -230,17 +237,17 @@ async function reset(input: ResetPasswordInput) {
             token_hash = $1
             AND used_at IS NULL
             AND expires_at > clock_timestamp()
-            AND created_at >= $2
+            AND created_at >= (SELECT password_changed_at FROM users WHERE id=$2)
           FOR UPDATE
           ;`,
-        values: [tokenHash, user.password_changed_at],
+        values: [tokenHash, user.id],
       });
       if (!tokens.rowCount) {
         invalidToken();
       }
 
       const hashed = await password.hash(newPassword);
-      await client.query({
+      const updated = await client.query<User>({
         text: `
           UPDATE
             users
@@ -250,6 +257,7 @@ async function reset(input: ResetPasswordInput) {
             updated_at = clock_timestamp()
           WHERE
             id = $1
+          RETURNING *
           ;`,
         values: [user.id, hashed],
       });
@@ -274,7 +282,13 @@ async function reset(input: ResetPasswordInput) {
           ;`,
         values: [user.id],
       });
+      await client.query(
+        "UPDATE email_change_tokens SET used_at=clock_timestamp() WHERE user_id=$1 AND used_at IS NULL",
+        [user.id],
+      );
+      await recordChange(client, user, updated.rows[0]);
       await client.query("COMMIT");
+      return user.email;
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
@@ -304,6 +318,7 @@ function eligible(user: User) {
   return (
     !user.banned_at &&
     !user.features.includes("banned") &&
+    !user.features.includes("read:activation_token") &&
     !user.deactivated_at &&
     user.features.includes("create:session")
   );

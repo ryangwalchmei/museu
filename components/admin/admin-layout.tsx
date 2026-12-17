@@ -21,6 +21,7 @@ import {
   type AdminPageProps,
 } from "lib/admin/types";
 import AdminIcon from "./icons";
+import AccountMenu from "./account-menu";
 import styles from "styles/admin.module.css";
 import useDialogBackdrop from "hooks/use-dialog-backdrop";
 
@@ -130,19 +131,32 @@ export default function AdminLayout({
 
   const sidebar = (
     <>
-      <Link
-        href="/admin"
-        className={styles.brand}
-        onClick={closeMenu}
-        aria-label="Museu Flora — Administração"
-      >
-        <span className={styles.brandMark}>
-          <AdminIcon name="museum" />
-        </span>
-        <span className={styles.brandName}>
-          Museu Flora<small>Administração</small>
-        </span>
-      </Link>
+      <div className={styles.sidebarHeader}>
+        <Link
+          href="/admin"
+          className={styles.brand}
+          onClick={closeMenu}
+          aria-label="Museu Flora — Administração"
+        >
+          <span className={styles.brandMark}>
+            <AdminIcon name="museum" />
+          </span>
+          <span className={styles.brandName}>
+            Museu Flora<small>Administração</small>
+          </span>
+        </Link>
+        <button
+          type="button"
+          className={`${styles.iconButton} ${styles.sidebarToggle}`}
+          onClick={toggleSidebar}
+          aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+          title={collapsed ? "Expandir menu" : "Recolher menu"}
+          aria-expanded={!collapsed}
+          aria-controls="admin-sidebar"
+        >
+          <AdminIcon name={collapsed ? "sidebarExpand" : "sidebarCollapse"} />
+        </button>
+      </div>
       <nav aria-label="Navegação administrativa" className={styles.navigation}>
         {canAccessAdmin(viewer.features) && (
           <Link
@@ -349,24 +363,14 @@ export default function AdminLayout({
           <AdminIcon name="external" />
           <span className={styles.navText}>Visitar o museu</span>
         </Link>
-        <div className={styles.account}>
-          <span className={styles.avatar}>
-            {viewer.username.slice(0, 2).toUpperCase()}
-          </span>
-          <span className={styles.accountName}>
-            {viewer.username}
-            <small>Área administrativa</small>
-          </span>
-          <button
-            className={styles.iconButton}
-            onClick={logout}
-            disabled={loggingOut}
-            aria-label={loggingOut ? "Saindo..." : "Sair da conta"}
-            title="Sair da conta"
-          >
-            <AdminIcon name="logout" />
-          </button>
-        </div>
+        <AccountMenu
+          username={viewer.username}
+          email={viewer.email}
+          avatarUrl={viewer.avatar_url}
+          loggingOut={loggingOut}
+          onNavigate={closeMenu}
+          onLogout={logout}
+        />
         {logoutError && (
           <p className={styles.inlineError} role="alert">
             {logoutError}
@@ -416,17 +420,6 @@ export default function AdminLayout({
         <div className={styles.mainShell}>
           <header className={styles.topbar}>
             <div className={styles.breadcrumb}>
-              <button
-                type="button"
-                className={`${styles.iconButton} ${styles.sidebarToggle}`}
-                onClick={toggleSidebar}
-                aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-                title={collapsed ? "Expandir menu" : "Recolher menu"}
-                aria-expanded={!collapsed}
-                aria-controls="admin-sidebar"
-              >
-                <AdminIcon name={collapsed ? "chevron" : "back"} />
-              </button>
               <button
                 ref={menuButton}
                 className={`${styles.iconButton} ${styles.menuTrigger}`}

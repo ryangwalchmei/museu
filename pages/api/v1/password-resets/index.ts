@@ -2,13 +2,11 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { createRouter } from "next-connect";
 import controller from "infra/controller";
 import passwordReset from "models/password-reset";
+import accountRequest from "infra/controller/account";
 
 // Recovery must also work with an expired session cookie.
 const router = createRouter<NextApiRequest, NextApiResponse>();
-router.use((_request, response, next) => {
-  response.setHeader("Cache-Control", "no-store");
-  return next();
-});
+router.use(accountRequest);
 router.post(postHandler);
 router.patch(patchHandler);
 

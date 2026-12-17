@@ -1,5 +1,6 @@
-// Only permanent item links can resume navigation after authentication.
+// Only explicitly allowed local pages can resume navigation after authentication.
 export function loginReturnPath(value: unknown): string {
+  if (value === "/conta") return "/conta";
   if (
     typeof value === "string" &&
     value === value.trim() &&

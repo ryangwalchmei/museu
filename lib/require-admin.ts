@@ -32,6 +32,8 @@ export default function requireAdmin(
         props: {
           viewer: {
             username: currentUser.username,
+            email: currentUser.email,
+            avatar_url: currentUser.avatar_url,
             features: currentUser.features,
           },
           allowed,

@@ -1,4 +1,4 @@
-import { faker, fakerPT_BR } from "@faker-js/faker";
+import { fakerPT_BR } from "@faker-js/faker";
 import { beforeAll, describe, expect, test } from "@jest/globals";
 import { cpf } from "cpf-cnpj-validator";
 import webserver from "infra/webserver";
@@ -64,8 +64,6 @@ describe("PATCH /api/v1/users/:username", () => {
           },
           body: JSON.stringify({
             username: "newusername",
-            email: "newemail@gwalchmei.com.br",
-            password: "newpassword",
             phone,
             address: "Rua tal, cidade Tal",
           }),
@@ -104,7 +102,7 @@ describe("PATCH /api/v1/users/:username", () => {
 
       const userInDatabase = await user.findOneByUsername("newusername");
       const correctPasswordMatch = await password.compare(
-        "newpassword",
+        "validpassword",
         userInDatabase.password,
       );
 
@@ -116,7 +114,7 @@ describe("PATCH /api/v1/users/:username", () => {
       expect(correctPasswordMatch).toBe(true);
       expect(incorrectPasswordMatch).toBe(false);
 
-      expect(userInDatabase.email).toBe("newemail@gwalchmei.com.br");
+      expect(userInDatabase.email).toBe(createdUser.email);
     });
 
     test("With body empty", async () => {
@@ -213,72 +211,50 @@ describe("PATCH /api/v1/users/:username", () => {
       });
     });
 
-    test("With duplicated `email`", async () => {
-      const { session, user: createdUser1 } =
+    test("With duplicated `email` requires the dedicated account flow", async () => {
+      const { session, user: createdUser } =
         await orchestrator.createAuthenticatedUser({
           features: ["update:user"],
         });
-
-      await orchestrator.createUser({
-        email: "email2@gwalchmei.com.br",
-      });
-
       const response = await fetch(
-        `${webserver.origin}/api/v1/users/${createdUser1.username}`,
+        `${webserver.origin}/api/v1/users/${createdUser.username}`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
-          body: JSON.stringify({
-            email: "email2@gwalchmei.com.br",
-          }),
+          body: JSON.stringify({ email: "next@example.com" }),
         },
       );
-
       expect(response.status).toBe(400);
-
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        name: "ValidationError",
-        message: "O email informado já está sendo utilizado.",
-        action: "Utilize outro email para realizar esta operação.",
-        status_code: 400,
-      });
+      expect((await response.json()).message).toContain("Minha conta");
+      const stored = await user.findOneById(createdUser.id);
+      expect(stored.email).toBe(createdUser.email);
+      expect(stored.password).toBe(createdUser.password);
     });
 
-    test("With invalid `email`", async () => {
-      const { session, user: createdUser1 } =
+    test("With invalid `email` requires the dedicated account flow", async () => {
+      const { session, user: createdUser } =
         await orchestrator.createAuthenticatedUser({
           features: ["update:user"],
         });
-
       const response = await fetch(
-        `${webserver.origin}/api/v1/users/${createdUser1.username}`,
+        `${webserver.origin}/api/v1/users/${createdUser.username}`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
-          body: JSON.stringify({
-            email: faker.internet.ipv4(),
-          }),
+          body: JSON.stringify({ email: "next@example.com" }),
         },
       );
-
       expect(response.status).toBe(400);
-
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        action: "Insira um email válido para realizar esta operação.",
-        message: "O email informado é inválido.",
-        name: "ValidationError",
-        status_code: 400,
-      });
+      expect((await response.json()).message).toContain("Minha conta");
+      const stored = await user.findOneById(createdUser.id);
+      expect(stored.email).toBe(createdUser.email);
+      expect(stored.password).toBe(createdUser.password);
     });
 
     test("With unique `username`", async () => {
@@ -330,70 +306,34 @@ describe("PATCH /api/v1/users/:username", () => {
       expect(responseBody.updated_at > responseBody.created_at).toBe(true);
     });
 
-    test("With unique `email`", async () => {
+    test("With unique `email` requires the dedicated account flow", async () => {
       const { session, user: createdUser } =
         await orchestrator.createAuthenticatedUser({
           features: ["update:user"],
         });
-
       const response = await fetch(
         `${webserver.origin}/api/v1/users/${createdUser.username}`,
-
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
-          body: JSON.stringify({
-            email: "uniqueEmail2@gwalchmei.com.br",
-          }),
+          body: JSON.stringify({ email: "next@example.com" }),
         },
       );
-
-      expect(response.status).toBe(200);
-
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        id: responseBody.id,
-        username: createdUser.username,
-        features: [
-          "create:session",
-          "read:session",
-          "read:collections",
-          "read:categories:public",
-          "read:materials:public",
-          "update:user",
-        ],
-        phone: createdUser.phone,
-        address: createdUser.address,
-        notes: createdUser.notes,
-        created_at: responseBody.created_at,
-        updated_at: responseBody.updated_at,
-        avatar_url: createdUser.avatar_url,
-        password_changed_at: new Date(
-          createdUser.password_changed_at,
-        ).toISOString(),
-      });
-
-      expect(uuidVersion(responseBody.id)).toBe(4);
-      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
-
-      expect(responseBody.updated_at > responseBody.created_at).toBe(true);
-      const userInDatabase = await user.findOneByUsername(createdUser.username);
-
-      expect(userInDatabase.email).toBe("uniqueEmail2@gwalchmei.com.br");
+      expect(response.status).toBe(400);
+      expect((await response.json()).message).toContain("Minha conta");
+      const stored = await user.findOneById(createdUser.id);
+      expect(stored.email).toBe(createdUser.email);
+      expect(stored.password).toBe(createdUser.password);
     });
 
-    test("With new `password`", async () => {
+    test("With new `password` requires the dedicated account flow", async () => {
       const { session, user: createdUser } =
         await orchestrator.createAuthenticatedUser({
-          password: "newPassword1",
           features: ["update:user"],
         });
-
       const response = await fetch(
         `${webserver.origin}/api/v1/users/${createdUser.username}`,
         {
@@ -402,42 +342,14 @@ describe("PATCH /api/v1/users/:username", () => {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
-          body: JSON.stringify({
-            password: "newPassword2",
-          }),
+          body: JSON.stringify({ password: "newpassword" }),
         },
       );
-
-      expect(response.status).toBe(200);
-
-      const responseBody = await response.json();
-
-      expect(uuidVersion(responseBody.id)).toBe(4);
-      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
-
-      expect(responseBody.updated_at > responseBody.created_at).toBe(true);
-
-      const userInDatabase = await user.findOneByUsername(createdUser.username);
-
-      const correctPasswordMatch = await password.compare(
-        "newPassword2",
-        userInDatabase.password,
-      );
-
-      const incorrectPasswordMatch = await password.compare(
-        "newPassword1",
-        userInDatabase.password,
-      );
-
-      expect(correctPasswordMatch).toBe(true);
-      expect(incorrectPasswordMatch).toBe(false);
-
-      expect(responseBody.password).not.toBe(createdUser.password);
-      expect(
-        Date.parse(new Date(createdUser.password_changed_at).toISOString()) <
-          Date.parse(responseBody.password_changed_at),
-      ).toBe(true);
+      expect(response.status).toBe(400);
+      expect((await response.json()).message).toContain("Minha conta");
+      const stored = await user.findOneById(createdUser.id);
+      expect(stored.email).toBe(createdUser.email);
+      expect(stored.password).toBe(createdUser.password);
     });
 
     test("Change other user data", async () => {
@@ -529,8 +441,6 @@ describe("PATCH /api/v1/users/:username", () => {
           },
           body: JSON.stringify({
             username: "newusernameupdated",
-            email: "newemailUserAdmin@gwalchmei.com.br",
-            password: "newpassword",
             cpf: newCpf,
             phone: "12345678901",
             address: "Rua tal, cidade Tal",
@@ -575,7 +485,7 @@ describe("PATCH /api/v1/users/:username", () => {
 
       const userInDatabase = await user.findOneByUsername("newusernameupdated");
       const correctPasswordMatch = await password.compare(
-        "newpassword",
+        "validpassword",
         userInDatabase.password,
       );
 

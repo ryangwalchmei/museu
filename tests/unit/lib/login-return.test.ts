@@ -4,6 +4,11 @@ import { loginReturnPath } from "lib/login-return";
 const path = "/q/item/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 describe("Login return destination", () => {
+  test("returns to the private account page", () => {
+    expect(loginReturnPath("/conta")).toBe("/conta");
+    expect(loginReturnPath("/conta?retorno=https://example.com")).toBe("/");
+    expect(loginReturnPath("//conta")).toBe("/");
+  });
   test("returns to the permanent item link", () => {
     expect(loginReturnPath(path)).toBe(path);
     expect(loginReturnPath(path.toUpperCase())).toBe(path);

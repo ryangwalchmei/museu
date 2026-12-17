@@ -90,7 +90,7 @@
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
-  width: 248px;
+  width: 280px;
   display: flex;
   flex-direction: column;
   padding: 30px 18px 16px;
@@ -204,10 +204,11 @@
   align-items: center;
   gap: 10px;
   border-top: 1px solid var(--border);
-  padding: 20px 2px 0;
+  padding: 14px 0 0;
   margin-top: 14px;
 }
 .avatar {
+  overflow: hidden;
   width: 34px;
   height: 34px;
   display: grid;
@@ -227,9 +228,230 @@
 }
 .accountName small {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 10px;
   color: var(--muted);
   margin-top: 3px;
+}
+.accountTrigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
+}
+.accountTrigger:hover,
+.accountTrigger[aria-expanded="true"] {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.accountTrigger[aria-expanded="true"] {
+  box-shadow: 0 2px 8px #00000005;
+}
+.accountAvatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border-color: transparent;
+  background: var(--green-tint);
+  color: var(--green);
+  font-size: 11px;
+  letter-spacing: 0.3px;
+}
+.accountName strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+.accountChevron {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--muted);
+  transform: rotate(-90deg);
+  transition: transform 140ms ease;
+}
+.accountChevron svg {
+  width: 15px;
+  height: 15px;
+}
+.accountTrigger[aria-expanded="true"] .accountChevron {
+  transform: rotate(90deg);
+}
+.accountPopover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100svh - 24px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    0 12px 36px #07130d1a,
+    0 2px 8px #07130d0a;
+  transform-origin: bottom left;
+}
+.accountPopover:popover-open {
+  animation: accountPopoverIn 140ms ease-out;
+}
+.accountPopoverHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 5px;
+  padding: 12px 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.accountPopoverAvatar {
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--green-tint);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+}
+.accountPopoverHeader > div {
+  min-width: 0;
+}
+.accountPopoverHeader > div > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+}
+.accountPopoverHeader strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.accountMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+.accountMenuItem:hover,
+.accountMenuItem:focus-visible {
+  background: var(--subtle);
+}
+.accountMenuItem:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.accountMenuIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--green);
+}
+.accountMenuIcon svg {
+  width: 17px;
+  height: 17px;
+}
+.accountMenuText {
+  flex: 1;
+  min-width: 0;
+}
+.accountMenuText strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+.accountMenuText small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.accountMenuArrow {
+  display: flex;
+  color: var(--muted);
+}
+.accountMenuArrow svg {
+  width: 14px;
+  height: 14px;
+}
+.accountMenuDivider {
+  height: 1px;
+  margin: 5px 10px;
+  background: var(--border);
+}
+.accountMenuLogout {
+  min-height: 48px;
+  font-size: 12px !important;
+  color: var(--danger) !important;
+}
+.accountMenuLogout .accountMenuIcon {
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+}
+.accountMenuLogout:hover,
+.accountMenuLogout:focus-visible {
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+}
+@keyframes accountPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .accountPopover:popover-open {
+    animation: none;
+  }
+  .accountTrigger,
+  .accountChevron,
+  .accountMenuItem {
+    transition: none;
+  }
 }
 .iconButton {
   display: inline-flex;
@@ -251,7 +473,7 @@
   height: 17px;
 }
 .mainShell {
-  margin-left: 248px;
+  margin-left: 280px;
   display: flex;
   flex-direction: column;
   min-height: 100svh;
@@ -1114,11 +1336,11 @@
 }
 @media (max-width: 1200px) {
   .sidebar {
-    width: 220px;
-    padding-inline: 13px;
+    width: 260px;
+    padding-inline: 18px;
   }
   .mainShell {
-    margin-left: 220px;
+    margin-left: 260px;
   }
   .content {
     padding: 32px 26px 45px;
@@ -1606,6 +1828,7 @@
   font-weight: 500;
 }
 .userAvatar {
+  overflow: hidden;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -2277,27 +2500,75 @@
   }
 }
 
+.sidebarHeader {
+  flex-shrink: 0;
+}
 .sidebarToggle {
   display: none;
+  border-color: var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sidebarToggle:hover:not(:disabled) {
+  color: var(--green);
+  background: var(--green-tint);
+}
+.sidebarToggle:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.sidebarToggle svg {
+  width: 20px;
+  height: 20px;
 }
 @media (min-width: 901px) {
+  .sidebarHeader {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+    padding-right: 52px;
+    margin-bottom: 24px;
+  }
+  .sidebarHeader .brand {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+    padding-inline: 0;
+    gap: 8px;
+    font-size: 20px;
+  }
+  .sidebarHeader .brandName {
+    white-space: nowrap;
+  }
+  .sidebarCollapsed .sidebarHeader {
+    padding: 0;
+    margin-bottom: 24px;
+  }
   .sidebarToggle {
+    position: absolute;
+    top: 7px;
+    right: 0;
     display: inline-flex;
   }
+  .sidebarCollapsed .sidebarToggle {
+    right: 50%;
+    transform: translateX(50%);
+  }
   .sidebarCollapsed .sidebar {
-    width: 76px;
-    padding-inline: 10px;
+    width: 88px;
+    padding-inline: 14px;
   }
   .sidebarCollapsed .mainShell {
-    margin-left: 76px;
+    margin-left: 88px;
   }
   .sidebarCollapsed .sidebar .brand {
-    justify-content: center;
-    padding-inline: 0;
+    display: none;
   }
   .sidebarCollapsed .sidebar .brandName,
   .sidebarCollapsed .sidebar .accountName,
-  .sidebarCollapsed .sidebar .avatar {
+  .sidebarCollapsed .sidebar .accountChevron {
     display: none;
   }
   .sidebarCollapsed .sidebar .navLabel {
@@ -2320,7 +2591,7 @@
   }
   .sidebarCollapsed .sidebar .navText {
     position: fixed;
-    left: 72px;
+    left: 84px;
     z-index: 50;
     width: max-content;
     max-width: 240px;
@@ -2340,6 +2611,10 @@
   .sidebarCollapsed .sidebar .account {
     justify-content: center;
     padding-top: 12px;
+  }
+  .sidebarCollapsed .sidebar .accountTrigger {
+    justify-content: center;
+    padding-inline: 0;
   }
 }
 

@@ -30,7 +30,7 @@ describe("POST /api/v1/password-resets/validate", () => {
       const responseBody = await response.json();
       expect(response.status).toBe(200);
       expect(responseBody).toEqual({ valid: true });
-      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("cache-control")).toContain("no-store");
       expect(await passwordReset.validate(token)).toEqual({ valid: true });
     });
     test("Reject an unknown token", async () => {

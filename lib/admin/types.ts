@@ -1,4 +1,6 @@
 export interface AdminViewer {
+  email: string;
+  avatar_url?: string | null;
   username: string;
   features: string[];
 }
@@ -256,6 +258,7 @@ export function canAccessAdminFeature(
 }
 
 export interface AdminUserRecord {
+  avatar_url?: string | null;
   id: string;
   username: string;
   email: string;
