@@ -1,7 +1,8 @@
+import EditorLayout from "components/admin/editor-layout";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import DocumentForm from "components/admin/document-form";
+import DocumentForm, { editorSections } from "components/admin/document-form";
 import DocumentGuidance from "components/admin/document-guidance";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
@@ -25,13 +26,18 @@ export default function NewDocumentPage(props: AdminPageProps) {
           </p>
         </div>
       </div>
-      <div className={styles.formGrid}>
+      <EditorLayout
+        title="Organize a memória documental"
+        description="Registre a identificação, o suporte e as informações de consulta em um só lugar."
+        sections={editorSections}
+        guidance={<DocumentGuidance />}
+      >
         <DocumentForm
+          enhanced
           canReadAgents={props.viewer.features.includes("read:agents")}
           canReadLocations={props.viewer.features.includes("read:locations")}
         />
-        <DocumentGuidance />
-      </div>
+      </EditorLayout>
     </AdminLayout>
   );
 }

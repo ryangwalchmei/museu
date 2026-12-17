@@ -1,9 +1,10 @@
+import EditorLayout from "components/admin/editor-layout";
 import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import AgentForm from "components/admin/agent-form";
+import AgentForm, { editorSections } from "components/admin/agent-form";
 import AgentGuidance from "components/admin/agent-guidance";
 import type { AdminPageProps, AgentRecord } from "lib/admin/types";
 import requireAdmin from "lib/require-admin";
@@ -78,10 +79,20 @@ export default function EditAgentPage(props: EditAgentProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
-            <AgentForm key={props.agent.id} agent={props.agent} />
-            <AgentGuidance />
-          </div>
+          <EditorLayout
+            title="Mantenha a história atualizada"
+            description="Revise os dados conhecidos e confira os contatos antes de salvar."
+            sections={editorSections}
+            guidance={<AgentGuidance />}
+            record={{
+              name: props.agent.name,
+              detail: props.agent.is_active ? "Agente ativo" : "Agente inativo",
+              created_at: props.agent.created_at,
+              updated_at: props.agent.updated_at,
+            }}
+          >
+            <AgentForm enhanced key={props.agent.id} agent={props.agent} />
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>

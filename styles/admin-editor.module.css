@@ -1,0 +1,303 @@
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+  margin-bottom: 28px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--green-tint);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  color: var(--green);
+  background: var(--surface);
+  border-radius: 10px;
+}
+.icon svg {
+  width: 20px;
+  height: 20px;
+}
+.bannerText {
+  flex: 1;
+  min-width: 0;
+}
+.banner h2 {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.banner p {
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.banner dl {
+  display: grid;
+  gap: 12px;
+  padding-left: 20px;
+  border-left: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.banner dt {
+  font-size: 10px;
+  color: var(--muted);
+}
+.banner dd {
+  margin: 5px 0 0;
+  font-size: 12px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  align-items: start;
+  gap: 28px;
+}
+.layout > * {
+  min-width: 0;
+}
+.form.form {
+  border: 0;
+  background: transparent;
+  min-width: 0;
+}
+.hiddenHeading {
+  display: none;
+}
+.formBody {
+  display: grid;
+  gap: 20px;
+  padding: 0;
+}
+.formBody > p {
+  font-size: 12px;
+  line-height: 1.8;
+}
+.formBody [role="alert"] {
+  scroll-margin-block: 120px;
+}
+.form .section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  scroll-margin-top: 24px;
+}
+.section:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.section > legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  grid-column: 1/-1;
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.section > legend > span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--subtle);
+  color: var(--green);
+  font-size: 11px;
+}
+.section .description {
+  grid-column: 1/-1;
+  margin-top: -10px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.section > div {
+  min-width: 0;
+  margin: 0;
+}
+.section > div:has(textarea),
+.section > div:has(input[type="checkbox"]),
+.section > div:has(input[type="file"]),
+.section > p,
+.section > section,
+.section > ul {
+  grid-column: 1/-1;
+}
+.section input:not([type="checkbox"]),
+.section select,
+.section textarea {
+  border-radius: 8px;
+  font-size: 13px;
+  scroll-margin-block: 120px;
+}
+.section select,
+.section input[type="date"],
+.section input[type="datetime-local"] {
+  min-height: 44px;
+}
+.section > div > p {
+  font-size: 11px;
+  line-height: 1.8;
+}
+.section textarea {
+  min-height: 110px;
+}
+.form > div:last-child {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-top: 24px;
+  padding: 18px 22px;
+}
+.guide {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 24px;
+}
+.guide nav {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 16px 8px;
+  background: var(--surface);
+}
+.guide nav > p {
+  font-size: 9px;
+  letter-spacing: 1.8px;
+  color: var(--muted);
+  margin: 0 4px 14px;
+}
+.guide nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 4px;
+}
+.guide nav a:hover {
+  background: var(--subtle);
+}
+.guide nav span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.guide nav strong {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.guide nav svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.guidance > aside {
+  border: 0;
+  background: transparent;
+}
+.guidance > aside > div {
+  padding: 0 4px;
+}
+.guidance > aside > div:first-child {
+  padding-bottom: 12px;
+  border: 0;
+}
+.guidance h2,
+.editNote h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.guidance p,
+.guidance li,
+.editNote p {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.9;
+}
+.editNote p {
+  margin-top: 10px;
+}
+.editNote {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 20px;
+  }
+  .form .section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .banner {
+    padding: 18px 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .bannerText {
+    flex-basis: calc(100% - 60px);
+  }
+  .banner dl {
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding: 16px 0 0;
+  }
+  .form .section {
+    padding: 20px 16px;
+    gap: 20px;
+  }
+  .section input:not([type="checkbox"]),
+  .section select,
+  .section textarea {
+    font-size: 16px;
+  }
+  .form > div:last-child {
+    padding: 16px;
+    flex-wrap: wrap;
+  }
+  .form > div:last-child > a,
+  .form > div:last-child > button {
+    flex: 1;
+  }
+}
+
+.form .section > .wide {
+  grid-column: 1 / -1;
+}

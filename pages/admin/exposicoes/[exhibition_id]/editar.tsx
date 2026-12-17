@@ -3,11 +3,17 @@ import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import AuditHistoryLink from "components/admin/audit-history-link";
-import ExhibitionForm from "components/admin/exhibition-form";
+import ExhibitionForm, {
+  editorSections,
+} from "components/admin/exhibition-form";
+import EditorLayout from "components/admin/editor-layout";
 import ExhibitionGuidance from "components/admin/exhibition-guidance";
 import { NotFoundError } from "infra/errors";
 import type { AdminPageProps } from "lib/admin/types";
-import type { ExhibitionView } from "lib/admin/exhibitions";
+import {
+  exhibitionStatusLabels,
+  type ExhibitionView,
+} from "lib/admin/exhibitions";
 import requireAdmin from "lib/require-admin";
 import exhibition from "models/core/exhibition";
 import styles from "styles/admin.module.css";
@@ -72,14 +78,25 @@ export default function EditExhibitionPage(props: EditExhibitionProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
+          <EditorLayout
+            title="Revise o planejamento"
+            description="Salvar atualiza os dados. O agendamento e o cancelamento são ações separadas nos detalhes da exposição."
+            sections={editorSections}
+            record={{
+              name: props.entry.code,
+              detail: `${props.entry.title} · ${exhibitionStatusLabels[props.entry.status]}`,
+              created_at: props.entry.created_at,
+              updated_at: props.entry.updated_at,
+            }}
+            guidance={<ExhibitionGuidance />}
+          >
             <ExhibitionForm
               key={props.entry.id}
               item={props.entry}
               features={props.viewer.features}
+              enhanced
             />
-            <ExhibitionGuidance />
-          </div>
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>

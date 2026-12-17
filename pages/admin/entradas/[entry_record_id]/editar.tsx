@@ -1,3 +1,4 @@
+import EditorLayout from "components/admin/editor-layout";
 import { useRouter } from "next/router";
 import { adminReturnPath } from "lib/admin/navigation";
 import type { GetServerSideProps } from "next";
@@ -5,7 +6,9 @@ import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import AuditHistoryLink from "components/admin/audit-history-link";
-import EntryRecordForm from "components/admin/entry-record-form";
+import EntryRecordForm, {
+  editorSections,
+} from "components/admin/entry-record-form";
 import EntryRecordGuidance from "components/admin/entry-record-guidance";
 import { NotFoundError } from "infra/errors";
 import type { AdminPageProps } from "lib/admin/types";
@@ -87,14 +90,29 @@ export default function EditEntryRecordPage(props: EditEntryProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
+          <EditorLayout
+            title="Revise os dados da entrada"
+            description="Confira a origem, o comprovante e as condições antes de salvar."
+            sections={
+              props.entry.status !== "draft" && !props.entry.title
+                ? editorSections.slice(0, 1)
+                : editorSections
+            }
+            guidance={<EntryRecordGuidance />}
+            record={{
+              name: props.entry.title || props.entry.entry_number,
+              detail: props.entry.entry_number,
+              created_at: props.entry.created_at,
+              updated_at: props.entry.updated_at,
+            }}
+          >
             <EntryRecordForm
+              enhanced
               key={props.entry.id}
               item={props.entry}
               features={props.viewer.features}
             />
-            <EntryRecordGuidance />
-          </div>
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>

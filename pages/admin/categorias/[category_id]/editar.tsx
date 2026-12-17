@@ -1,9 +1,10 @@
+import EditorLayout from "components/admin/editor-layout";
 import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import CategoryForm from "components/admin/category-form";
+import CategoryForm, { editorSections } from "components/admin/category-form";
 import CategoryGuidance from "components/admin/category-guidance";
 import type { AdminPageProps, CategoryRecord } from "lib/admin/types";
 import requireAdmin from "lib/require-admin";
@@ -71,10 +72,24 @@ export default function EditCategoryPage(props: EditCategoryProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
-            <CategoryForm key={props.category.id} category={props.category} />
-            <CategoryGuidance />
-          </div>
+          <EditorLayout
+            title="Revise a classificação"
+            description="Confira o nome, a categoria superior e a disponibilidade para novos vínculos."
+            sections={editorSections}
+            guidance={<CategoryGuidance />}
+            record={{
+              name: props.category.name,
+              detail: props.category.code,
+              created_at: props.category.created_at,
+              updated_at: props.category.updated_at,
+            }}
+          >
+            <CategoryForm
+              enhanced
+              key={props.category.id}
+              category={props.category}
+            />
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>

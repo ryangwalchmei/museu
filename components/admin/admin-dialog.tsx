@@ -35,13 +35,17 @@ export default function AdminDialog({
     if (paused) resumeButton.current?.focus();
   }, [paused]);
   const previousOverflow = useRef("");
+  const parentDialog = useRef<Element | null>(null);
 
   function close() {
     if (busy) return;
     // Keep the actual form mounted, including controlled inputs and files.
     if (dirty.current && ref.current?.querySelector("form")) {
       setResumeContainer(
-        ref.current.parentElement?.closest("dialog[open]") ?? document.body,
+        ref.current.parentElement?.closest("dialog[open]") ??
+          parentDialog.current ??
+          ref.current.closest(`.${styles.shell}`) ??
+          document.body,
       );
       ref.current.close();
       document.body.style.overflow = previousOverflow.current;
@@ -60,6 +64,7 @@ export default function AdminDialog({
   useEffect(() => {
     const dialog = ref.current!;
     const trigger = document.activeElement;
+    parentDialog.current = trigger?.closest("dialog[open]") ?? null;
     previousOverflow.current = document.body.style.overflow;
     dialog.showModal();
     initialFocus.current?.focus();

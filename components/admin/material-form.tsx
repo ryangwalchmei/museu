@@ -1,3 +1,5 @@
+import { AdminFormSection } from "./editor-layout";
+import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -11,9 +13,26 @@ import AdminIcon from "./icons";
 import { isMaterialReferenceUri } from "lib/admin/materials";
 import styles from "styles/admin.module.css";
 
+export const editorSections = [
+  {
+    id: "material-identity",
+    title: "Nome e características",
+    description:
+      "Padronize o termo e descreva as características que ajudam a reconhecer o material.",
+  },
+  {
+    id: "material-reference-section",
+    title: "Referência e disponibilidade",
+    description:
+      "Acrescente uma fonte de consulta e defina a disponibilidade para uso no acervo.",
+  },
+];
+
 export default function MaterialForm({
+  enhanced = false,
   material,
 }: {
+  enhanced?: boolean;
   material?: MaterialRecord;
 }) {
   const editing = !!material;
@@ -150,12 +169,12 @@ export default function MaterialForm({
 
   return (
     <form
-      className={styles.panel}
+      className={`${styles.panel} ${enhanced ? ui.form : ""}`}
       onSubmit={submit}
       noValidate
       aria-busy={saving}
     >
-      <div className={styles.panelHeading}>
+      <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
         <div>
           <h2>Informações do material</h2>
           <p>Padronize o nome e documente as características deste material.</p>
@@ -164,7 +183,7 @@ export default function MaterialForm({
           {editing ? "EDIÇÃO" : "01 / CADASTRO"}
         </span>
       </div>
-      <div className={styles.formBody}>
+      <div className={enhanced ? ui.formBody : styles.formBody}>
         <p className={styles.requiredHint}>
           Os campos marcados com * são obrigatórios.
         </p>
@@ -187,116 +206,128 @@ export default function MaterialForm({
             </div>
           </div>
         )}
-        <div className={styles.field}>
-          <label htmlFor="material-name">
-            Nome do material <span>*</span>
-          </label>
-          <input
-            ref={nameRef}
-            id="material-name"
-            name="name"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-              setErrors((current) => ({ ...current, name: "" }));
-            }}
-            maxLength={255}
-            placeholder="Ex.: Madeira"
-            required
-            disabled={saving || uncertain}
-            aria-invalid={!!errors.name}
-            aria-describedby={errors.name ? "name-error" : "name-hint"}
-          />
-          {errors.name ? (
-            <p id="name-error" className={styles.fieldError}>
-              {errors.name}
-            </p>
-          ) : (
-            <p id="name-hint">
-              Use um nome claro e único, como madeira, bronze ou cerâmica.
-            </p>
-          )}
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="material-description">Descrição</label>
-          <textarea
-            ref={descriptionRef}
-            id="material-description"
-            name="description"
-            value={description}
-            onChange={(event) => {
-              setDescription(event.target.value);
-              setErrors((current) => ({ ...current, description: "" }));
-            }}
-            maxLength={2000}
-            rows={6}
-            placeholder="Descreva as características e os critérios de identificação do material…"
-            disabled={saving || uncertain}
-            aria-invalid={!!errors.description}
-            aria-describedby={
-              errors.description
-                ? "description-error description-count"
-                : "description-hint description-count"
-            }
-          />
-          <div className={styles.fieldMeta}>
-            {errors.description ? (
-              <p id="description-error" className={styles.fieldError}>
-                {errors.description}
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[0]}
+          number={1}
+        >
+          <div className={styles.field}>
+            <label htmlFor="material-name">
+              Nome do material <span>*</span>
+            </label>
+            <input
+              ref={nameRef}
+              id="material-name"
+              name="name"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setErrors((current) => ({ ...current, name: "" }));
+              }}
+              maxLength={255}
+              placeholder="Ex.: Madeira"
+              required
+              disabled={saving || uncertain}
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "name-error" : "name-hint"}
+            />
+            {errors.name ? (
+              <p id="name-error" className={styles.fieldError}>
+                {errors.name}
               </p>
             ) : (
-              <p id="description-hint">
-                Opcional. Registre informações que ajudem na identificação do
-                material.
+              <p id="name-hint">
+                Use um nome claro e único, como madeira, bronze ou cerâmica.
               </p>
             )}
-            <span id="description-count">{description.length}/2.000</span>
           </div>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="material-reference">Link de referência</label>
-          <input
-            ref={referenceRef}
-            id="material-reference"
-            name="reference_uri"
-            type="url"
-            maxLength={2048}
-            placeholder="https://..."
-            value={referenceUri}
-            disabled={saving || uncertain}
-            onChange={(event) => {
-              setReferenceUri(event.target.value);
-              setErrors((current) => ({ ...current, reference_uri: "" }));
-            }}
-            aria-invalid={!!errors.reference_uri}
-            aria-describedby="reference-hint"
-          />
-          <p
-            id="reference-hint"
-            className={errors.reference_uri ? styles.fieldError : undefined}
-          >
-            {errors.reference_uri ||
-              "Opcional. Informe uma fonte ou vocabulário de referência com endereço HTTP ou HTTPS."}
-          </p>
-        </div>
-        <div className={styles.statusField}>
-          <div>
-            <label htmlFor="material-active">Material ativo</label>
-            <p>
-              Indique se o material está disponível para uso na organização do
-              acervo.
+          <div className={styles.field}>
+            <label htmlFor="material-description">Descrição</label>
+            <textarea
+              ref={descriptionRef}
+              id="material-description"
+              name="description"
+              value={description}
+              onChange={(event) => {
+                setDescription(event.target.value);
+                setErrors((current) => ({ ...current, description: "" }));
+              }}
+              maxLength={2000}
+              rows={6}
+              placeholder="Descreva as características e os critérios de identificação do material…"
+              disabled={saving || uncertain}
+              aria-invalid={!!errors.description}
+              aria-describedby={
+                errors.description
+                  ? "description-error description-count"
+                  : "description-hint description-count"
+              }
+            />
+            <div className={styles.fieldMeta}>
+              {errors.description ? (
+                <p id="description-error" className={styles.fieldError}>
+                  {errors.description}
+                </p>
+              ) : (
+                <p id="description-hint">
+                  Opcional. Registre informações que ajudem na identificação do
+                  material.
+                </p>
+              )}
+              <span id="description-count">{description.length}/2.000</span>
+            </div>
+          </div>
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[1]}
+          number={2}
+        >
+          <div className={styles.field}>
+            <label htmlFor="material-reference">Link de referência</label>
+            <input
+              ref={referenceRef}
+              id="material-reference"
+              name="reference_uri"
+              type="url"
+              maxLength={2048}
+              placeholder="https://..."
+              value={referenceUri}
+              disabled={saving || uncertain}
+              onChange={(event) => {
+                setReferenceUri(event.target.value);
+                setErrors((current) => ({ ...current, reference_uri: "" }));
+              }}
+              aria-invalid={!!errors.reference_uri}
+              aria-describedby="reference-hint"
+            />
+            <p
+              id="reference-hint"
+              className={errors.reference_uri ? styles.fieldError : undefined}
+            >
+              {errors.reference_uri ||
+                "Opcional. Informe uma fonte ou vocabulário de referência com endereço HTTP ou HTTPS."}
             </p>
           </div>
-          <input
-            className={styles.switch}
-            type="checkbox"
-            role="switch"
-            id="material-active"
-            checked={active}
-            onChange={(event) => setActive(event.target.checked)}
-            disabled={saving || uncertain}
-          />
-        </div>
+          <div className={styles.statusField}>
+            <div>
+              <label htmlFor="material-active">Material ativo</label>
+              <p>
+                Indique se o material está disponível para uso na organização do
+                acervo.
+              </p>
+            </div>
+            <input
+              className={styles.switch}
+              type="checkbox"
+              role="switch"
+              id="material-active"
+              checked={active}
+              onChange={(event) => setActive(event.target.checked)}
+              disabled={saving || uncertain}
+            />
+          </div>
+        </AdminFormSection>
       </div>
       <div className={styles.formFooter}>
         {saving ? (

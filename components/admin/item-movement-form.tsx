@@ -1,3 +1,5 @@
+import { recordSearchTerms } from "lib/admin/option-search";
+import RelationshipPicker from "./relationship-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
@@ -10,7 +12,6 @@ import {
   type MovementAction,
 } from "lib/admin/item-movements";
 import type { LocationRecord } from "lib/admin/types";
-import EntryItemPicker from "./entry-item-picker";
 import styles from "styles/admin.module.css";
 
 type Option = { id: string; label: string };
@@ -45,6 +46,8 @@ export default function ItemMovementForm({
   onSaved: () => void;
 }) {
   const router = useRouter();
+  const [documentTouched, setDocumentTouched] = useState(false);
+  const [agentTouched, setAgentTouched] = useState(false);
   const [destination, setDestination] = useState(
     movement?.to_location_id ?? "",
   );
@@ -110,8 +113,10 @@ export default function ItemMovementForm({
           : timestamp.toISOString();
       input.reason = String(data.get("reason") ?? "").trim();
       input.notes = String(data.get("notes") ?? "").trim() || null;
-      if (agentsReady) input.performed_by_agent_id = agentId || null;
-      if (documentsReady) input.document_id = documentId || null;
+      if (agentsReady || agentTouched)
+        input.performed_by_agent_id = agentId || null;
+      if (documentsReady || documentTouched)
+        input.document_id = documentId || null;
       if (action === "create") input.item_id = itemId;
       else input.justification = String(data.get("justification") ?? "").trim();
     }
@@ -208,7 +213,9 @@ export default function ItemMovementForm({
                 continuidade dos movimentos posteriores.
               </p>
             )}
-            <EntryItemPicker
+            <RelationshipPicker
+              resource="locations"
+              ready={canReadLocations}
               name="movement-destination"
               placeholder="Pesquisar por nome ou código…"
               emptyMessage="Nenhum local disponível para este destino."
@@ -221,9 +228,10 @@ export default function ItemMovementForm({
               value={destination}
               options={candidates.map((place) => ({
                 id: place.id,
+                searchTerms: recordSearchTerms(place),
                 label: `${place.name} · ${place.code}`,
               }))}
-              disabled={saving || uncertain || !canReadLocations}
+              disabled={saving || uncertain}
               onChange={setDestination}
             />
             <div className={styles.field}>
@@ -252,7 +260,10 @@ export default function ItemMovementForm({
                 defaultValue={movement?.reason ?? ""}
               />
             </div>
-            <EntryItemPicker
+            <RelationshipPicker
+              resource="agents"
+              ready={agentsReady}
+              onTouched={() => setAgentTouched(true)}
               name="movement-performer"
               placeholder="Pesquisar agente por nome…"
               emptyMessage="Nenhum agente encontrado."
@@ -264,10 +275,13 @@ export default function ItemMovementForm({
               }
               value={agentId}
               options={agents}
-              disabled={saving || uncertain || !agentsReady}
+              disabled={saving || uncertain}
               onChange={setAgentId}
             />
-            <EntryItemPicker
+            <RelationshipPicker
+              resource="documents"
+              ready={documentsReady}
+              onTouched={() => setDocumentTouched(true)}
               name="movement-document"
               placeholder="Pesquisar documento por título…"
               emptyMessage="Nenhum documento encontrado."
@@ -279,7 +293,7 @@ export default function ItemMovementForm({
               }
               value={documentId}
               options={documents}
-              disabled={saving || uncertain || !documentsReady}
+              disabled={saving || uncertain}
               onChange={setDocumentId}
             />
             <div className={styles.field}>

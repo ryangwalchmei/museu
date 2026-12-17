@@ -1,3 +1,4 @@
+import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState, type FormEvent } from "react";
@@ -15,13 +16,40 @@ import type { AgentRecord } from "lib/admin/types";
 import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
 
+export const editorSections = [
+  {
+    id: "agent-identification",
+    title: "Identificação",
+    description: "Defina o tipo de agente e as formas conhecidas do nome.",
+  },
+  {
+    id: "agent-history",
+    title: "História e datas",
+    description:
+      "Registre a trajetória e as datas conhecidas, incluindo aproximações.",
+  },
+  {
+    id: "agent-contact",
+    title: "Contato",
+    description: "Reúna os canais de contato disponíveis para a equipe.",
+  },
+  {
+    id: "agent-internal",
+    title: "Uso interno",
+    description:
+      "Acrescente observações e confira a disponibilidade deste cadastro.",
+  },
+];
+
 export default function AgentForm({
+  enhanced = false,
   agent,
   initialName = "",
   onSaved,
   onCancel,
   onBusyChange,
 }: {
+  enhanced?: boolean;
   agent?: AgentRecord;
   initialName?: string;
   onSaved?: (agent: AgentRecord) => void;
@@ -141,14 +169,61 @@ export default function AgentForm({
     }
   }
 
+  const typeField = (
+    <div className={styles.field}>
+      <label htmlFor="agent-type">Tipo de agente</label>
+      <select
+        id="agent-type"
+        value={draft.agent_type}
+        disabled={saving || uncertain}
+        onChange={(event) =>
+          setDraft((current) => ({
+            ...current,
+            agent_type: event.target.value as AgentRecord["agent_type"],
+          }))
+        }
+      >
+        {Object.entries(agentTypeLabels).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+  const statusField = (!onSaved || editing) && (
+    <div className={styles.statusField}>
+      <div>
+        <label htmlFor="agent-active">Agente ativo</label>
+        <p>
+          Indica a disponibilidade do cadastro para uso no acervo,
+          independentemente das datas de vida ou atividade.
+        </p>
+      </div>
+      <input
+        id="agent-active"
+        className={styles.switch}
+        type="checkbox"
+        role="switch"
+        checked={draft.is_active}
+        disabled={saving || uncertain}
+        onChange={(event) =>
+          setDraft((current) => ({
+            ...current,
+            is_active: event.target.checked,
+          }))
+        }
+      />
+    </div>
+  );
   return (
     <form
-      className={styles.panel}
+      className={`${styles.panel} ${enhanced ? ui.form : ""}`}
       onSubmit={submit}
       noValidate
       aria-busy={saving}
     >
-      <div className={styles.panelHeading}>
+      <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
         <div>
           <h2>Informações do agente</h2>
           <p>Identificação, história e contato em um único registro.</p>
@@ -157,7 +232,7 @@ export default function AgentForm({
           {editing ? "EDIÇÃO" : "CADASTRO"}
         </span>
       </div>
-      <div className={styles.formBody}>
+      <div className={enhanced ? ui.formBody : styles.formBody}>
         <p className={styles.requiredHint}>
           O nome principal é obrigatório. Preencha os demais campos conforme as
           informações disponíveis.
@@ -178,34 +253,26 @@ export default function AgentForm({
             </div>
           </div>
         )}
-        <div className={styles.field}>
-          <label htmlFor="agent-type">Tipo de agente</label>
-          <select
-            id="agent-type"
-            value={draft.agent_type}
-            disabled={saving || uncertain}
-            onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                agent_type: event.target.value as AgentRecord["agent_type"],
-              }))
-            }
-          >
-            {Object.entries(agentTypeLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {!enhanced && typeField}
         {["Identificação", "História e datas", "Contato", "Uso interno"].map(
-          (group) => (
+          (group, index) => (
             <fieldset
               key={group}
-              className={styles.agentFieldset}
+              className={enhanced ? ui.section : styles.agentFieldset}
+              id={enhanced ? editorSections[index].id : undefined}
+              tabIndex={enhanced ? -1 : undefined}
               disabled={saving || uncertain}
             >
-              <legend>{group}</legend>
+              <legend>
+                {enhanced && <span>{String(index + 1).padStart(2, "0")}</span>}
+                {group}
+              </legend>
+              {enhanced && (
+                <p className={ui.description}>
+                  {editorSections[index].description}
+                </p>
+              )}
+              {enhanced && index === 0 && typeField}
               {agentTextFields
                 .filter((field) => field.group === group)
                 .map((field) => {
@@ -270,34 +337,11 @@ export default function AgentForm({
                     </div>
                   );
                 })}
+              {enhanced && index === 3 && statusField}
             </fieldset>
           ),
         )}
-        {(!onSaved || editing) && (
-          <div className={styles.statusField}>
-            <div>
-              <label htmlFor="agent-active">Agente ativo</label>
-              <p>
-                Indica a disponibilidade do cadastro para uso no acervo,
-                independentemente das datas de vida ou atividade.
-              </p>
-            </div>
-            <input
-              id="agent-active"
-              className={styles.switch}
-              type="checkbox"
-              role="switch"
-              checked={draft.is_active}
-              disabled={saving || uncertain}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  is_active: event.target.checked,
-                }))
-              }
-            />
-          </div>
-        )}
+        {!enhanced && statusField}
       </div>
       <div className={styles.formFooter}>
         {saving ? (

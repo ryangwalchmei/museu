@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { DocumentRecord } from "lib/admin/types";
 import {
@@ -98,6 +99,7 @@ export default function ItemDocumentFields({
                 value={selected}
                 options={options.map((doc) => ({
                   id: doc.id,
+                  searchTerms: recordSearchTerms(doc),
                   label: doc.title,
                 }))}
                 disabled={

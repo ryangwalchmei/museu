@@ -29,26 +29,33 @@ async function create(
   input: CreateAcquisitionItemInput,
   context: AuditContext,
 ) {
+  return transaction((client) => createInTransaction(client, input, context));
+}
+
+// The caller owns BEGIN/COMMIT so a draft and its links can be saved atomically.
+async function createInTransaction(
+  client: Client,
+  input: CreateAcquisitionItemInput,
+  context: AuditContext,
+) {
   validateInput(input);
   validateActor(context);
-  return transaction(async (client) => {
-    await lockAcquisition(client, input.acquisition_id);
-    await validateLinks(client, input);
-    const result = await client.query<AcquisitionItem>(
-      `INSERT INTO acquisition_items (acquisition_id, item_id, entry_item_id, accessioned_on, notes, created_by, updated_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$6) RETURNING *, accessioned_on::text AS accessioned_on`,
-      [
-        input.acquisition_id,
-        input.item_id,
-        input.entry_item_id ?? null,
-        input.accessioned_on ?? null,
-        input.notes?.trim() ?? null,
-        context.actor_user_id,
-      ],
-    );
-    await record(client, "create", null, result.rows[0], context);
-    return result.rows[0];
-  });
+  await lockAcquisition(client, input.acquisition_id);
+  await validateLinks(client, input);
+  const result = await client.query<AcquisitionItem>(
+    `INSERT INTO acquisition_items (acquisition_id, item_id, entry_item_id, accessioned_on, notes, created_by, updated_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$6) RETURNING *, accessioned_on::text AS accessioned_on`,
+    [
+      input.acquisition_id,
+      input.item_id,
+      input.entry_item_id ?? null,
+      input.accessioned_on ?? null,
+      input.notes?.trim() ?? null,
+      context.actor_user_id,
+    ],
+  );
+  await record(client, "create", null, result.rows[0], context);
+  return result.rows[0];
 }
 
 async function findOneById(id: string) {
@@ -351,5 +358,12 @@ async function transaction<T>(operation: (client: Client) => Promise<T>) {
   }
 }
 
-const acquisitionItem = { create, findOneById, listAll, update, invalidate };
+const acquisitionItem = {
+  create,
+  createInTransaction,
+  findOneById,
+  listAll,
+  update,
+  invalidate,
+};
 export default acquisitionItem;

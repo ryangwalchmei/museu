@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { useEffect, useState } from "react";
 
 type Option = { id: string; label: string };
@@ -38,6 +39,7 @@ export default function useEntryOptions(
         throw new Error();
       return data.map((item) => ({
         id: item.id as string,
+        searchTerms: recordSearchTerms(item),
         label: item[label] as string,
       }));
     }

@@ -1,8 +1,9 @@
+import EditorLayout from "components/admin/editor-layout";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import LocationGuidance from "components/admin/location-guidance";
-import LocationForm from "components/admin/location-form";
+import LocationForm, { editorSections } from "components/admin/location-form";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
 import styles from "styles/admin.module.css";
@@ -24,10 +25,14 @@ export default function NewLocationPage(props: AdminPageProps) {
           </p>
         </div>
       </div>
-      <div className={styles.formGrid}>
-        <LocationForm />
-        <LocationGuidance />
-      </div>
+      <EditorLayout
+        title="Localize o acervo com precisão"
+        description="Organize do espaço mais amplo ao mais específico para facilitar a localização dos itens."
+        sections={editorSections}
+        guidance={<LocationGuidance />}
+      >
+        <LocationForm enhanced />
+      </EditorLayout>
     </AdminLayout>
   );
 }

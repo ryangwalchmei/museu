@@ -1,4 +1,7 @@
-import type { AcquisitionItem } from "models/core/acquisition-item";
+import acquisitionItem, {
+  type AcquisitionItem,
+  type CreateAcquisitionItemInput,
+} from "models/core/acquisition-item";
 import type { EntryItem } from "models/core/entry-item";
 import type { CollectionItem } from "models/core/collection-item";
 import type { Client } from "pg";
@@ -59,9 +62,41 @@ const editableFields = [
   "notes",
 ] as const;
 
-async function create(input: CreateAcquisitionInput, context: AuditContext) {
+export type CreateAcquisitionWithItemsInput = CreateAcquisitionInput & {
+  items?: Omit<CreateAcquisitionItemInput, "acquisition_id">[];
+};
+
+async function create(
+  input: CreateAcquisitionWithItemsInput,
+  context: AuditContext,
+) {
   validateActor(context);
-  validateInput(input);
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    invalid("dados", "Informe um objeto com os dados da aquisição.");
+  const { items = [], ...fields } = input;
+  validateInput(fields);
+  if (!Array.isArray(items) || items.length > 100)
+    invalid("items", "Informe uma lista de até 100 itens.");
+  const selected = new Set<string>();
+  for (const item of items) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      Array.isArray(item) ||
+      Object.keys(item).some(
+        (key) =>
+          !["item_id", "entry_item_id", "accessioned_on", "notes"].includes(
+            key,
+          ),
+      )
+    )
+      invalid("items", "Informe apenas os dados editáveis de cada vínculo.");
+    validateId(item.item_id, "item_id");
+    const id = item.item_id.toLowerCase();
+    if (selected.has(id))
+      invalid("items", "Adicione cada item apenas uma vez à aquisição.");
+    selected.add(id);
+  }
   validateAmountCurrency(input);
   return runTransaction(async (client) => {
     await validateLinks(client, input);
@@ -90,6 +125,18 @@ async function create(input: CreateAcquisitionInput, context: AuditContext) {
       },
       context,
     );
+    for (const item of [...items].sort((a, b) =>
+      a.item_id.toLowerCase().localeCompare(b.item_id.toLowerCase()),
+    )) {
+      await acquisitionItem.createInTransaction(
+        client,
+        {
+          ...item,
+          acquisition_id: result.rows[0].id,
+        },
+        context,
+      );
+    }
     return result.rows[0];
   });
 }

@@ -1,3 +1,5 @@
+import { recordSearchTerms } from "lib/admin/option-search";
+import RelationshipPicker from "./relationship-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AgentRecord } from "lib/admin/types";
 import {
@@ -6,7 +8,6 @@ import {
   attributionLabels,
 } from "lib/admin/item-agent-roles";
 import AgentPicker from "./agent-picker";
-import EntryItemPicker from "./entry-item-picker";
 import AgentCreateDialog from "./agent-create-dialog";
 import styles from "styles/admin.module.css";
 
@@ -33,6 +34,7 @@ export default function ItemAgentRoleFields({
   onCancel: () => void;
   onSave: (input: Record<string, unknown>) => void;
 }) {
+  const [documentTouched, setDocumentTouched] = useState(false);
   const [agentId, setAgentId] = useState(current?.agent_id ?? "");
   const [documentId, setDocumentId] = useState(
     current?.source_document_id ?? "",
@@ -77,7 +79,9 @@ export default function ItemAgentRoleFields({
       date_description:
         String(data.get("date_description") ?? "").trim() || null,
       notes: String(data.get("notes") ?? "").trim() || null,
-      ...(documentsReady ? { source_document_id: documentId || null } : {}),
+      ...(documentsReady || documentTouched
+        ? { source_document_id: documentId || null }
+        : {}),
     });
   }
 
@@ -105,6 +109,7 @@ export default function ItemAgentRoleFields({
             value={agentId}
             agents={options.map((agent) => ({
               id: agent.id,
+              searchTerms: recordSearchTerms(agent),
               label: agent.name,
             }))}
             disabled={disabled}
@@ -191,7 +196,10 @@ export default function ItemAgentRoleFields({
               placeholder="Ex.: Primeira metade do século XX"
             />
           </div>
-          <EntryItemPicker
+          <RelationshipPicker
+            resource="documents"
+            ready={documentsReady}
+            onTouched={() => setDocumentTouched(true)}
             name="participation-document"
             label="Documento de fonte (opcional)"
             hint={
@@ -201,7 +209,7 @@ export default function ItemAgentRoleFields({
             }
             value={documentId}
             options={documents}
-            disabled={disabled || !documentsReady}
+            disabled={disabled}
             onChange={setDocumentId}
             placeholder="Pesquisar documento por título…"
             emptyMessage="Nenhum documento encontrado."

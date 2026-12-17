@@ -1,3 +1,7 @@
+import { recordSearchTerms } from "lib/admin/option-search";
+import RelationshipPicker from "./relationship-picker";
+import { AdminFormSection } from "./editor-layout";
+import ui from "styles/admin-editor.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -16,13 +20,34 @@ import AdminIcon from "./icons";
 import styles from "styles/admin.module.css";
 
 type Creator = { id: string; name: string };
+export const editorSections = [
+  {
+    id: "media-file-section",
+    title: "Arquivo",
+    description: "Selecione o arquivo que será preservado na biblioteca.",
+  },
+  {
+    id: "media-authorship",
+    title: "Autoria e contexto",
+    description: "Identifique a origem, a data de produção e os créditos.",
+  },
+  {
+    id: "media-permissions",
+    title: "Direitos e publicação",
+    description:
+      "Registre as condições de uso e confira a autorização de publicação.",
+  },
+];
+
 export default function MediaForm({
+  enhanced = false,
   media,
   canReadAgents,
   onSaved,
   onCancel,
   onBusyChange,
 }: {
+  enhanced?: boolean;
   media?: MediaRecord;
   canReadAgents: boolean;
   onSaved?: (media: MediaRecord) => void;
@@ -32,6 +57,7 @@ export default function MediaForm({
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [filename, setFilename] = useState(media?.original_filename ?? "");
+  const [creatorTouched, setCreatorTouched] = useState(false);
   const [creator, setCreator] = useState(media?.creator_agent_id ?? "");
   const [creators, setCreators] = useState<Creator[]>([]);
   const [creatorsReady, setCreatorsReady] = useState(false);
@@ -79,7 +105,7 @@ export default function MediaForm({
       )
         throw new Error();
       if (!controller.signal.aborted) {
-        setCreators(data.map(({ id, name }) => ({ id, name })));
+        setCreators(data);
         setCreatorsReady(true);
       }
     }
@@ -128,7 +154,8 @@ export default function MediaForm({
     }
     const metadata: MediaMetadata = {
       ...(media ? { original_filename: filename.trim() } : {}),
-      ...(creatorsReady && creator !== (media?.creator_agent_id ?? "")
+      ...((creatorsReady || creatorTouched) &&
+      creator !== (media?.creator_agent_id ?? "")
         ? { creator_agent_id: creator || null }
         : {}),
       captured_at:
@@ -214,12 +241,12 @@ export default function MediaForm({
   return (
     <form
       ref={formRef}
-      className={styles.panel}
+      className={`${styles.panel} ${enhanced ? ui.form : ""}`}
       onSubmit={submit}
       noValidate
       aria-busy={saving}
     >
-      <div className={styles.panelHeading}>
+      <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
         <div>
           <h2>{media ? "Informações da mídia" : "Arquivo e informações"}</h2>
           <p>Documente a origem e as condições de uso do arquivo.</p>
@@ -228,7 +255,7 @@ export default function MediaForm({
           {media ? "EDIÇÃO" : "NOVO ENVIO"}
         </span>
       </div>
-      <div className={styles.formBody}>
+      <div className={enhanced ? ui.formBody : styles.formBody}>
         <p className={styles.requiredHint}>
           Os campos marcados com * são obrigatórios.
         </p>
@@ -250,209 +277,235 @@ export default function MediaForm({
             </div>
           </div>
         )}
-        {!media ? (
-          <div className={styles.field}>
-            <label htmlFor="media-file">
-              Arquivo <span>*</span>
-            </label>
-            <div
-              className={styles.mediaUpload}
-              onDragOver={(event) => {
-                event.preventDefault();
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                if (busy) return;
-                if (event.dataTransfer.files.length !== 1) {
-                  setErrors((current) => ({
-                    ...current,
-                    file: "Envie um único arquivo por vez.",
-                  }));
-                  return;
+        <AdminFormSection
+          enhanced={enhanced}
+          section={
+            media
+              ? {
+                  ...editorSections[0],
+                  description:
+                    "Atualize o nome de identificação do arquivo preservado.",
                 }
-                chooseFile(event.dataTransfer.files[0]);
-              }}
-            >
-              <AdminIcon name="upload" />
-              <strong>
-                {file ? file.name : "Escolha ou arraste seu arquivo"}
-              </strong>
-              <p>
-                {file
-                  ? formatMediaSize(file.size)
-                  : "Imagens, áudios e vídeos · até 50 MB"}
+              : editorSections[0]
+          }
+          number={1}
+        >
+          {!media ? (
+            <div className={styles.field}>
+              <label htmlFor="media-file">
+                Arquivo <span>*</span>
+              </label>
+              <div
+                className={styles.mediaUpload}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (busy) return;
+                  if (event.dataTransfer.files.length !== 1) {
+                    setErrors((current) => ({
+                      ...current,
+                      file: "Envie um único arquivo por vez.",
+                    }));
+                    return;
+                  }
+                  chooseFile(event.dataTransfer.files[0]);
+                }}
+              >
+                <AdminIcon name="upload" />
+                <strong>
+                  {file ? file.name : "Escolha ou arraste seu arquivo"}
+                </strong>
+                <p>
+                  {file
+                    ? formatMediaSize(file.size)
+                    : "Imagens, áudios e vídeos · até 50 MB"}
+                </p>
+                <input
+                  id="media-file"
+                  name="file"
+                  type="file"
+                  accept="image/*,audio/*,video/*"
+                  required
+                  disabled={busy}
+                  aria-invalid={!!errors.file}
+                  aria-describedby="media-file-hint"
+                  onChange={(event) =>
+                    chooseFile(event.target.files?.[0] ?? null)
+                  }
+                />
+              </div>
+              <p
+                id="media-file-hint"
+                className={errors.file ? styles.fieldError : undefined}
+              >
+                {errors.file ||
+                  "O arquivo será mantido no formato original. O envio pode levar alguns instantes."}
               </p>
-              <input
-                id="media-file"
-                name="file"
-                type="file"
-                accept="image/*,audio/*,video/*"
-                required
-                disabled={busy}
-                aria-invalid={!!errors.file}
-                aria-describedby="media-file-hint"
-                onChange={(event) =>
-                  chooseFile(event.target.files?.[0] ?? null)
-                }
-              />
             </div>
-            <p
-              id="media-file-hint"
-              className={errors.file ? styles.fieldError : undefined}
-            >
-              {errors.file ||
-                "O arquivo será mantido no formato original. O envio pode levar alguns instantes."}
+          ) : (
+            <div className={styles.field}>
+              <label htmlFor="media-filename">
+                Nome do arquivo <span>*</span>
+              </label>
+              <input
+                id="media-filename"
+                name="original_filename"
+                value={filename}
+                disabled={busy}
+                required
+                aria-invalid={!!errors.original_filename}
+                aria-describedby="media-filename-hint"
+                onChange={(event) => setFilename(event.target.value)}
+              />
+              <p
+                id="media-filename-hint"
+                className={
+                  errors.original_filename ? styles.fieldError : undefined
+                }
+              >
+                {errors.original_filename ||
+                  `${formatMediaSize(media.size_bytes)} · ${media.mime_type}. Alterar o nome não substitui o arquivo.`}
+              </p>
+            </div>
+          )}
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[1]}
+          number={2}
+        >
+          <div className={styles.field}>
+            <RelationshipPicker
+              resource="agents"
+              name="creator_agent_id"
+              label="Agente criador"
+              value={creator}
+              onChange={setCreator}
+              onTouched={() => setCreatorTouched(true)}
+              options={creators.map((option) => ({
+                id: option.id,
+                searchTerms: recordSearchTerms(option),
+                label: option.name,
+              }))}
+              ready={creatorsReady}
+              disabled={busy}
+              placeholder="Pesquisar agente…"
+              hint="Opcional. Pesquise ou cadastre o responsável pela criação."
+            />
+            <p id="media-creator-hint">
+              {creatorsError ||
+                (!canReadAgents
+                  ? "Sua conta não pode consultar agentes. Use o crédito para registrar a autoria conhecida."
+                  : !creatorsReady
+                    ? "Carregando agentes…"
+                    : "Opcional. Selecione a pessoa ou instituição responsável pela criação.")}
             </p>
           </div>
-        ) : (
           <div className={styles.field}>
-            <label htmlFor="media-filename">
-              Nome do arquivo <span>*</span>
+            <label htmlFor="media-captured">
+              Data e hora de produção (UTC)
             </label>
             <input
-              id="media-filename"
-              name="original_filename"
-              value={filename}
+              id="media-captured"
+              name="captured_at"
+              type="datetime-local"
+              step="1"
+              value={capturedAt}
               disabled={busy}
-              required
-              aria-invalid={!!errors.original_filename}
-              aria-describedby="media-filename-hint"
-              onChange={(event) => setFilename(event.target.value)}
+              aria-invalid={!!errors.captured_at}
+              aria-describedby="media-captured-hint"
+              onChange={(event) => setCapturedAt(event.target.value)}
             />
             <p
-              id="media-filename-hint"
-              className={
-                errors.original_filename ? styles.fieldError : undefined
-              }
+              id="media-captured-hint"
+              className={errors.captured_at ? styles.fieldError : undefined}
             >
-              {errors.original_filename ||
-                `${formatMediaSize(media.size_bytes)} · ${media.mime_type}. Alterar o nome não substitui o arquivo.`}
+              {errors.captured_at ||
+                "Opcional. Informe em UTC; por exemplo, 12h em Fortaleza corresponde a 15h UTC."}
             </p>
           </div>
-        )}
-        <div className={styles.field}>
-          <label htmlFor="media-creator">Agente criador</label>
-          <select
-            id="media-creator"
-            name="creator_agent_id"
-            value={creator}
-            disabled={busy || !creatorsReady}
-            aria-describedby="media-creator-hint"
-            onChange={(event) => setCreator(event.target.value)}
-          >
-            <option value="">Não informado</option>
-            {creator && !creators.some((item) => item.id === creator) && (
-              <option value={creator}>Agente vinculado</option>
-            )}
-            {creators.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          <p id="media-creator-hint">
-            {creatorsError ||
-              (!canReadAgents
-                ? "Sua conta não pode consultar agentes. Use o crédito para registrar a autoria conhecida."
-                : !creatorsReady
-                  ? "Carregando agentes…"
-                  : "Opcional. Selecione a pessoa ou instituição responsável pela criação.")}
-          </p>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="media-captured">Data e hora de produção (UTC)</label>
-          <input
-            id="media-captured"
-            name="captured_at"
-            type="datetime-local"
-            step="1"
-            value={capturedAt}
-            disabled={busy}
-            aria-invalid={!!errors.captured_at}
-            aria-describedby="media-captured-hint"
-            onChange={(event) => setCapturedAt(event.target.value)}
-          />
-          <p
-            id="media-captured-hint"
-            className={errors.captured_at ? styles.fieldError : undefined}
-          >
-            {errors.captured_at ||
-              "Opcional. Informe em UTC; por exemplo, 12h em Fortaleza corresponde a 15h UTC."}
-          </p>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="media-credit">Crédito</label>
-          <input
-            id="media-credit"
-            name="credit_line"
-            value={credit}
-            maxLength={4000}
-            disabled={busy}
-            placeholder="Ex.: Fotografia de Maria Silva / Museu Flora"
-            onChange={(event) => setCredit(event.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="media-rights">Direitos e condições de uso</label>
-          <textarea
-            id="media-rights"
-            name="rights_statement"
-            rows={4}
-            maxLength={12000}
-            value={rights}
-            disabled={busy}
-            placeholder="Informe a autorização, as restrições de uso e a atribuição necessária…"
-            onChange={(event) => setRights(event.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="media-license">Link da licença</label>
-          <input
-            id="media-license"
-            name="license_uri"
-            type="url"
-            maxLength={2048}
-            value={license}
-            placeholder="https://..."
-            disabled={busy}
-            aria-invalid={!!errors.license_uri}
-            aria-describedby="media-license-hint"
-            onChange={(event) => setLicense(event.target.value)}
-          />
-          <p
-            id="media-license-hint"
-            className={errors.license_uri ? styles.fieldError : undefined}
-          >
-            {errors.license_uri ||
-              "Opcional. Endereço das condições de licenciamento do arquivo."}
-          </p>
-        </div>
-        <div className={styles.statusField}>
-          <div>
-            <label htmlFor="media-published">Permitir publicação</label>
-            <p>
-              {published
-                ? "A mídia poderá ser consultada por quem tem acesso às mídias públicas. Confirme os direitos de uso antes de publicar."
-                : "A mídia permanece privada, disponível apenas para a equipe autorizada."}
+          <div className={styles.field}>
+            <label htmlFor="media-credit">Crédito</label>
+            <input
+              id="media-credit"
+              name="credit_line"
+              value={credit}
+              maxLength={4000}
+              disabled={busy}
+              placeholder="Ex.: Fotografia de Maria Silva / Museu Flora"
+              onChange={(event) => setCredit(event.target.value)}
+            />
+          </div>
+        </AdminFormSection>
+        <AdminFormSection
+          enhanced={enhanced}
+          section={editorSections[2]}
+          number={3}
+        >
+          <div className={styles.field}>
+            <label htmlFor="media-rights">Direitos e condições de uso</label>
+            <textarea
+              id="media-rights"
+              name="rights_statement"
+              rows={4}
+              maxLength={12000}
+              value={rights}
+              disabled={busy}
+              placeholder="Informe a autorização, as restrições de uso e a atribuição necessária…"
+              onChange={(event) => setRights(event.target.value)}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="media-license">Link da licença</label>
+            <input
+              id="media-license"
+              name="license_uri"
+              type="url"
+              maxLength={2048}
+              value={license}
+              placeholder="https://..."
+              disabled={busy}
+              aria-invalid={!!errors.license_uri}
+              aria-describedby="media-license-hint"
+              onChange={(event) => setLicense(event.target.value)}
+            />
+            <p
+              id="media-license-hint"
+              className={errors.license_uri ? styles.fieldError : undefined}
+            >
+              {errors.license_uri ||
+                "Opcional. Endereço das condições de licenciamento do arquivo."}
             </p>
           </div>
-          <input
-            id="media-published"
-            className={styles.switch}
-            type="checkbox"
-            role="switch"
-            checked={published}
-            disabled={busy}
-            onChange={(event) => setPublished(event.target.checked)}
-          />
-        </div>
-        {saving && (
-          <p className={styles.mediaSaving} role="status">
-            {media
-              ? "Salvando as informações…"
-              : "Enviando e processando o arquivo. Aguarde a confirmação antes de sair desta página."}
-          </p>
-        )}
+          <div className={styles.statusField}>
+            <div>
+              <label htmlFor="media-published">Permitir publicação</label>
+              <p>
+                {published
+                  ? "A mídia poderá ser consultada por quem tem acesso às mídias públicas. Confirme os direitos de uso antes de publicar."
+                  : "A mídia permanece privada, disponível apenas para a equipe autorizada."}
+              </p>
+            </div>
+            <input
+              id="media-published"
+              className={styles.switch}
+              type="checkbox"
+              role="switch"
+              checked={published}
+              disabled={busy}
+              onChange={(event) => setPublished(event.target.checked)}
+            />
+          </div>
+          {saving && (
+            <p className={styles.mediaSaving} role="status">
+              {media
+                ? "Salvando as informações…"
+                : "Enviando e processando o arquivo. Aguarde a confirmação antes de sair desta página."}
+            </p>
+          )}
+        </AdminFormSection>
       </div>
       <div className={styles.formFooter}>
         {saving ? (

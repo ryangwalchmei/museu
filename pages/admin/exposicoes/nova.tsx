@@ -1,7 +1,10 @@
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import ExhibitionForm from "components/admin/exhibition-form";
+import ExhibitionForm, {
+  editorSections,
+} from "components/admin/exhibition-form";
+import EditorLayout from "components/admin/editor-layout";
 import ExhibitionGuidance from "components/admin/exhibition-guidance";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
@@ -26,10 +29,14 @@ export default function NewExhibitionPage(props: AdminPageProps) {
           </p>
         </div>
       </div>
-      <div className={styles.formGrid}>
-        <ExhibitionForm features={props.viewer.features} />
-        <ExhibitionGuidance />
-      </div>
+      <EditorLayout
+        title="Comece pela proposta"
+        description="Título e tipo são obrigatórios. O planejamento pode ser completado enquanto a exposição estiver em rascunho."
+        sections={editorSections}
+        guidance={<ExhibitionGuidance />}
+      >
+        <ExhibitionForm features={props.viewer.features} enhanced />
+      </EditorLayout>
     </AdminLayout>
   );
 }

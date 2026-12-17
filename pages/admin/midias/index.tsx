@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState } from "react";
@@ -148,7 +149,7 @@ export default function MediaPage(props: AdminPageProps) {
         </div>
       )}
       <MediaStats items={media} loading={loading} failed={!!error} />
-      <section className={styles.panel} aria-label="Biblioteca de mídias">
+      <section className={ui.panel} aria-label="Biblioteca de mídias">
         <div className={styles.panelHeading}>
           <div>
             <h2>Biblioteca de mídias</h2>
@@ -164,7 +165,7 @@ export default function MediaPage(props: AdminPageProps) {
             <AdminIcon name="refresh" />
           </button>
         </div>
-        <div className={styles.toolbar}>
+        <div className={`${styles.toolbar} ${ui.catalogToolbar}`}>
           <div
             className={styles.filters}
             role="group"
@@ -198,7 +199,7 @@ export default function MediaPage(props: AdminPageProps) {
             />
           </div>
         </div>
-        <div className={styles.mediaDisplayToolbar}>
+        <div className={`${styles.mediaDisplayToolbar} ${ui.catalogToolbar}`}>
           <div className={styles.locationTypeFilter}>
             <label htmlFor="media-type-filter">Tipo de arquivo</label>
             <select
@@ -236,6 +237,29 @@ export default function MediaPage(props: AdminPageProps) {
             </button>
           </div>
         </div>
+        {!loading && !error && (
+          <div className={ui.summary}>
+            <p>
+              <strong>{filtered.length}</strong> mídias{" "}
+              {query.trim() || filter !== "all" || type !== "all"
+                ? "com os filtros selecionados"
+                : "no cadastro"}
+            </p>
+            {(query.trim() || filter !== "all" || type !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setPage(1);
+                  setFilter("all");
+                  setType("all");
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        )}
         {loading ? (
           <MediaLoading />
         ) : error ? (

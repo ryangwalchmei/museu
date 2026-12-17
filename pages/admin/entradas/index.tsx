@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import useAdminListNavigation from "hooks/use-admin-list-navigation";
 import { withAdminReturn, adminContextReturn } from "lib/admin/navigation";
 import Link from "next/link";
@@ -215,7 +216,7 @@ export default function EntryRecordsPage(props: AdminPageProps) {
         </div>
       )}
       {opening && consultation && <p role="status">Abrindo entrada…</p>}
-      <section className={styles.panel} aria-label="Gerenciar entradas">
+      <section className={ui.panel} aria-label="Gerenciar entradas">
         <div className={styles.panelHeading}>
           <div>
             <h2>Registros de entrada</h2>
@@ -233,7 +234,7 @@ export default function EntryRecordsPage(props: AdminPageProps) {
           </button>
         </div>
         <form
-          className={styles.entryToolbar}
+          className={ui.toolbar}
           onSubmit={(event) => {
             event.preventDefault();
             setSearch(query.trim());
@@ -292,6 +293,28 @@ export default function EntryRecordsPage(props: AdminPageProps) {
             Buscar
           </button>
         </form>
+        {!entries.loading && !entries.error && (
+          <div className={ui.summary}>
+            <p role="status">
+              <strong>{entries.items.length}</strong> entradas nesta página
+            </p>
+            {(search || status || reason) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSearch("");
+                  setStatus("");
+                  setReason("");
+                  setPage(1);
+                  document.getElementById("entry-search")?.focus();
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        )}
         {entries.loading ? (
           <div className={styles.empty} role="status">
             Carregando entradas…
@@ -312,6 +335,14 @@ export default function EntryRecordsPage(props: AdminPageProps) {
                 ? "Ajuste os filtros para encontrar outros registros."
                 : "Comece registrando um rascunho com o motivo e as condições da entrada."}
             </p>
+            {!search && !status && !reason && page === 1 && canCreate && (
+              <Link
+                href="/admin/entradas/nova"
+                className={styles.primaryButton}
+              >
+                Cadastrar primeira entrada
+              </Link>
+            )}
             {(search || status || reason || page > 1) && (
               <button
                 className={styles.secondaryButton}
@@ -329,7 +360,7 @@ export default function EntryRecordsPage(props: AdminPageProps) {
           </div>
         ) : (
           <div className={styles.tableWrapper}>
-            <table className={styles.entryTable}>
+            <table className={ui.table}>
               <thead>
                 <tr>
                   <th scope="col">Entrada</th>
@@ -355,13 +386,15 @@ export default function EntryRecordsPage(props: AdminPageProps) {
                         Criada em {formatEntryDate(item.created_at)}
                       </small>
                     </td>
-                    <td>{entryReasonLabels[item.entry_reason]}</td>
-                    <td>
+                    <td data-label="Motivo">
+                      {entryReasonLabels[item.entry_reason]}
+                    </td>
+                    <td data-label="Situação">
                       <span className={styles.entryStatus}>
                         {entryStatusLabels[item.status]}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Recebimento">
                       {item.received_at
                         ? formatEntryDate(item.received_at)
                         : "Ainda não confirmado"}

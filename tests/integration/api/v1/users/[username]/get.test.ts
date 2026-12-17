@@ -11,7 +11,7 @@ beforeAll(async () => {
 
 describe("GET /api/v1/users/:username", () => {
   describe("Anonymous user", () => {
-    test("reatriving an user", async () => {
+    test("retrieving a user", async () => {
       const userCreated = await orchestrator.createUser();
 
       const response = await fetch(
@@ -69,7 +69,7 @@ describe("GET /api/v1/users/:username", () => {
       expect(Date.parse(responseBody.created_at)).not.toBeNaN();
       expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
     });
-    test("reatriving other user", async () => {
+    test("retrieving other user", async () => {
       const { session } = await orchestrator.createAuthenticatedUser({
         features: ["read:user"],
       });
@@ -99,7 +99,7 @@ describe("GET /api/v1/users/:username", () => {
   });
 
   describe("Privileged user", () => {
-    test("reatriving other user", async () => {
+    test("retrieving other user", async () => {
       const { session } = await orchestrator.createAuthenticatedUser({
         features: ["read:user", "read:user:others"],
       });

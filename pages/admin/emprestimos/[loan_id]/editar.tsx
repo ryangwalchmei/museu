@@ -1,3 +1,4 @@
+import EditorLayout from "components/admin/editor-layout";
 import { useRouter } from "next/router";
 import { adminReturnPath } from "lib/admin/navigation";
 import type { GetServerSideProps } from "next";
@@ -5,7 +6,7 @@ import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import AuditHistoryLink from "components/admin/audit-history-link";
-import LoanForm from "components/admin/loan-form";
+import LoanForm, { editorSections } from "components/admin/loan-form";
 import LoanGuidance from "components/admin/loan-guidance";
 import { NotFoundError } from "infra/errors";
 import type { AdminPageProps } from "lib/admin/types";
@@ -82,14 +83,25 @@ export default function EditLoanPage(props: EditLoanProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
+          <EditorLayout
+            title="Revise o acordo"
+            description="Confirme os participantes, o período e os documentos antes de salvar. As ações sobre os itens e a situação do empréstimo ficam nos detalhes do registro."
+            sections={editorSections}
+            guidance={<LoanGuidance />}
+            record={{
+              name: props.entry.loan_number,
+              detail: props.entry.purpose,
+              created_at: props.entry.created_at,
+              updated_at: props.entry.updated_at,
+            }}
+          >
             <LoanForm
+              enhanced
               key={props.entry.id}
               item={props.entry}
               features={props.viewer.features}
             />
-            <LoanGuidance />
-          </div>
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>

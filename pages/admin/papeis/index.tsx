@@ -1,3 +1,5 @@
+import access from "styles/admin-access.module.css";
+import ui from "styles/admin-list-refresh.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState } from "react";
@@ -45,8 +47,9 @@ export default function RolesPage(props: AdminPageProps) {
           Papel salvo com sucesso.
         </p>
       )}
-      <section className={styles.panel} aria-label="Como funcionam os papéis">
-        <div className={`${styles.formBody} ${styles.roleIntro}`}>
+      <section className={access.intro} aria-label="Como funcionam os papéis">
+        <AdminIcon name="users" />
+        <div className={styles.roleIntro}>
           <h2>Acesso de acordo com a responsabilidade</h2>
           <p>
             Um papel reúne permissões. Por exemplo, um catalogador pode
@@ -67,7 +70,7 @@ export default function RolesPage(props: AdminPageProps) {
         </div>
       </section>
       <section
-        className={`${styles.panel} ${styles.rolesPanel}`}
+        className={`${ui.panel} ${styles.rolesPanel}`}
         aria-label="Papéis cadastrados"
       >
         <div className={styles.panelHeading}>
@@ -85,7 +88,7 @@ export default function RolesPage(props: AdminPageProps) {
             <AdminIcon name="refresh" />
           </button>
         </div>
-        <div className={styles.toolbar}>
+        <div className={`${styles.toolbar} ${ui.catalogToolbar}`}>
           <div className={styles.search}>
             <AdminIcon name="search" />
             <input
@@ -97,6 +100,24 @@ export default function RolesPage(props: AdminPageProps) {
             />
           </div>
         </div>
+        {!loading && !error && (
+          <div className={ui.summary}>
+            <p>
+              <strong>{filtered.length}</strong> papéis{" "}
+              {query.trim() ? "com os filtros selecionados" : "no cadastro"}
+            </p>
+            {query.trim() && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        )}
         {loading ? (
           <p className={styles.loading} role="status">
             Carregando papéis…
@@ -118,7 +139,7 @@ export default function RolesPage(props: AdminPageProps) {
           </p>
         ) : (
           <div className={styles.tableWrapper}>
-            <table className={`${styles.table} ${styles.rolesTable}`}>
+            <table className={ui.table}>
               <caption className={styles.srOnly}>Papéis e permissões</caption>
               <thead>
                 <tr>
@@ -137,9 +158,11 @@ export default function RolesPage(props: AdminPageProps) {
                         {role.description || "Sem descrição."}
                       </p>
                     </td>
-                    <td>{role.is_system ? "Do sistema" : "Personalizado"}</td>
-                    <td>{role.features.length}</td>
-                    <td>
+                    <td data-label="Tipo">
+                      {role.is_system ? "Do sistema" : "Personalizado"}
+                    </td>
+                    <td data-label="Permissões">{role.features.length}</td>
+                    <td data-label="Ações">
                       <div className={styles.roleActions}>
                         <button
                           type="button"

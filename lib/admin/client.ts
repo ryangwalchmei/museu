@@ -49,6 +49,20 @@ export async function verifyAdminSession(
   return viewer;
 }
 
+// Embedded forms require the mutation permission, not access to its list page.
+export async function verifyEmbeddedAdminAction(
+  signal: AbortSignal,
+  feature: AdminFeature,
+) {
+  const viewer = await verifyAdminSession(signal);
+  if (!viewer.features.includes(feature))
+    throw new AdminRequestError(
+      "Você não tem permissão para realizar esta ação.",
+      403,
+    );
+  return viewer;
+}
+
 export function isCollectionRecord(value: unknown): value is CollectionRecord {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;

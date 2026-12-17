@@ -1,7 +1,8 @@
+import EditorLayout from "components/admin/editor-layout";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import MediaForm from "components/admin/media-form";
+import MediaForm, { editorSections } from "components/admin/media-form";
 import MediaGuidance from "components/admin/media-guidance";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
@@ -25,12 +26,17 @@ export default function NewMediaPage(props: AdminPageProps) {
           </p>
         </div>
       </div>
-      <div className={styles.formGrid}>
+      <EditorLayout
+        title="Preserve o arquivo e sua história"
+        description="Organize a autoria e os direitos de uso junto com o envio da mídia."
+        sections={editorSections}
+        guidance={<MediaGuidance />}
+      >
         <MediaForm
+          enhanced
           canReadAgents={props.viewer.features.includes("read:agents")}
         />
-        <MediaGuidance />
-      </div>
+      </EditorLayout>
     </AdminLayout>
   );
 }

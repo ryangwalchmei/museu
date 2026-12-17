@@ -1,3 +1,8 @@
+import { recordSearchTerms } from "lib/admin/option-search";
+import { verifyEmbeddedAdminAction } from "lib/admin/client";
+import RelationshipPicker from "./relationship-picker";
+import { AdminFormSection } from "./editor-layout";
+import ui from "styles/admin-editor.module.css";
 import { adminReturnPath, savedAdminPath } from "lib/admin/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
@@ -23,14 +28,45 @@ import AgentCreateDialog from "./agent-create-dialog";
 import type { AgentRecord } from "lib/admin/types";
 import styles from "styles/admin.module.css";
 
+export const editorSections = [
+  {
+    id: "entry-identity",
+    title: "Identificação e origem",
+    description:
+      "Identifique o material, o motivo e as pessoas envolvidas na entrada.",
+  },
+  {
+    id: "entry-documentation",
+    title: "Comprovante de entrada",
+    description:
+      "Envie um arquivo ou selecione um documento existente, conforme suas permissões.",
+  },
+  {
+    id: "entry-conditions",
+    title: "Condições e observações",
+    description:
+      "Registre os acordos, as responsabilidades e o contexto do recebimento.",
+  },
+];
+
 export default function EntryRecordForm({
+  enhanced = false,
   item,
   features,
   receiptOnly = false,
+  initialName = "",
+  onSaved,
+  onCancel,
+  onBusyChange,
 }: {
+  enhanced?: boolean;
   item?: EntryRecordView;
   features: string[];
   receiptOnly?: boolean;
+  initialName?: string;
+  onSaved?: (record: EntryRecordView) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const router = useRouter();
   const errorRef = useRef<HTMLDivElement>(null);
@@ -39,6 +75,7 @@ export default function EntryRecordForm({
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
   const canUpload = features.includes("create:documents");
+  const [receiptId, setReceiptId] = useState(item?.receipt_document_id ?? "");
   const [receiptMode, setReceiptMode] = useState(
     item?.receipt_document_id
       ? "existing"
@@ -50,7 +87,7 @@ export default function EntryRecordForm({
   );
   const [file, setFile] = useState<File | null>(null);
   const titleOnly = !!item && item.status !== "draft" && !item.title;
-  const [title, setTitle] = useState(item?.title ?? "");
+  const [title, setTitle] = useState(item?.title ?? initialName);
   const documentTitle = entryReceiptTitle(title);
   const [uploaded, setUploaded] = useState<{
     id: string;
@@ -77,7 +114,11 @@ export default function EntryRecordForm({
       .filter(
         (agent) => !options.agents.some((option) => option.id === agent.id),
       )
-      .map((agent) => ({ id: agent.id, label: agent.name })),
+      .map((agent) => ({
+        id: agent.id,
+        searchTerms: recordSearchTerms(agent),
+        label: agent.name,
+      })),
   ];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -112,11 +153,14 @@ export default function EntryRecordForm({
     }
     lock.current = true;
     setSaving(true);
+    onBusyChange?.(true);
     setError("");
     let sent = false;
     let phase: "upload" | "entry" = "entry";
     try {
-      const viewer = await verifyAdminSession(
+      const viewer = await (
+        onSaved ? verifyEmbeddedAdminAction : verifyAdminSession
+      )(
         AbortSignal.timeout(15000),
         item ? "update:entry_records" : "create:entry_records",
       );
@@ -170,14 +214,16 @@ export default function EntryRecordForm({
       if (!response.ok) throw await entryResponseError(response);
       const saved: unknown = await response.json();
       if (!isEntryRecord(saved)) throw new Error();
-      await router.push(
-        savedAdminPath(
-          "/admin/entradas",
-          saved.id,
-          router.query.retorno,
-          item ? "atualizado" : "criada",
-        ),
-      );
+      if (onSaved) onSaved(saved);
+      else
+        await router.push(
+          savedAdminPath(
+            "/admin/entradas",
+            saved.id,
+            router.query.retorno,
+            item ? "atualizado" : "criada",
+          ),
+        );
     } catch (failure) {
       if (failure instanceof AdminRequestError && failure.status === 401) {
         await router.replace("/auth/login");
@@ -200,14 +246,19 @@ export default function EntryRecordForm({
     } finally {
       lock.current = false;
       setSaving(false);
+      onBusyChange?.(false);
       setUploading(false);
     }
   }
 
   return (
     <>
-      <form className={styles.panel} onSubmit={submit} aria-busy={saving}>
-        <div className={styles.panelHeading}>
+      <form
+        className={`${styles.panel} ${enhanced ? ui.form : ""}`}
+        onSubmit={submit}
+        aria-busy={saving}
+      >
+        <div className={enhanced ? ui.hiddenHeading : styles.panelHeading}>
           <div>
             <h2>
               {receiptOnly ? "Adicionar comprovante" : "Informações da entrada"}
@@ -222,7 +273,7 @@ export default function EntryRecordForm({
             {item ? "EDIÇÃO" : "01 / CADASTRO"}
           </span>
         </div>
-        <div className={styles.formBody}>
+        <div className={enhanced ? ui.formBody : styles.formBody}>
           <p className={styles.requiredHint}>
             {receiptOnly
               ? "O comprovante será vinculado à entrada e registrado na auditoria."
@@ -253,260 +304,291 @@ export default function EntryRecordForm({
             </p>
           )}
           {!receiptOnly && (
-            <div className={styles.field}>
-              <label htmlFor="entry-title">Título da entrada *</label>
-              <input
-                id="entry-title"
-                name="title"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                required
-                maxLength={200}
-                disabled={saving || uncertain}
-                readOnly={!!uploaded}
-                aria-describedby="entry-title-hint"
-                placeholder="Ex.: Oferta de doação de fotografias da família Silva"
-              />
-              <p id="entry-title-hint">
-                {titleOnly
-                  ? "Complete o título deste registro antigo. Os demais dados serão preservados."
-                  : "Use um título curto que identifique a entrada. Até 200 caracteres."}
-              </p>
-            </div>
-          )}
-          {!receiptOnly && !titleOnly && (
-            <>
-              <div className={styles.field}>
-                <label htmlFor="entry-reason">Motivo da entrada *</label>
-                <select
-                  id="entry-reason"
-                  name="entry_reason"
-                  required
-                  defaultValue={item?.entry_reason ?? ""}
-                  disabled={saving || uncertain}
-                >
-                  <option value="" disabled>
-                    Selecione o motivo
-                  </option>
-                  {Object.entries(entryReasonLabels).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <p>
-                  Uma oferta de doação ou compra ainda não representa
-                  incorporação ao acervo.
-                </p>
-              </div>
-              <div className={styles.entryFields}>
-                {(
-                  [
-                    [
-                      "depositor_agent_id",
-                      "Quem entregou",
-                      "Quem trouxe o material ao museu. Não precisa ser o proprietário nem ter conta no sistema.",
-                    ],
-                    [
-                      "owner_agent_id",
-                      "Proprietário informado",
-                      "Quem foi informado como proprietário. Este vínculo não comprova nem transfere a propriedade.",
-                    ],
-                  ] as const
-                ).map(([field, label, hint]) => (
-                  <AgentPicker
-                    key={field}
-                    name={field}
-                    label={label}
-                    hint={hint}
-                    value={agentValues[field]}
-                    agents={agents}
+            <AdminFormSection
+              enhanced={enhanced}
+              section={editorSections[0]}
+              number={1}
+            >
+              {!receiptOnly && (
+                <div className={styles.field}>
+                  <label htmlFor="entry-title">Título da entrada *</label>
+                  <input
+                    id="entry-title"
+                    name="title"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    required
+                    maxLength={200}
                     disabled={saving || uncertain}
-                    canRead={canReadAgents}
-                    ready={options.agentsReady}
-                    canCreate={features.includes("create:agents")}
-                    hasCreatedSelection={createdAgents.some(
-                      (agent) => agent.id === agentValues[field],
-                    )}
-                    onChange={(value) =>
-                      setAgentValues((current) => ({
-                        ...current,
-                        [field]: value,
-                      }))
-                    }
-                    onCreate={(name) => {
-                      setAgentName(name);
-                      setAgentField(field);
-                    }}
+                    readOnly={!!uploaded}
+                    aria-describedby="entry-title-hint"
+                    placeholder="Ex.: Oferta de doação de fotografias da família Silva"
                   />
-                ))}
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="entry-return">Devolução prevista</label>
-                <input
-                  id="entry-return"
-                  name="expected_return_date"
-                  type="date"
-                  max="9999-12-31"
-                  defaultValue={item?.expected_return_date ?? ""}
-                  disabled={saving || uncertain}
-                />
-                <p>
-                  Opcional. Informe apenas a data, quando houver previsão de
-                  devolução.
-                </p>
-              </div>
-            </>
-          )}
-          {!titleOnly && (
-            <>
-              <div className={styles.field}>
-                <label htmlFor="entry-receipt-mode">
-                  Comprovante de entrada
-                </label>
-                <select
-                  id="entry-receipt-mode"
-                  value={receiptMode}
-                  onChange={(event) => setReceiptMode(event.target.value)}
-                  disabled={saving || uncertain || !!uploaded}
-                >
-                  {canUpload && (
-                    <option value="upload">Enviar arquivo agora</option>
-                  )}
-                  {(canReadDocuments || item?.receipt_document_id) && (
-                    <option value="existing">
-                      Selecionar documento existente
-                    </option>
-                  )}
-                  {!receiptOnly && (
-                    <option value="later">Adicionar depois</option>
-                  )}
-                </select>
-                <p>
-                  {receiptOnly
-                    ? "Selecione uma das opções para completar o comprovante pendente."
-                    : "Opcional. O comprovante pode ser incluído agora ou depois, pela consulta da entrada."}
-                </p>
-                {!canUpload && (
-                  <p>
-                    Sua conta não tem permissão para enviar novos documentos.
+                  <p id="entry-title-hint">
+                    {titleOnly
+                      ? "Complete o título deste registro antigo. Os demais dados serão preservados."
+                      : "Use um título curto que identifique a entrada. Até 200 caracteres."}
                   </p>
-                )}
-              </div>
-              {receiptMode === "upload" && (
+                </div>
+              )}
+              {!receiptOnly && !titleOnly && (
                 <>
                   <div className={styles.field}>
-                    <label htmlFor="entry-receipt-title">
-                      Título do comprovante
-                    </label>
-                    <input
-                      id="entry-receipt-title"
-                      value={
-                        title.trim()
-                          ? documentTitle
-                          : "Preencha o título da entrada"
-                      }
-                      readOnly
-                      maxLength={255}
-
-                      disabled={saving || uncertain || !!uploaded}
-                    />
+                    <label htmlFor="entry-reason">Motivo da entrada *</label>
+                    <select
+                      id="entry-reason"
+                      name="entry_reason"
+                      required
+                      defaultValue={item?.entry_reason ?? ""}
+                      disabled={saving || uncertain}
+                    >
+                      <option value="" disabled>
+                        Selecione o motivo
+                      </option>
+                      {Object.entries(entryReasonLabels).map(
+                        ([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                    <p>
+                      Uma oferta de doação ou compra ainda não representa
+                      incorporação ao acervo.
+                    </p>
+                  </div>
+                  <div
+                    className={`${styles.entryFields} ${enhanced ? ui.wide : ""}`}
+                  >
+                    {(
+                      [
+                        [
+                          "depositor_agent_id",
+                          "Quem entregou",
+                          "Quem trouxe o material ao museu. Não precisa ser o proprietário nem ter conta no sistema.",
+                        ],
+                        [
+                          "owner_agent_id",
+                          "Proprietário informado",
+                          "Quem foi informado como proprietário. Este vínculo não comprova nem transfere a propriedade.",
+                        ],
+                      ] as const
+                    ).map(([field, label, hint]) => (
+                      <AgentPicker
+                        key={field}
+                        name={field}
+                        label={label}
+                        hint={hint}
+                        value={agentValues[field]}
+                        agents={agents}
+                        disabled={saving || uncertain}
+                        canRead={canReadAgents}
+                        ready={options.agentsReady}
+                        canCreate={features.includes("create:agents")}
+                        hasCreatedSelection={createdAgents.some(
+                          (agent) => agent.id === agentValues[field],
+                        )}
+                        onChange={(value) =>
+                          setAgentValues((current) => ({
+                            ...current,
+                            [field]: value,
+                          }))
+                        }
+                        onCreate={(name) => {
+                          setAgentName(name);
+                          setAgentField(field);
+                        }}
+                      />
+                    ))}
                   </div>
                   <div className={styles.field}>
-                    <label htmlFor="entry-receipt-file">
-                      Arquivo do comprovante
-                    </label>
+                    <label htmlFor="entry-return">Devolução prevista</label>
                     <input
-                      id="entry-receipt-file"
-                      className={styles.documentFileInput}
-                      type="file"
-                      accept={DOCUMENT_FILE_ACCEPT}
-                      onChange={(event) =>
-                        setFile(event.target.files?.[0] ?? null)
-                      }
-                      disabled={saving || uncertain || !!uploaded}
-                      aria-describedby="entry-receipt-hint"
+                      id="entry-return"
+                      name="expected_return_date"
+                      type="date"
+                      max="9999-12-31"
+                      defaultValue={item?.expected_return_date ?? ""}
+                      disabled={saving || uncertain}
                     />
-                    <p id="entry-receipt-hint">
-                      PDF, imagens ou documentos de escritório, até 50 MB. O
-                      arquivo será salvo em Documentos com acesso interno.
-                      {receiptOnly
-                        ? " Selecione o arquivo para vincular à entrada."
-                        : " Sem arquivo selecionado, o rascunho será salvo sem um novo comprovante."}
+                    <p>
+                      Opcional. Informe apenas a data, quando houver previsão de
+                      devolução.
                     </p>
                   </div>
                 </>
               )}
-              {uploaded && (
-                <div className={styles.successNotice} role="status">
-                  Comprovante “{uploaded.title}” enviado. Ao tentar salvar
-                  novamente, este mesmo documento será reutilizado. Se sair sem
-                  salvar a entrada, ele continuará disponível em Documentos.
-                </div>
-              )}
-              {receiptMode === "existing" && (
-                <div className={styles.field}>
-                  <label htmlFor="entry-document">Documento existente</label>
-                  <select
-                    id="entry-document"
-                    name="receipt_document_id"
-                    defaultValue={item?.receipt_document_id ?? ""}
-                    disabled={saving || uncertain || !options.documentsReady}
-                  >
-                    <option value="">Sem comprovante vinculado</option>
-                    {item?.receipt_document_id &&
-                      !options.documents.some(
-                        (document) => document.id === item.receipt_document_id,
-                      ) && (
-                        <option value={item.receipt_document_id}>
-                          Documento vinculado (consulta indisponível)
+            </AdminFormSection>
+          )}
+          {!titleOnly && (
+            <AdminFormSection
+              enhanced={enhanced}
+              section={editorSections[1]}
+              number={receiptOnly ? 1 : 2}
+            >
+              {!titleOnly && (
+                <>
+                  <div className={styles.field}>
+                    <label htmlFor="entry-receipt-mode">
+                      Comprovante de entrada
+                    </label>
+                    <select
+                      id="entry-receipt-mode"
+                      value={receiptMode}
+                      onChange={(event) => setReceiptMode(event.target.value)}
+                      disabled={saving || uncertain || !!uploaded}
+                    >
+                      {canUpload && (
+                        <option value="upload">Enviar arquivo agora</option>
+                      )}
+                      {(canReadDocuments ||
+                        canUpload ||
+                        item?.receipt_document_id) && (
+                        <option value="existing">
+                          Selecionar ou cadastrar documento
                         </option>
                       )}
-                    {options.documents.map((document) => (
-                      <option key={document.id} value={document.id}>
-                        {document.label}
-                      </option>
-                    ))}
-                  </select>
-                  <p>
-                    {canReadDocuments
-                      ? "Selecione um documento já cadastrado no museu."
-                      : "Sem permissão para consultar documentos. O vínculo atual será preservado."}
-                  </p>
-                </div>
+                      {!receiptOnly && (
+                        <option value="later">Adicionar depois</option>
+                      )}
+                    </select>
+                    <p>
+                      {receiptOnly
+                        ? "Selecione uma das opções para completar o comprovante pendente."
+                        : "Opcional. O comprovante pode ser incluído agora ou depois, pela consulta da entrada."}
+                    </p>
+                    {!canUpload && (
+                      <p>
+                        Sua conta não tem permissão para enviar novos
+                        documentos.
+                      </p>
+                    )}
+                  </div>
+                  {receiptMode === "upload" && (
+                    <>
+                      <div className={styles.field}>
+                        <label htmlFor="entry-receipt-title">
+                          Título do comprovante
+                        </label>
+                        <input
+                          id="entry-receipt-title"
+                          value={
+                            title.trim()
+                              ? documentTitle
+                              : "Preencha o título da entrada"
+                          }
+                          readOnly
+                          maxLength={255}
+
+                          disabled={saving || uncertain || !!uploaded}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor="entry-receipt-file">
+                          Arquivo do comprovante
+                        </label>
+                        <input
+                          id="entry-receipt-file"
+                          className={styles.documentFileInput}
+                          type="file"
+                          accept={DOCUMENT_FILE_ACCEPT}
+                          onChange={(event) =>
+                            setFile(event.target.files?.[0] ?? null)
+                          }
+                          disabled={saving || uncertain || !!uploaded}
+                          aria-describedby="entry-receipt-hint"
+                        />
+                        <p id="entry-receipt-hint">
+                          PDF, imagens ou documentos de escritório, até 50 MB. O
+                          arquivo será salvo em Documentos com acesso interno.
+                          {receiptOnly
+                            ? " Selecione o arquivo para vincular à entrada."
+                            : " Sem arquivo selecionado, o rascunho será salvo sem um novo comprovante."}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                  {uploaded && (
+                    <div className={styles.successNotice} role="status">
+                      Comprovante “{uploaded.title}” enviado. Ao tentar salvar
+                      novamente, este mesmo documento será reutilizado. Se sair
+                      sem salvar a entrada, ele continuará disponível em
+                      Documentos.
+                    </div>
+                  )}
+                  {receiptMode === "existing" && (
+                    <div className={styles.field}>
+                      <RelationshipPicker
+                        resource="documents"
+                        features={features}
+                        name="receipt_document_id"
+                        label="Documento existente"
+                        hint="Pesquise ou cadastre o comprovante sem sair da entrada."
+                        value={receiptId}
+                        onChange={setReceiptId}
+                        options={options.documents}
+                        ready={options.documentsReady}
+                        disabled={saving || uncertain || !!uploaded}
+                      />
+                      <p>
+                        {canReadDocuments
+                          ? "Selecione um documento já cadastrado no museu."
+                          : "Sem permissão para consultar documentos. O vínculo atual será preservado."}
+                      </p>
+                    </div>
+                  )}
+                </>
               )}
-            </>
+            </AdminFormSection>
           )}
           {!receiptOnly && !titleOnly && (
-            <>
-              <div className={styles.field}>
-                <label htmlFor="entry-terms">Condições de entrada</label>
-                <textarea
-                  id="entry-terms"
-                  name="terms"
-                  rows={3}
-                  maxLength={10000}
-                  defaultValue={item?.terms ?? ""}
-                  disabled={saving || uncertain}
-                  placeholder="Condições acordadas, prazos e responsabilidades…"
-                />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="entry-notes">Observações</label>
-                <textarea
-                  id="entry-notes"
-                  name="notes"
-                  rows={3}
-                  maxLength={10000}
-                  defaultValue={item?.notes ?? ""}
-                  disabled={saving || uncertain}
-                />
-              </div>
-            </>
+            <AdminFormSection
+              enhanced={enhanced}
+              section={editorSections[2]}
+              number={3}
+            >
+              {!receiptOnly && !titleOnly && (
+                <>
+                  <div className={styles.field}>
+                    <label htmlFor="entry-terms">Condições de entrada</label>
+                    <textarea
+                      id="entry-terms"
+                      name="terms"
+                      rows={3}
+                      maxLength={10000}
+                      defaultValue={item?.terms ?? ""}
+                      disabled={saving || uncertain}
+                      placeholder="Condições acordadas, prazos e responsabilidades…"
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="entry-notes">Observações</label>
+                    <textarea
+                      id="entry-notes"
+                      name="notes"
+                      rows={3}
+                      maxLength={10000}
+                      defaultValue={item?.notes ?? ""}
+                      disabled={saving || uncertain}
+                    />
+                  </div>
+                </>
+              )}
+            </AdminFormSection>
           )}
         </div>
         <div className={styles.formFooter}>
-          {saving ? (
+          {onCancel ? (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={saving}
+              onClick={onCancel}
+            >
+              Cancelar
+            </button>
+          ) : saving ? (
             <button type="button" className={styles.secondaryButton} disabled>
               Cancelar
             </button>

@@ -1,3 +1,4 @@
+import EditorLayout from "components/admin/editor-layout";
 import { useRouter } from "next/router";
 import { adminReturnPath } from "lib/admin/navigation";
 import type { GetServerSideProps } from "next";
@@ -5,7 +6,9 @@ import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import AuditHistoryLink from "components/admin/audit-history-link";
-import EntryRecordForm from "components/admin/entry-record-form";
+import EntryRecordForm, {
+  editorSections,
+} from "components/admin/entry-record-form";
 import EntryRecordGuidance from "components/admin/entry-record-guidance";
 import { NotFoundError } from "infra/errors";
 import type { AdminPageProps } from "lib/admin/types";
@@ -103,15 +106,24 @@ export default function EntryReceiptPage(props: EditEntryProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
+          <EditorLayout
+            title="Complete a documentação"
+            description="Vincule o comprovante que documenta o recebimento deste material."
+            sections={editorSections.slice(1, 2)}
+            guidance={<EntryRecordGuidance />}
+            record={{
+              name: props.entry.title || props.entry.entry_number,
+              detail: props.entry.entry_number,
+            }}
+          >
             <EntryRecordForm
+              enhanced
               receiptOnly
               key={props.entry.id}
               item={props.entry}
               features={props.viewer.features}
             />
-            <EntryRecordGuidance />
-          </div>
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>

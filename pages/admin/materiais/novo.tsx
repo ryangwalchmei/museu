@@ -1,8 +1,9 @@
+import EditorLayout from "components/admin/editor-layout";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
 import MaterialGuidance from "components/admin/material-guidance";
-import MaterialForm from "components/admin/material-form";
+import MaterialForm, { editorSections } from "components/admin/material-form";
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
 import styles from "styles/admin.module.css";
@@ -22,10 +23,14 @@ export default function NewMaterialPage(props: AdminPageProps) {
           <p>Padronize a identificação dos materiais que compõem o acervo.</p>
         </div>
       </div>
-      <div className={styles.formGrid}>
-        <MaterialForm />
-        <MaterialGuidance />
-      </div>
+      <EditorLayout
+        title="Um vocabulário comum para o acervo"
+        description="Use um nome consistente para facilitar a descrição e a pesquisa dos itens."
+        sections={editorSections}
+        guidance={<MaterialGuidance />}
+      >
+        <MaterialForm enhanced />
+      </EditorLayout>
     </AdminLayout>
   );
 }

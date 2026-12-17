@@ -1,3 +1,5 @@
+import { recordSearchTerms } from "lib/admin/option-search";
+import AcquisitionEntryPicker from "./acquisition-entry-picker";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import { AdminRequestError, verifyAdminSession } from "lib/admin/client";
@@ -35,6 +37,7 @@ export default function AcquisitionItemForm({
 }) {
   const router = useRouter();
   const [itemId, setItemId] = useState(item?.item_id ?? "");
+  const [entryTouched, setEntryTouched] = useState(false);
   const [entryId, setEntryId] = useState(item?.entry_item_id ?? "");
   const [created, setCreated] = useState<AcquisitionItemOption[]>([]);
   const [createTitle, setCreateTitle] = useState<string | null>(null);
@@ -73,7 +76,7 @@ export default function AcquisitionItemForm({
       input.acquisition_id = acquisitionId;
       input.item_id = itemId;
     }
-    if (action !== "void" && entries.ready)
+    if (action !== "void" && (entries.ready || entryTouched))
       input.entry_item_id = entryId || null;
     lock.current = true;
     setSaving(true);
@@ -150,18 +153,21 @@ export default function AcquisitionItemForm({
         >
           {action === "create" && (
             <EntryItemPicker
+              searchItemIdentifiers={features.includes("read:item_identifiers")}
               name="acquisition-catalog-item"
               label="Item do acervo *"
               hint="Selecione um item ainda não incorporado ou cadastre um novo item."
               value={itemId}
               options={[...options, ...created].map((option) => ({
                 id: option.id,
+                searchTerms: recordSearchTerms(option),
                 label: `${option.title} · ${option.record_code}`,
               }))}
               disabled={saving || uncertain}
               onChange={(id) => {
                 setItemId(id);
                 setEntryId("");
+                setEntryTouched(false);
               }}
               onCreate={
                 features.includes("create:collection_items")
@@ -172,7 +178,12 @@ export default function AcquisitionItemForm({
           )}
           {action !== "void" ? (
             <>
-              <EntryItemPicker
+              <AcquisitionEntryPicker
+                key={itemId}
+                itemId={itemId}
+                features={features}
+                ready={entries.ready}
+                onTouched={() => setEntryTouched(true)}
                 name="acquisition-entry-item"
                 label="Vínculo de entrada"
                 hint={
@@ -183,9 +194,10 @@ export default function AcquisitionItemForm({
                 value={entryId}
                 options={entries.items.map((entry) => ({
                   id: entry.id,
+                  searchTerms: recordSearchTerms(entry),
                   label: entry.label,
                 }))}
-                disabled={saving || uncertain || !entries.ready}
+                disabled={saving || uncertain}
                 onChange={setEntryId}
               />
               {entries.error && <p role="alert">{entries.error}</p>}

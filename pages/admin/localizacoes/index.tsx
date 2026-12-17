@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import Link from "next/link";
 import { locationTypeLabels } from "lib/admin/locations";
 import { useRouter } from "next/router";
@@ -140,7 +141,7 @@ export default function LocationsPage(props: AdminPageProps) {
         </div>
       )}
       <LocationStats locations={locations} loading={loading} failed={!!error} />
-      <section className={styles.panel} aria-label="Gerenciar localizações">
+      <section className={ui.panel} aria-label="Gerenciar localizações">
         <div className={styles.panelHeading}>
           <div>
             <h2>Gerenciar localizações</h2>
@@ -156,7 +157,7 @@ export default function LocationsPage(props: AdminPageProps) {
             <AdminIcon name="refresh" />
           </button>
         </div>
-        <div className={styles.toolbar}>
+        <div className={`${styles.toolbar} ${ui.catalogToolbar}`}>
           <div
             className={styles.filters}
             role="group"
@@ -208,6 +209,29 @@ export default function LocationsPage(props: AdminPageProps) {
             ))}
           </select>
         </div>
+        {!loading && !error && (
+          <div className={ui.summary}>
+            <p>
+              <strong>{filtered.length}</strong> localizações{" "}
+              {query.trim() || filter !== "all" || typeFilter !== "all"
+                ? "com os filtros selecionados"
+                : "no cadastro"}
+            </p>
+            {(query.trim() || filter !== "all" || typeFilter !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setPage(1);
+                  setFilter("all");
+                  setTypeFilter("all");
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        )}
         {loading ? (
           <LocationLoading />
         ) : error ? (

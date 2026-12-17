@@ -21,6 +21,7 @@ import {
 import requireAdmin from "lib/require-admin";
 import type { AdminPageProps } from "lib/admin/types";
 import styles from "styles/admin.module.css";
+import ui from "styles/acquisition-list.module.css";
 
 export const getServerSideProps = requireAdmin("read:acquisitions");
 
@@ -59,8 +60,26 @@ export default function AcquisitionsPage(props: AdminPageProps) {
   const [detailError, setDetailError] = useState("");
   const [opening, setOpening] = useState(false);
   const openSequence = useRef(0);
+  const searchRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const entries = useAcquisitions(props.allowed, search, status, reason, page);
+
+  const hasFilters = !!(search || status || reason);
+  const canReset = hasFilters || !!query.trim() || page > 1;
+  const statusFilters = [
+    { value: "", label: "Todas" },
+    { value: "draft", label: "Rascunhos" },
+    { value: "approved", label: "Aprovadas" },
+    { value: "cancelled", label: "Canceladas" },
+  ];
+  function clearFilters() {
+    setQuery("");
+    setSearch("");
+    setStatus("");
+    setReason("");
+    setPage(1);
+    searchRef.current?.focus();
+  }
 
   function close() {
     const query = { ...router.query };
@@ -144,10 +163,11 @@ export default function AcquisitionsPage(props: AdminPageProps) {
           className={styles.backLink}
           href={adminContextReturn(router.query.retorno, "/admin/aquisicoes")}
         >
+          <AdminIcon name="back" />
           Voltar à consulta anterior
         </Link>
       )}
-      <div className={styles.pageHeading}>
+      <div className={`${styles.pageHeading} ${ui.heading}`}>
         <div>
           <p className={styles.eyebrow}>PROCEDIMENTOS DO MUSEU</p>
           <h1 ref={headingRef} tabIndex={-1}>
@@ -224,62 +244,59 @@ export default function AcquisitionsPage(props: AdminPageProps) {
           )}
         </div>
       )}
-      {opening && consultation && <p role="status">Abrindo aquisição…</p>}
-      <section className={styles.panel} aria-label="Gerenciar aquisições">
-        <div className={styles.panelHeading}>
+      {opening && consultation && (
+        <p className={ui.opening} role="status">
+          <span className={styles.spinner} />
+          Abrindo aquisição…
+        </p>
+      )}
+      <section
+        className={`${styles.panel} ${ui.panel}`}
+        aria-label="Gerenciar aquisições"
+      >
+        <div className={ui.panelHeading}>
           <div>
             <h2>Registros de aquisição</h2>
             <p>
-              Consulte o registro para ver os detalhes e as ações disponíveis.
+              Encontre uma aquisição para consultar os detalhes e acompanhar sua
+              situação.
             </p>
           </div>
           <button
-            className={styles.iconButton}
+            type="button"
+            className={styles.secondaryButton}
             aria-label="Atualizar aquisições"
             disabled={entries.loading}
             onClick={entries.reload}
           >
             <AdminIcon name="refresh" />
+            Atualizar
           </button>
         </div>
         <form
-          className={styles.entryToolbar}
+          className={ui.toolbar}
           onSubmit={(event) => {
             event.preventDefault();
             setSearch(query.trim());
             setPage(1);
           }}
         >
-          <div className={styles.field}>
+          <div className={ui.searchField}>
             <label htmlFor="entry-search">Número da aquisição</label>
-            <input
-              id="entry-search"
-              type="search"
-              maxLength={100}
-              placeholder="Buscar por AQ-000001"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+            <div className={ui.search}>
+              <AdminIcon name="search" />
+              <input
+                ref={searchRef}
+                id="entry-search"
+                type="search"
+                maxLength={100}
+                placeholder="Ex.: AQ-000001"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
           </div>
-          <div className={styles.field}>
-            <label htmlFor="entry-status">Situação</label>
-            <select
-              id="entry-status"
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Todas</option>
-              {Object.entries(acquisitionStatusLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className={styles.field}>
+          <div className={ui.selectField}>
             <label htmlFor="entry-filter-reason">Forma de aquisição</label>
             <select
               id="entry-filter-reason"
@@ -289,7 +306,7 @@ export default function AcquisitionsPage(props: AdminPageProps) {
                 setPage(1);
               }}
             >
-              <option value="">Todos</option>
+              <option value="">Todas as formas</option>
               {Object.entries(acquisitionMethodLabels).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -302,44 +319,117 @@ export default function AcquisitionsPage(props: AdminPageProps) {
             Buscar
           </button>
         </form>
-        {entries.loading ? (
-          <div className={styles.empty} role="status">
-            Carregando aquisições…
-          </div>
-        ) : entries.error ? (
-          <div className={styles.empty} role="alert">
-            <p>{entries.error}</p>
-            <button className={styles.secondaryButton} onClick={entries.reload}>
-              Tentar novamente
-            </button>
-          </div>
-        ) : !entries.items.length ? (
-          <div className={styles.empty}>
-            <AdminIcon name="documents" />
-            <h2>Nenhuma aquisição encontrada</h2>
-            <p>
-              {search || status || reason
-                ? "Ajuste os filtros para encontrar outros registros."
-                : "Comece registrando um rascunho com a forma de aquisição."}
-            </p>
-            {(search || status || reason || page > 1) && (
+        <div className={ui.filterRow}>
+          <div
+            className={ui.filters}
+            role="group"
+            aria-label="Filtrar por situação"
+          >
+            {statusFilters.map((option) => (
               <button
-                className={styles.secondaryButton}
+                key={option.value}
+                type="button"
+                aria-pressed={status === option.value}
+                aria-controls="acquisition-results"
                 onClick={() => {
-                  setQuery("");
-                  setSearch("");
-                  setStatus("");
-                  setReason("");
+                  setStatus(option.value);
                   setPage(1);
                 }}
               >
-                Limpar filtros
+                {option.label}
               </button>
-            )}
+            ))}
           </div>
-        ) : (
-          <div className={styles.tableWrapper}>
-            <table className={styles.entryTable}>
+          {canReset && (
+            <button
+              type="button"
+              className={ui.clearFilters}
+              onClick={clearFilters}
+            >
+              <AdminIcon name="close" />
+              Limpar filtros
+            </button>
+          )}
+        </div>
+        <div className={ui.resultsSummary}>
+          <p role="status">
+            {entries.loading ? (
+              "Carregando aquisições…"
+            ) : entries.error ? (
+              "Consulta indisponível"
+            ) : (
+              <>
+                <strong>{entries.items.length}</strong>{" "}
+                {entries.items.length === 1
+                  ? "aquisição nesta página"
+                  : "aquisições nesta página"}
+                {hasFilters ? " com os filtros aplicados" : ""}
+              </>
+            )}
+          </p>
+          {!entries.loading && !entries.error && entries.items.length > 0 && (
+            <span>Página {page}</span>
+          )}
+        </div>
+        <div id="acquisition-results" aria-busy={entries.loading}>
+          {entries.loading ? (
+            <div className={styles.loading} role="status">
+              <span className={styles.spinner} />
+              Carregando aquisições…
+            </div>
+          ) : entries.error ? (
+            <div className={styles.empty}>
+              <span className={styles.emptyIcon}>
+                <AdminIcon name="info" />
+              </span>
+              <h2>Não foi possível carregar</h2>
+              <p role="alert">{entries.error}</p>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={entries.reload}
+              >
+                <AdminIcon name="refresh" />
+                Tentar novamente
+              </button>
+            </div>
+          ) : !entries.items.length ? (
+            <div className={styles.empty}>
+              <span className={styles.emptyIcon}>
+                <AdminIcon
+                  name={hasFilters || page > 1 ? "search" : "documents"}
+                />
+              </span>
+              <h2>
+                {hasFilters || page > 1
+                  ? "Nenhuma aquisição encontrada"
+                  : "Nenhuma aquisição cadastrada"}
+              </h2>
+              <p>
+                {hasFilters || page > 1
+                  ? "Ajuste os filtros ou volte à primeira página para consultar outros registros."
+                  : canCreate
+                    ? "Comece com um rascunho e informe como os itens chegaram ao museu."
+                    : "Os registros de aquisição aparecerão aqui para consulta."}
+              </p>
+              {!hasFilters && page === 1 && canCreate && (
+                <Link
+                  href={withAdminReturn(
+                    "/admin/aquisicoes/nova",
+                    router.asPath,
+                  )}
+                  className={styles.primaryButton}
+                >
+                  <AdminIcon name="plus" />
+                  Registrar primeira aquisição
+                </Link>
+              )}
+            </div>
+          ) : (
+            <table className={ui.table}>
+              <caption className={styles.srOnly}>
+                Registros de aquisição do museu
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">Aquisição</th>
@@ -352,41 +442,70 @@ export default function AcquisitionsPage(props: AdminPageProps) {
                 {entries.items.map((item) => (
                   <tr key={item.id}>
                     <td>
-                      <button
-                        className={styles.editLink}
-                        disabled={opening}
-                        onClick={() => consult(item.id)}
-                        aria-label={`Consultar aquisição ${item.acquisition_number}`}
-                      >
-                        {item.acquisition_number}
-                      </button>
-                      <small>
-                        Criada em {formatEntryDate(item.created_at)}
-                      </small>
+                      <div className={ui.identity}>
+                        <span className={ui.recordIcon}>
+                          <AdminIcon name="documents" />
+                        </span>
+                        <div>
+                          <button
+                            type="button"
+                            className={ui.recordLink}
+                            disabled={opening}
+                            onClick={() => consult(item.id)}
+                            aria-label={`Consultar aquisição ${item.acquisition_number}`}
+                            aria-haspopup="dialog"
+                          >
+                            {item.acquisition_number}
+                            <AdminIcon name="arrow" />
+                          </button>
+                          <small>
+                            Criada em{" "}
+                            <time dateTime={item.created_at}>
+                              {formatEntryDate(item.created_at)}
+                            </time>
+                          </small>
+                        </div>
+                      </div>
                     </td>
-                    <td>{acquisitionMethodLabels[item.method]}</td>
-                    <td>
-                      <span className={styles.entryStatus}>
-                        {acquisitionStatusLabels[item.status]}
+                    <td data-label="Forma de aquisição">
+                      {acquisitionMethodLabels[item.method]}
+                    </td>
+                    <td data-label="Situação">
+                      <span
+                        className={ui.badge}
+                        data-status={
+                          item.voided_at ? "invalidated" : item.status
+                        }
+                      >
+                        <span aria-hidden="true" />
+                        {item.voided_at
+                          ? "Invalidada"
+                          : acquisitionStatusLabels[item.status]}
                       </span>
                     </td>
-                    <td>
-                      {item.acquisition_date
-                        ? formatEntryDate(item.acquisition_date, true)
-                        : "Não informada"}
+                    <td data-label="Data da aquisição">
+                      {item.acquisition_date ? (
+                        <time dateTime={item.acquisition_date}>
+                          {formatEntryDate(item.acquisition_date, true)}
+                        </time>
+                      ) : (
+                        <span className={ui.missingDate}>Não informada</span>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-        )}
+          )}
+        </div>
         {!entries.loading &&
           !entries.error &&
           (entries.items.length > 0 || page > 1) && (
-            <div className={styles.pagination}>
+            <div className={`${styles.pagination} ${ui.pagination}`}>
               <p aria-live="polite">
-                Página {page} · {entries.items.length} registros
+                {entries.hasNext
+                  ? "Há mais aquisições na próxima página."
+                  : "Você chegou ao fim dos resultados."}
               </p>
               <nav aria-label="Paginação de aquisições">
                 <button
@@ -397,6 +516,7 @@ export default function AcquisitionsPage(props: AdminPageProps) {
                 >
                   <AdminIcon name="back" />
                 </button>
+                <span>Página {page}</span>
                 <button
                   className={styles.iconButton}
                   aria-label="Próxima página"

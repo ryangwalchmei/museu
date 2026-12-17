@@ -208,7 +208,10 @@ export default function ItemMovementsPanel({
                   <button
                     type="button"
                     className={styles.primaryButton}
-                    disabled={busy || !canChoose}
+                    disabled={
+                      busy ||
+                      (!canChoose && !features.includes("create:locations"))
+                    }
                     onClick={() => {
                       setNotice("");
                       setEditor({ action: "create" });
@@ -218,12 +221,13 @@ export default function ItemMovementsPanel({
                       ? "Registrar movimentação"
                       : "Registrar localização inicial"}
                   </button>
-                  {!canReadLocations && (
-                    <p>
-                      Você precisa de permissão para consultar os locais e
-                      escolher o destino.
-                    </p>
-                  )}
+                  {!canReadLocations &&
+                    !features.includes("create:locations") && (
+                      <p>
+                        Você precisa de permissão para consultar os locais e
+                        escolher o destino.
+                      </p>
+                    )}
                 </div>
               )}
               {!active && (

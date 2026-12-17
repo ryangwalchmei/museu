@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
 import AdminLayout from "components/admin/admin-layout";
-import RoleForm from "components/admin/role-form";
+import EditorLayout from "components/admin/editor-layout";
+import RoleForm, { editorSections } from "components/admin/role-form";
 import useRoles from "hooks/use-roles";
 import requireAdmin from "lib/require-admin";
 import { canEditRole } from "lib/admin/roles";
@@ -52,11 +53,24 @@ export default function EditRolePage(props: AdminPageProps) {
           que você não possui.
         </p>
       ) : (
-        <RoleForm
-          key={role.id}
-          role={role}
-          viewerFeatures={props.viewer.features}
-        />
+        <EditorLayout
+          sections={editorSections}
+          title="Revise o impacto das permissões"
+          description="As mudanças neste papel afetam os usuários que o utilizam. Registre a justificativa antes de salvar."
+          record={{
+            name: role.name,
+            detail: role.is_system ? "Papel do sistema" : "Papel personalizado",
+            created_at: role.created_at,
+            updated_at: role.updated_at,
+          }}
+        >
+          <RoleForm
+            enhanced
+            key={role.id}
+            role={role}
+            viewerFeatures={props.viewer.features}
+          />
+        </EditorLayout>
       )}
     </AdminLayout>
   );

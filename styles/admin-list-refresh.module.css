@@ -1,0 +1,215 @@
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  min-width: 0;
+}
+.toolbar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--subtle);
+}
+.toolbar > div {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin: 0;
+}
+.toolbar > div:first-child {
+  flex-grow: 2;
+}
+.toolbar label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.toolbar input,
+.toolbar select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.toolbar > button {
+  min-height: 44px;
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.summary strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.summary button {
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.table th {
+  padding: 14px 24px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+.table td {
+  padding: 22px 24px;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.table td:first-child {
+  width: 42%;
+}
+.table td small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.table tbody tr:hover {
+  background: var(--subtle);
+}
+.table td:first-child > button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+.table td > span {
+  line-height: 1.6;
+}
+.table td a,
+.table td button {
+  white-space: normal;
+}
+@media (max-width: 700px) {
+  .toolbar {
+    padding: 18px 16px;
+  }
+  .toolbar input,
+  .toolbar select {
+    font-size: 16px;
+  }
+  .toolbar > div,
+  .toolbar > button {
+    flex-basis: 100%;
+  }
+  .summary {
+    padding: 16px;
+  }
+  .table,
+  .table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    margin: 16px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .table td {
+    display: block;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .table td:first-child {
+    grid-column: 1 / -1;
+    width: auto;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 10px;
+  }
+}
+
+.catalogToolbar.catalogToolbar {
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  background: var(--subtle);
+}
+.catalogToolbar > [role="group"] {
+  flex-wrap: wrap;
+}
+.catalogToolbar > [role="group"] > button {
+  min-height: 40px;
+  border-radius: 7px;
+}
+.catalogToolbar input,
+.catalogToolbar select {
+  min-height: 42px;
+}
+.catalogToolbar > div:has(input[type="search"]) {
+  flex: 1 1 230px;
+  max-width: 420px;
+}
+@media (max-width: 700px) {
+  .catalogToolbar.catalogToolbar {
+    padding: 18px 16px;
+    align-items: stretch;
+  }
+  .catalogToolbar > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .catalogToolbar input,
+  .catalogToolbar select {
+    font-size: 16px;
+  }
+}

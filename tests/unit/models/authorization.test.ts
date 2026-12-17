@@ -25,7 +25,7 @@ describe("models/authorization.js", () => {
       }).toThrow(InternalServerError);
     });
 
-    test("with unknow `feature`", () => {
+    test("with unknown `feature`", () => {
       const createdUser = {
         features: [],
       };
@@ -60,7 +60,7 @@ describe("models/authorization.js", () => {
       }).toThrow(InternalServerError);
     });
 
-    test("with unknow `feature`", () => {
+    test("with unknown `feature`", () => {
       const createdUser = {
         features: [],
       };

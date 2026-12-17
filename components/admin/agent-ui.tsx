@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import AuditHistoryLink from "./audit-history-link";
 import Link from "next/link";
 import { agentTypeLabels } from "lib/admin/agents";
@@ -78,7 +79,7 @@ export function AgentTable({
 }) {
   return (
     <div className={styles.tableWrapper}>
-      <table className={styles.table}>
+      <table className={ui.table}>
         <caption className={styles.srOnly}>Agentes do museu</caption>
         <thead>
           <tr>
@@ -138,13 +139,13 @@ export function AgentTable({
                   </div>
                 </div>
               </td>
-              <td>
+              <td data-label="Tipo">
                 <span>{agentTypeLabels[item.agent_type]}</span>
               </td>
-              <td>
+              <td data-label="Situação">
                 <AgentStatus active={item.is_active} />
               </td>
-              <td>
+              <td data-label="Cadastrado em">
                 <time dateTime={item.created_at}>
                   {formatCollectionDate(item.created_at)}
                 </time>

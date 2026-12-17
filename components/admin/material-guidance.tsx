@@ -8,7 +8,7 @@ export default function MaterialGuidance() {
       </span>
       <h2>A matéria também conta histórias.</h2>
       <p>
-        Um vocabulário consistente ajuda a equipe a descrever a composição das
+        Um vocabulário consistente ajuda a equipe a descrever a composição dos
         itens e pesquisar o acervo.
       </p>
       <ol>

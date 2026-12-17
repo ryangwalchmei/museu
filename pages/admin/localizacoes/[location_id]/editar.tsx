@@ -1,9 +1,10 @@
+import EditorLayout from "components/admin/editor-layout";
 import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import LocationForm from "components/admin/location-form";
+import LocationForm, { editorSections } from "components/admin/location-form";
 import LocationGuidance from "components/admin/location-guidance";
 import type { AdminPageProps, LocationRecord } from "lib/admin/types";
 import requireAdmin from "lib/require-admin";
@@ -73,10 +74,24 @@ export default function EditLocationPage(props: EditLocationProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
-            <LocationForm key={props.location.id} location={props.location} />
-            <LocationGuidance />
-          </div>
+          <EditorLayout
+            title="Revise a localização"
+            description="Confira a posição na hierarquia e mantenha as orientações de acesso atualizadas."
+            sections={editorSections}
+            guidance={<LocationGuidance />}
+            record={{
+              name: props.location.name,
+              detail: props.location.code,
+              created_at: props.location.created_at,
+              updated_at: props.location.updated_at,
+            }}
+          >
+            <LocationForm
+              enhanced
+              key={props.location.id}
+              location={props.location}
+            />
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>

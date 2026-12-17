@@ -46,7 +46,7 @@ async function getHandler(
     include_inactive !== "false"
   ) {
     throw new ValidationError({
-      message: "Filtro de materiales inativos é inválido.",
+      message: "Filtro de materiais inativos é inválido.",
       action: "Informe true ou false para include_inactive.",
     });
   }

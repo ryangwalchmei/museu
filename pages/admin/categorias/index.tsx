@@ -1,3 +1,4 @@
+import ui from "styles/admin-list-refresh.module.css";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState } from "react";
@@ -139,7 +140,7 @@ export default function CategoriesPage(props: AdminPageProps) {
         loading={loading}
         failed={!!error}
       />
-      <section className={styles.panel} aria-label="Gerenciar categorias">
+      <section className={ui.panel} aria-label="Gerenciar categorias">
         <div className={styles.panelHeading}>
           <div>
             <h2>Gerenciar categorias</h2>
@@ -155,7 +156,7 @@ export default function CategoriesPage(props: AdminPageProps) {
             <AdminIcon name="refresh" />
           </button>
         </div>
-        <div className={styles.toolbar}>
+        <div className={`${styles.toolbar} ${ui.catalogToolbar}`}>
           <div
             className={styles.filters}
             role="group"
@@ -189,6 +190,28 @@ export default function CategoriesPage(props: AdminPageProps) {
             />
           </div>
         </div>
+        {!loading && !error && (
+          <div className={ui.summary}>
+            <p>
+              <strong>{filtered.length}</strong> categorias{" "}
+              {query.trim() || filter !== "all"
+                ? "com os filtros selecionados"
+                : "no cadastro"}
+            </p>
+            {(query.trim() || filter !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setPage(1);
+                  setFilter("all");
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+        )}
         {loading ? (
           <CategoryLoading />
         ) : error ? (

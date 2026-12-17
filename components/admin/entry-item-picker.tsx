@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import useItemIdentifierSearch from "hooks/use-item-identifier-search";
+import { matchesOption, type SearchOption } from "lib/admin/option-search";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "styles/admin.module.css";
 
 export default function EntryItemPicker({
+  searchItemIdentifiers = false,
   name,
   label,
   hint,
@@ -11,14 +14,15 @@ export default function EntryItemPicker({
   onChange,
   onCreate,
   createLabel = "Cadastrar novo item",
-  placeholder = "Pesquisar por título ou código…",
+  placeholder = "Pesquisar por ID, código ou palavras-chave…",
   emptyMessage = "Nenhum item disponível para esta pesquisa.",
 }: {
+  searchItemIdentifiers?: boolean;
   name: string;
   label: string;
   hint: string;
   value: string;
-  options: { id: string; label: string }[];
+  options: SearchOption[];
   disabled: boolean;
   onChange: (value: string) => void;
   onCreate?: (title: string) => void;
@@ -31,13 +35,11 @@ export default function EntryItemPicker({
   const [active, setActive] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const normalize = (text: string) =>
-    text
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLocaleLowerCase("pt-BR");
+  const identifiers = useItemIdentifierSearch(
+    searchItemIdentifiers && open && !disabled,
+  );
   const matches = options.filter((option) =>
-    normalize(option.label).includes(normalize(search?.trim() ?? "")),
+    matchesOption(option, search ?? "", identifiers.terms.get(option.id)),
   );
   const selected = options.find((option) => option.id === value);
   const selectedLabel =
@@ -45,7 +47,8 @@ export default function EntryItemPicker({
   const unavailable = disabled;
   const optionCount = matches.length + (onCreate ? 1 : 0);
   const expanded = open && !unavailable;
-  const id = `entry-${name}`;
+  const instanceId = useId();
+  const id = `entry-${name}-${instanceId}`;
 
   useEffect(() => {
     if (open && active >= 0) {
@@ -168,6 +171,7 @@ export default function EntryItemPicker({
         </div>
         {expanded && (
           <div className={styles.agentAutocompletePopup}>
+            {identifiers.error && <p role="status">{identifiers.error}</p>}
             {matches.length === 0 && <p role="status">{emptyMessage}</p>}
             <ul
               ref={listRef}

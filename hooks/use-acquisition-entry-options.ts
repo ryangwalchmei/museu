@@ -1,3 +1,4 @@
+import { recordSearchTerms } from "lib/admin/option-search";
 import { useEffect, useState } from "react";
 import { isEntryRecord, entryStatusLabels } from "lib/admin/entry-records";
 import { isEntryItem, type EntryItemView } from "lib/admin/entry-items";
@@ -35,6 +36,7 @@ export default function useAcquisitionEntryOptions(
         (item) => !item.voided_at && item.outcome === "pending",
       );
       const labels = new Map<string, string>();
+      const searchTerms = new Map<string, string[]>();
       if (canReadEntries) {
         await Promise.all(
           [...new Set(pending.map((item) => item.entry_id))].map(async (id) => {
@@ -52,11 +54,13 @@ export default function useAcquisitionEntryOptions(
               );
               if (!entryResponse.ok) return;
               const entry: unknown = await entryResponse.json();
-              if (isEntryRecord(entry))
+              if (isEntryRecord(entry)) {
+                searchTerms.set(id, recordSearchTerms(entry));
                 labels.set(
                   id,
                   `${entry.entry_number} · ${entry.title || "Sem título"} · ${entryStatusLabels[entry.status]}`,
                 );
+              }
             } catch {
               /* Keep the link selectable if its entry details are unavailable. */
             }
@@ -68,6 +72,10 @@ export default function useAcquisitionEntryOptions(
           key: itemId,
           items: pending.map((item) => ({
             ...item,
+            searchTerms: [
+              ...recordSearchTerms(item),
+              ...(searchTerms.get(item.entry_id) ?? []),
+            ],
             label: labels.get(item.entry_id) ?? `Entrada ${item.entry_id}`,
           })),
           error: "",

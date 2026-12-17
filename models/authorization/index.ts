@@ -345,6 +345,11 @@ function filterInput(
     can(user, feature, target)
   ) {
     filteredInputValues = {
+      ...(feature === "create:acquisitions" &&
+      can(user, "create:acquisition_items") &&
+      input.items !== undefined
+        ? { items: input.items }
+        : {}),
       method: input.method,
       source_agent_id: input.source_agent_id,
       acquisition_date: input.acquisition_date,

@@ -1,9 +1,10 @@
+import EditorLayout from "components/admin/editor-layout";
 import AuditHistoryLink from "components/admin/audit-history-link";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import AdminLayout from "components/admin/admin-layout";
 import AdminIcon from "components/admin/icons";
-import DocumentForm from "components/admin/document-form";
+import DocumentForm, { editorSections } from "components/admin/document-form";
 import DocumentGuidance from "components/admin/document-guidance";
 import { NotFoundError } from "infra/errors";
 import type { AdminPageProps, DocumentRecord } from "lib/admin/types";
@@ -70,8 +71,20 @@ export default function EditDocumentPage(props: EditDocumentProps) {
               allowed={props.viewer.features.includes("read:audit_events")}
             />
           </div>
-          <div className={styles.formGrid}>
+          <EditorLayout
+            title="Revise o registro documental"
+            description="Confira a classificação e o acesso antes de salvar as alterações."
+            sections={editorSections}
+            guidance={<DocumentGuidance />}
+            record={{
+              name: props.document.title,
+              detail: props.document.document_type,
+              created_at: props.document.created_at,
+              updated_at: props.document.updated_at,
+            }}
+          >
             <DocumentForm
+              enhanced
               key={props.document.id}
               item={props.document}
               canReadAgents={props.viewer.features.includes("read:agents")}
@@ -79,8 +92,7 @@ export default function EditDocumentPage(props: EditDocumentProps) {
                 "read:locations",
               )}
             />
-            <DocumentGuidance />
-          </div>
+          </EditorLayout>
         </>
       ) : (
         <section className={`${styles.panel} ${styles.empty}`}>
