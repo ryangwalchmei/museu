@@ -1,7 +1,7 @@
 import auditContext from "infra/controller/audit";
 import controller from "infra/controller";
 import { RequestWithContext } from "infra/controller/types";
-import { ForbiddenError } from "infra/errors";
+import { ForbiddenError, ValidationError } from "infra/errors";
 import authorization from "models/authorization";
 import user from "models/user";
 import { CreateUserInputNoRequired } from "models/user/types";
@@ -70,6 +70,25 @@ async function patchHandler(
       message: "Você não possui permissão para ler este usuário.",
       action: 'Verifique a feature "update:user" ou "update:user:others".',
     });
+  }
+
+  if (
+    "id" in targetUser &&
+    "id" in userTryingToPatch &&
+    targetUser.id === userTryingToPatch.id &&
+    inputInsecure
+  ) {
+    if (Object.prototype.hasOwnProperty.call(inputInsecure, "email")) {
+      throw new ValidationError({
+        message: "Altere seu e-mail em Minha conta e confirme o novo endereço.",
+      });
+    }
+    if (Object.prototype.hasOwnProperty.call(inputInsecure, "password")) {
+      throw new ValidationError({
+        message:
+          "Use a recuperação de senha para alterar sua senha com segurança.",
+      });
+    }
   }
 
   const valuesFiltered = authorization.filterInput(

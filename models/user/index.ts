@@ -398,7 +398,8 @@ async function update(
           users
         SET
           username = $2,
-          email = $3,
+          email = $3::varchar,
+          email_verified_at = CASE WHEN email IS DISTINCT FROM $3::varchar THEN NULL ELSE email_verified_at END,
           password = $4::varchar,
           updated_at = timezone('utc', now()),
           password_changed_at = CASE

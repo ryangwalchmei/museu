@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useTheme } from "components/theme-provider";
 import AdminIcon from "components/admin/icons";
+import EmailSettings from "components/account/email-settings";
 import { canAccessAdmin } from "lib/admin/types";
 import { accountFetch, type AccountProfile } from "lib/account";
 import requireAccount from "lib/require-account";
@@ -17,9 +18,9 @@ import styles from "styles/account.module.css";
 
 export const getServerSideProps = requireAccount;
 
-type Tab = "profile" | "access";
+type Tab = "profile" | "email" | "access";
 type Feedback = { text: string; error?: boolean } | null;
-const tabs = ["profile", "access"] as const;
+const tabs = ["profile", "email", "access"] as const;
 function profileDraft(profile: AccountProfile) {
   return {
     username: profile.username,
@@ -327,12 +328,20 @@ export default function AccountPage() {
                         onKeyDown={(event) => tabKey(event, index)}
                       >
                         <AdminIcon
-                          name={item === "profile" ? "edit" : "lock"}
+                          name={
+                            item === "profile"
+                              ? "edit"
+                              : item === "email"
+                                ? "mail"
+                                : "lock"
+                          }
                         />
                         <span>
                           {item === "profile"
                             ? "Meu perfil"
-                            : "Acesso e permissões"}
+                            : item === "email"
+                              ? "E-mail"
+                              : "Acesso e permissões"}
                         </span>
                         {item === "profile" && dirty ? (
                           <i
@@ -524,10 +533,17 @@ export default function AccountPage() {
                           <div>
                             <span>E-mail da conta</span>
                             <strong>{profile.email}</strong>
-                            <small>
-                              Usado para entrar no museu. Não é editável neste
-                              formulário.
-                            </small>
+                            <button
+                              type="button"
+                              className={styles.emailLink}
+                              onClick={() => {
+                                setTab("email");
+                                tabButtons.current[1]?.focus();
+                              }}
+                            >
+                              Alterar e-mail
+                            </button>
+                            <small>Usado para entrar no museu.</small>
                           </div>
                         </div>
                       </fieldset>
@@ -571,6 +587,16 @@ export default function AccountPage() {
                         </div>
                       </div>
                     </form>
+                  </section>
+                  <section
+                    className={styles.card}
+                    id="panel-email"
+                    role="tabpanel"
+                    aria-labelledby="tab-email"
+                    hidden={tab !== "email"}
+                    tabIndex={0}
+                  >
+                    {tab === "email" && <EmailSettings email={profile.email} />}
                   </section>
                   <section
                     className={styles.card}

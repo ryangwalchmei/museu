@@ -838,7 +838,8 @@
   }
   .tabs button {
     justify-content: center;
-    width: 50%;
+    flex: 1;
+    width: auto;
     min-height: 44px;
     font-size: 12px;
     padding: 10px 8px;
@@ -960,5 +961,98 @@
   .tabs button {
     font-size: 11px;
     gap: 6px;
+  }
+}
+
+.emailLink {
+  display: block;
+  padding: 8px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--green) !important;
+  font-size: 11px !important;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.emailForm {
+  margin-top: 28px;
+}
+.emailForm .full > label {
+  font-size: 12px;
+}
+.emailLoading {
+  padding: 24px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.emailBlock > button {
+  margin-top: 16px;
+}
+.emailPending {
+  padding: 20px;
+  margin-top: 24px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--green-tint);
+}
+.emailEyebrow {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--green);
+}
+.emailPending h3 {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.emailPending > p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.passwordRow {
+  position: relative;
+  margin-top: 9px;
+}
+.passwordRow input {
+  min-width: 0;
+  margin-top: 0;
+  padding-right: 48px;
+}
+.revealPassword {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted) !important;
+  cursor: pointer;
+}
+.revealPassword:hover:not(:disabled) {
+  background: var(--subtle);
+  color: var(--green) !important;
+}
+.revealPassword svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 500px) {
+  .tabs button {
+    flex-direction: column;
+    font-size: 10px;
+    position: relative;
+  }
+  .tabs button .dirtyDot {
+    position: absolute;
+    top: 8px;
+    right: 10px;
   }
 }
