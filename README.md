@@ -580,3 +580,24 @@ Ao confirmar a autenticidade, digite `yes `no terminal e aperte `Enter`. E pront
 
 </p>
 </details>
+
+## Informações das sessões de conta
+
+Aplique `npm run migrations:up` antes de iniciar esta versão. A migração
+`1797724800000_add-session-details.ts` adiciona os dados descritivos do login,
+o nome opcional do acesso e a última atividade. Sessões antigas continuam válidas;
+os dados do dispositivo permanecem desconhecidos até um novo login.
+
+O login registra navegador, sistema, tipo e modelo quando disponíveis, sem armazenar
+o User-Agent completo. Client Hints são opcionais e sua indisponibilidade não bloqueia
+a autenticação. Esses dados servem apenas para apresentação, nunca para autorização.
+A atividade é atualizada em requisições autenticadas, com no máximo uma gravação por
+minuto por sessão, sem estender sua validade. O nome personalizado pertence à sessão.
+
+Na Vercel (`VERCEL=1`, definido pela plataforma), IP público e localização aproximada
+vêm dos [cabeçalhos da hospedagem](https://vercel.com/docs/headers/request-headers).
+Fora dela, cabeçalhos de proxy enviados pelo cliente são ignorados: apenas um endereço
+público da conexão direta pode ser registrado; localização fica indisponível. Endereços
+locais/privados não são exibidos como IP público. Não há consulta a serviços externos
+de geolocalização. Em hospedagens com outro proxy, é necessário integrar explicitamente
+o encaminhamento confiável antes de disponibilizar IP e localização.

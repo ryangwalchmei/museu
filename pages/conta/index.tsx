@@ -11,6 +11,7 @@ import { useTheme } from "components/theme-provider";
 import AdminIcon from "components/admin/icons";
 import EmailSettings from "components/account/email-settings";
 import PasswordSettings from "components/account/password-settings";
+import SessionSettings from "components/account/session-settings";
 import { canAccessAdmin } from "lib/admin/types";
 import { accountFetch, type AccountProfile } from "lib/account";
 import requireAccount from "lib/require-account";
@@ -19,9 +20,9 @@ import styles from "styles/account.module.css";
 
 export const getServerSideProps = requireAccount;
 
-type Tab = "profile" | "email" | "password" | "access";
+type Tab = "profile" | "email" | "password" | "sessions" | "access";
 type Feedback = { text: string; error?: boolean } | null;
-const tabs = ["profile", "email", "password", "access"] as const;
+const tabs = ["profile", "email", "password", "sessions", "access"] as const;
 function profileDraft(profile: AccountProfile) {
   return {
     username: profile.username,
@@ -66,6 +67,7 @@ export default function AccountPage() {
   const [usernameTouched, setUsernameTouched] = useState(false);
   const [busy, setBusy] = useState("");
   const [securityBusy, setSecurityBusy] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
   const [passwordResult, setPasswordResult] = useState<{
     noticeSent: boolean;
   } | null>(null);
@@ -276,26 +278,29 @@ export default function AccountPage() {
               <h1>Minha conta</h1>
               <span>Cuide dos seus dados e conheça seu acesso.</span>
             </div>
-            {profile && !passwordResult && (
+            {profile && !passwordResult && !signedOut && (
               <span className={styles.status}>
                 <i aria-hidden="true" /> Conta ativa
               </span>
             )}
           </div>
-          {passwordResult ? (
+          {passwordResult || signedOut ? (
             <section
               className={`${styles.card} ${styles.passwordSuccess}`}
-              aria-labelledby="password-success-title"
+              aria-labelledby="account-success-title"
             >
               <AdminIcon name="check" />
-              <h2 id="password-success-title" tabIndex={-1}>
-                Senha alterada com sucesso
+              <h2 id="account-success-title" tabIndex={-1}>
+                {passwordResult
+                  ? "Senha alterada com sucesso"
+                  : "Você saiu da conta"}
               </h2>
               <p>
-                Suas sessões foram encerradas. Entre novamente com sua nova
-                senha para continuar.
+                {passwordResult
+                  ? "Suas sessões foram encerradas. Entre novamente com sua nova senha para continuar."
+                  : "Os acessos selecionados foram encerrados. Entre novamente para continuar."}
               </p>
-              {!passwordResult.noticeSent && (
+              {passwordResult && !passwordResult.noticeSent && (
                 <p className={styles.error} role="status">
                   Sua senha foi alterada, mas não foi possível enviar o aviso
                   por e-mail.
@@ -305,7 +310,10 @@ export default function AccountPage() {
                 href="/auth/login?retorno=%2Fconta"
                 className={styles.primary}
               >
-                Entrar com a nova senha <AdminIcon name="arrow" />
+                {passwordResult
+                  ? "Entrar com a nova senha"
+                  : "Entrar novamente"}
+                <AdminIcon name="arrow" />
               </Link>
             </section>
           ) : loading ? (
@@ -366,7 +374,9 @@ export default function AccountPage() {
                               ? "edit"
                               : item === "email"
                                 ? "mail"
-                                : "lock"
+                                : item === "sessions"
+                                  ? "devices"
+                                  : "lock"
                           }
                         />
                         <span>
@@ -376,7 +386,9 @@ export default function AccountPage() {
                               ? "E-mail"
                               : item === "password"
                                 ? "Senha"
-                                : "Acesso e permissões"}
+                                : item === "sessions"
+                                  ? "Sessões"
+                                  : "Acesso e permissões"}
                         </span>
                         {item === "profile" && dirty ? (
                           <i
@@ -654,7 +666,34 @@ export default function AccountPage() {
                           setPasswordResult({ noticeSent });
                           requestAnimationFrame(() =>
                             document
-                              .getElementById("password-success-title")
+                              .getElementById("account-success-title")
+                              ?.focus(),
+                          );
+                        }}
+                      />
+                    )}
+                  </section>
+                  <section
+                    className={styles.card}
+                    id="panel-sessions"
+                    role="tabpanel"
+                    aria-labelledby="tab-sessions"
+                    hidden={tab !== "sessions"}
+                    tabIndex={0}
+                  >
+                    {tab === "sessions" && (
+                      <SessionSettings
+                        hasUnsavedProfile={dirty}
+                        onBusyChange={setSecurityBusy}
+                        onEditProfile={() => {
+                          setTab("profile");
+                          tabButtons.current[0]?.focus();
+                        }}
+                        onSignedOut={() => {
+                          setSignedOut(true);
+                          requestAnimationFrame(() =>
+                            document
+                              .getElementById("account-success-title")
                               ?.focus(),
                           );
                         }}

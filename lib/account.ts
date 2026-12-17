@@ -1,3 +1,15 @@
+import type { SessionDevice } from "./session-device";
+
+export interface AccountSession {
+  id: string;
+  created_at: string;
+  expires_at: string;
+  is_current: boolean;
+  last_seen_at: string | null;
+  display_name: string | null;
+  device: SessionDevice | null;
+}
+
 export interface AccountProfile {
   id: string;
   username: string;

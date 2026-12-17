@@ -6,6 +6,7 @@ import authorization from "models/authorization";
 import session from "models/session";
 import { NextApiResponse } from "next";
 import { createRouter } from "next-connect";
+import requestDevice from "infra/session-device";
 
 export default createRouter<RequestWithContext, NextApiResponse>()
   .use(controller.injectAnonymousOrUser)
@@ -28,7 +29,10 @@ async function postHandler(req: RequestWithContext, res: NextApiResponse) {
     });
   }
 
-  const newSession = await session.create(authenticatedUser.id);
+  const newSession = await session.create(
+    authenticatedUser.id,
+    requestDevice(req, userInputValues.device),
+  );
 
   await controller.setSessionCookie(newSession.token, res);
 

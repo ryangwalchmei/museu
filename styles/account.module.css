@@ -1089,3 +1089,222 @@
     width: 100%;
   }
 }
+
+.sessionToolbar,
+.sessionTitle,
+.sessionSignout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sessionToolbar > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.sessionList {
+  list-style: none;
+  display: grid;
+  gap: 14px;
+  margin: 20px 0 0;
+  padding: 0;
+}
+.sessionList > li {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+}
+.sessionTitle {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.sessionTitle > svg {
+  width: 21px;
+  height: 21px;
+  color: var(--green);
+}
+.sessionTitle h3,
+.sessionSignout h3,
+.sessionConfirmation h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.currentSession {
+  margin-left: auto;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 10px;
+  color: var(--green);
+  background: var(--green-tint);
+}
+.sessionDates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin: 20px 0;
+}
+.sessionDates dt {
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.sessionDates dd {
+  margin: 0;
+  font-size: 12px;
+}
+.sessionSignout {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.sessionSignout p,
+.sessionConfirmation p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.dangerButton {
+  color: var(--danger) !important;
+}
+.sessionConfirmation {
+  margin-top: 24px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--subtle);
+  padding: 20px;
+}
+.sessionConfirmation .formActions {
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+@media (max-width: 700px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tabs button {
+    width: 100%;
+  }
+  .tabs button:last-child {
+    grid-column: span 2;
+  }
+  .sessionSignout {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 500px) {
+  .sessionList > li,
+  .sessionConfirmation {
+    padding: 16px;
+  }
+  .sessionConfirmation .formActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .currentSession {
+    margin-left: 0;
+  }
+}
+
+.sessionTitle h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sessionSubtitle {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.sessionDetails {
+  margin: 0 0 18px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.sessionDetails summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--green);
+  font-size: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.sessionDetails summary::-webkit-details-marker {
+  display: none;
+}
+.sessionDetails summary svg {
+  width: 14px;
+  height: 14px;
+}
+.sessionDetails[open] summary svg {
+  transform: rotate(90deg);
+}
+.hideDetails,
+.sessionDetails[open] .showDetails {
+  display: none;
+}
+.sessionDetails[open] .hideDetails {
+  display: inline;
+}
+.sessionDetailGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 16px 0;
+}
+.sessionDetailGrid dt {
+  color: var(--muted);
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+.sessionDetailGrid dd {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.sessionDetailHint {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 12px 0 18px;
+}
+.sessionDetails > button,
+.sessionNameForm {
+  margin-bottom: 20px;
+}
+.sessionNameForm label {
+  display: block;
+  font-size: 12px;
+}
+.sessionNameForm input {
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+.sessionNameForm small {
+  display: block;
+  margin: 8px 0 16px;
+  font-size: 10px;
+  color: var(--muted);
+}
+@media (max-width: 500px) {
+  .sessionDetailGrid {
+    grid-template-columns: 1fr;
+  }
+  .sessionNameForm input {
+    font-size: 16px;
+  }
+}

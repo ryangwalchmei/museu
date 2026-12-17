@@ -18,6 +18,7 @@ const requireAccount: GetServerSideProps<Record<string, never>> = async ({
     const current = await session.findOneValidByToken(req.cookies.session_id);
     const viewer = await user.findOneById(current.user_id);
     if (!authorization.can(viewer, "read:session")) return { notFound: true };
+    await session.touch(current.id);
     return { props: {} };
   } catch (error) {
     if (!(error instanceof UnauthorizedError)) throw error;
