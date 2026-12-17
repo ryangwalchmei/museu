@@ -21,6 +21,7 @@ import {
   type AdminPageProps,
 } from "lib/admin/types";
 import AdminIcon from "./icons";
+import AccountMenu from "./account-menu";
 import styles from "styles/admin.module.css";
 import useDialogBackdrop from "hooks/use-dialog-backdrop";
 
@@ -349,24 +350,12 @@ export default function AdminLayout({
           <AdminIcon name="external" />
           <span className={styles.navText}>Visitar o museu</span>
         </Link>
-        <div className={styles.account}>
-          <span className={styles.avatar}>
-            {viewer.username.slice(0, 2).toUpperCase()}
-          </span>
-          <span className={styles.accountName}>
-            {viewer.username}
-            <small>Área administrativa</small>
-          </span>
-          <button
-            className={styles.iconButton}
-            onClick={logout}
-            disabled={loggingOut}
-            aria-label={loggingOut ? "Saindo..." : "Sair da conta"}
-            title="Sair da conta"
-          >
-            <AdminIcon name="logout" />
-          </button>
-        </div>
+        <AccountMenu
+          username={viewer.username}
+          loggingOut={loggingOut}
+          onNavigate={closeMenu}
+          onLogout={logout}
+        />
         {logoutError && (
           <p className={styles.inlineError} role="alert">
             {logoutError}

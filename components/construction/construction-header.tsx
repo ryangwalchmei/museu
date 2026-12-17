@@ -46,6 +46,11 @@ export default function ConstructionHeader({
         </span>
       </Link>
       <div className={styles.headerActions}>
+        {authenticated && (
+          <Link className={styles.logoutButton} href="/conta">
+            Minha conta
+          </Link>
+        )}
         <span className={styles.buildBadge}>
           <i /> Em construção
         </span>
