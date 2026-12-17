@@ -1,8 +1,8 @@
-import email from "infra/email";
 import { ValidationError } from "infra/errors";
 import password from "models/password";
 import type { User } from "models/user/types";
 import { lockAccount, objectInput, recordChange, transaction } from "./shared";
+import { sendPasswordChangedNotice } from "./security-notice";
 
 async function change(sessionToken: string | undefined, input: unknown) {
   objectInput(input);
@@ -84,19 +84,7 @@ async function change(sessionToken: string | undefined, input: unknown) {
     return { recipient: before.email };
   });
   if (result.error) throw new ValidationError({ message: result.error });
-  // Delivery failure must not roll back a committed password change.
-  let noticeSent = true;
-  try {
-    await email.send({
-      from: "Museu Flora <contato@gwalchmei.com.br>",
-      to: result.recipient,
-      subject: "Sua senha foi alterada | Museu Flora",
-      text: "A senha da sua conta no Museu Flora foi alterada. Todas as sessões anteriores foram encerradas.\n\nSe você não reconhece esta alteração, recupere sua senha pelo site do museu ou entre em contato pelo endereço contato@gwalchmei.com.br.\n\nMuseu Flora",
-    });
-  } catch {
-    noticeSent = false;
-    console.error("Falha na entrega do aviso de alteração de senha.");
-  }
+  const noticeSent = await sendPasswordChangedNotice(result.recipient!);
   return {
     message: "Senha alterada. Entre novamente com sua nova senha.",
     notice_sent: noticeSent,

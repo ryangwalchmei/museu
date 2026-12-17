@@ -1,9 +1,8 @@
-import type { NextApiResponse } from "next";
-import type { RequestWithContext } from "./types";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { ForbiddenError, ValidationError } from "infra/errors";
 
 export default function accountRequest(
-  request: RequestWithContext,
+  request: NextApiRequest,
   response: NextApiResponse,
   next: () => void,
 ) {
@@ -11,7 +10,7 @@ export default function accountRequest(
 }
 
 export function accountUploadRequest(
-  request: RequestWithContext,
+  request: NextApiRequest,
   response: NextApiResponse,
   next: () => void,
 ) {
@@ -19,7 +18,7 @@ export function accountUploadRequest(
 }
 
 function protectAccountRequest(
-  request: RequestWithContext,
+  request: NextApiRequest,
   response: NextApiResponse,
   next: () => void,
   json: boolean,
